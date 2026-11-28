@@ -275,12 +275,28 @@ Title (keyed by kind + TMDB ID, since TMDB IDs are only unique per kind; movie o
 
 On-device library entries reference an Edition (or a Title + format when the exact edition is unknown).
 
-**Upgrade check (on device):** for each owned title, compare the owned edition against available editions and flag anything with a higher format, a better HDR type, or (if the user wants it) premium packaging.
+### Releases, editions and copies
+
+**Decided** 2026-11-28 (RMSTR-75 to RMSTR-80):
+
+- A **Release** is the physical package, identified by its barcode: packaging, distributor, region and the discs in the case.
+- An **Edition** is one title within a release, with the discs that belong to it and their specs. Most releases hold one edition. A box set with several movies (The Dark Knight Trilogy, a 4-movie Shrek collection) holds one per title.
+- A multi-season TV set is **not** multi-title: it's one edition of the show that covers several seasons.
+- On the device, a **copy** is "I own this edition of this release". A title can have several copies (Shrek in the 4-movie collection and the standalone Dolby Vision disc), each with its own barcode. A TV copy records the seasons it covers.
+- **The Library grid lists titles**, one card each, however many copies are owned. The title's detail page shows how it's owned: each copy with its barcode, formats, HDR and packaging. A barcode from a multi-title release links to that release's page, which lists everything else in the package.
+- **Box sets:** the `/upc` `editionFlags.boxset` flag pre-sets a "This is a box set" switch on the confirm sheet, and the user can always turn it on. The user picks the titles in the set and can say which discs belong to which title. Without that, every title owns every format in the set.
+- **Removing one title's copy from a box set keeps the set** and the other titles' copies; deleting the release removes the copy from every title in it.
+- **Shelves belong to copies**, not titles, so a title can sit on more than one shelf (RMSTR-26).
+- **Each copy can record where it was bought** ("Bought in", defaulting to my region). Region filters and alerts use my region plus every region I've bought copies in ("Also regions I've bought in", on by default; RMSTR-44, RMSTR-33). There's no separate player-region filter. Worked out on the device; never sent.
+- **Upgrade check per title, against the best copy owned.** A new edition of one title in a set flags that title. A new edition of the whole set flags each title in it.
+- **The split stays on the device in MVP.** The backend still keys `editions` by barcode. Storing several editions under one release on the server is R2 (RMSTR-80), and it only learns a split through opt-in submissions (§6).
+
+**Upgrade check (on device):** for each owned title, compare its best owned copy against available editions and flag anything with a higher format, a better HDR type, or (if the user wants it) premium packaging.
 
 ### Open modelling questions
 
-- **Combo packs:** a 4K + Blu-ray set means the user owns both formats; upgrade logic must account for this.
-- **TV:** complete-series box sets vs. individual seasons (WandaVision was a complete series, Hawkeye a single season).
+- **Combo packs:** a 4K + Blu-ray set means the user owns both formats; upgrade logic must account for this. Box sets build on this: a title's formats are those of its assigned discs.
+- **Upgrades per TV season:** the model records season coverage per copy, but upgrade checks treat a show as one title for now.
 - **Unknown HDR:** how to present an edition whose HDR type is not yet known.
 - **Region:** avoid alerting users about region-locked or overseas-exclusive releases they can't easily buy.
 
@@ -310,7 +326,7 @@ On-device library entries reference an Edition (or a Title + format when the exa
 **Proposed:**
 
 - Users can keep an on-device **watchlist** of titles they don't own yet.
-- Alert filters: only 4K, only Dolby Vision, only steelbooks, only my region.
+- Alert filters: only 4K, only Dolby Vision, only steelbooks, only my regions (my region, plus the regions I've bought copies in if I switch that on; Decided 2026-11-28).
 - Steelbooks sell out fast (often retailer-exclusive, region-locked), so they need more frequent scraping and prompt delivery. iOS background refresh is unreliable for this; a silent push to all devices when the feed updates wakes the app promptly without revealing anything.
 - Later: price-drop alerts via on-device polling.
 
@@ -324,9 +340,9 @@ The story map backbone (user activities, left to right): **Catalog my collection
 
 | Activity              | Step                   | Tasks                                                                                                      |
 | --------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Catalog my collection | Scan a disc            | Scan barcode with camera · ⚙ Look up UPC via UPCMDB, normalize & cache · Confirm match and save to library |
+| Catalog my collection | Scan a disc            | Scan barcode with camera · ⚙ Look up UPC via UPCMDB, normalize & cache · Confirm match and save to library · Add a box set with several titles · Assign a box set's discs to its titles |
 |                       | Add without a barcode  | Search title manually (TMDB) · Pick the format I own                                                       |
-|                       | Browse my library      | Grid of posters, stored on device · Filter by format (DVD / BD / 4K)                                       |
+|                       | Browse my library      | Grid of posters, stored on device · Filter by format (DVD / BD / 4K) · One card per title, with every copy in its detail · See what else came in a box set · TV seasons per copy |
 | Find upgrades         | See what's better      | Upgrade badge when a higher format exists · ⚙ Seed editions for popular titles                             |
 |                       | Review my upgrade list | List of every upgradeable title                                                                            |
 | Decide and upgrade    | Record the upgrade     | Replace owned edition with the new one                                                                     |
@@ -337,9 +353,9 @@ The story map backbone (user activities, left to right): **Catalog my collection
 
 | Activity              | Step                   | Tasks                                                               |
 | --------------------- | ---------------------- | ------------------------------------------------------------------- |
-| Catalog my collection | Scan a disc            | Batch scan mode for a whole shelf                                   |
+| Catalog my collection | Scan a disc            | Batch scan mode for a whole shelf · ⚙ Several editions under one release barcode |
 |                       | Add without a barcode  | Pick the exact edition (steelbook, collector's)                     |
-|                       | Browse my library      | Search & sort; group TV seasons · Collection stats                  |
+|                       | Browse my library      | Search & sort · Collection stats                                    |
 | Find upgrades         | See what's better      | Show HDR type (Dolby Vision / HDR10+) · Show steelbook availability |
 |                       | Review my upgrade list | Filter by upgrade type (4K, DV, steelbook)                          |
 | Decide and upgrade    | Compare editions       | Edition detail: discs, audio, HDR, packaging                        |
@@ -370,7 +386,18 @@ The story map backbone (user activities, left to right): **Catalog my collection
 ### Known gaps to consider
 
 - **First-run experience** with an empty library; batch scan may belong in MVP so a first session of scanning a shelf feels fast.
-- **Combo packs** and **TV box sets vs. seasons** (see section 5).
+- **Combo packs** (see section 5). Box sets and TV seasons are settled in section 5's "Releases, editions and copies".
+
+### Deferred decisions
+
+Left out of the box set and TV season stories (2026-11-28) to decide later. Each needs a release slot and, where noted, backend work.
+
+- **Add a box set without a barcode:** build a set from title search alone, for sets with a missing or unreadable barcode. Today a box set always starts from a scan (RMSTR-76).
+- **Pre-fill a box set's titles from TMDB collections:** when `editionFlags.boxset` is set, suggest the titles from TMDB's collection resource (e.g. "The Dark Knight Collection") instead of the user searching for each. Needs a backend endpoint; could ship with or before RMSTR-80.
+- **Upgrade checks per TV season:** a new 4K release of season 2 should flag season 2, not the whole show. Today a show is checked as one title (RMSTR-79). Needs per-season editions in the feed.
+- **Know how many seasons a show has:** so "9 seasons" can read as "all 9 seasons" and gaps can be shown. TMDB has the count, but it isn't in the title response yet (backend change to `Title`).
+- **Smarter pre-fill text for title search:** strip retail noise ("Complete Series 4K", "Trilogy", "Steelbook") from the retail title before it pre-fills search (out of scope in RMSTR-74).
+- **Per-disc audio and video specs:** box set discs carry only the edition's specs; per-disc specs aren't modelled (RMSTR-77).
 
 ---
 
@@ -394,5 +421,8 @@ The story map backbone (user activities, left to right): **Catalog my collection
 - **Digital intermediate (DI):** the master a release is made from. A "2K DI" 4K disc is upscaled; a "4K DI" is native 4K.
 - **Steelbook:** metal case premium packaging, often limited and retailer-exclusive.
 - **Combo pack:** a release containing multiple formats (e.g., 4K + Blu-ray).
-- **Edition:** a specific release of a title (format + HDR + packaging + distributor + region), identified by UPC.
+- **Box set:** a release holding several titles under one barcode (e.g., a movie trilogy). A multi-season TV set is one title covering several seasons, not a box set in this sense.
+- **Release:** the physical package you buy, identified by its UPC: packaging, distributor, region and the discs in the case. Holds one edition per title.
+- **Edition:** one title within a release (format + HDR + its discs and specs). Most releases have one; a box set has one per title. The backend's `editions` table and the `/upc` response still use one edition per barcode until RMSTR-80.
+- **Copy:** on the device, one edition of one release that the user owns. A title can have several copies.
 - **UPC / EAN:** retail barcode numbers on the case.
