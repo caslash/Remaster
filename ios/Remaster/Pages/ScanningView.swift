@@ -56,7 +56,16 @@ struct ScanningView: View {
                     .accessibilityIdentifier("page.scanning.alert.message")
             }
             .sheet(item: $viewModel.edition) { edition in
-                ConfirmView(edition: edition, onSuccess: onSuccess)
+                NavigationStack {
+                    ConfirmView(edition: edition, onSuccess: onSuccess)
+                        .toolbar {
+                            ToolbarItem(placement: .primaryAction) {
+                                Button(role: .close) {
+                                    viewModel.edition = nil
+                                }
+                            }
+                        }
+                }
             }
         }
     }

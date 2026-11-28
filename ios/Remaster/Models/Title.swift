@@ -7,7 +7,7 @@
 
 import Foundation
 
-public nonisolated struct Title: Codable, Identifiable {
+public nonisolated struct Title: Codable, Hashable, Identifiable {
     public var id: String { "\(kind)\(tmdbId)" }
     var tmdbId: String
     var kind: Kind

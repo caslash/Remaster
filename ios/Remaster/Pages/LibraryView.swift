@@ -16,6 +16,7 @@ struct LibraryView: View {
     @State private var viewModel: LibraryViewModel
     @State private var selection: LibraryItem? = nil
     @State private var isTitleSearchPresented = false
+    @State private var selectedTitle: Title? = nil
     
     var body: some View {
         if hSizeClass == .regular {
@@ -46,10 +47,15 @@ struct LibraryView: View {
                     }
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
-                            TitleSearchView(searchType: .addTitle(upc: nil)) { _ in }
-                                .toolbar {
-                                    ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
-                                }
+                            TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                                selectedTitle = title
+                            }
+                            .navigationDestination(item: $selectedTitle) { title in
+                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { _,_ in }
+                            }
+                            .toolbar {
+                                ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            }
                         }
                     }
             } detail: {
@@ -96,10 +102,19 @@ struct LibraryView: View {
                     }
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
-                            TitleSearchView(searchType: .addTitle(upc: nil)) { _ in }
-                                .toolbar {
-                                    ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                                selectedTitle = title
+                            }
+                            .navigationDestination(item: $selectedTitle) { title in
+                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { item, saveType in
+                                    Task {
+                                        await viewModel.saveLibraryItem(item, saveType: saveType)
+                                    }
                                 }
+                            }
+                            .toolbar {
+                                ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            }
                         }
                     }
             }

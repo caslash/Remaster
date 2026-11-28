@@ -25,4 +25,12 @@ public class LibraryViewModel {
             self.error = error
         }
     }
+    
+    func saveLibraryItem(_ item: LibraryItem, saveType: SaveType) async {
+        do {
+            try await self.libraryService.addToLibrary(item, forceDuplicate: false)
+        } catch {
+            self.error = error
+        }
+    }
 }
