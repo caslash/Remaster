@@ -88,8 +88,8 @@ Two test targets, both included in both schemes:
 - `RemasterUITests` — XCTest UI tests (Swift Testing can't drive UI). They launch the app with `SIMULATED_SERVICES` themselves, so they need no backend. The tests open the scanner from Library's Add new (+) menu (the button is matched by label, "Add new" or "Add"; its items are found under `app.collectionViews.buttons`, so they aren't confused with the empty library's buttons of the same name) and type barcodes into the manual entry field, because the camera scanner isn't available in the Simulator; a lookup typed there reports its failure inline (`page.scanning.manualEntry.error`), not in an alert, which only failed camera scans raise; `AppShellUITests` covers the tab shell and the scanner sheet's entry points, and `TitleSearchUITests` the title search from both entry points. Run the suite on both iPhone 18 Pro and iPhone Duo; layouts differ enough to break taps. Things that bite:
   - Elements are found by `accessibilityIdentifier` (`tab.*`, `page.scanning.*`, `page.confirm.*`, `page.titleSearch.*`). An identifier on a container view is applied to every element inside it and overwrites their own, so put identifiers on leaf elements only.
   - iOS 27.0 doesn't expose identifiers set on a `Tab`, and 27.1 does, so the shell tests match tabs by identifier or label.
-  - On iPhone Duo the tabs are a vertical rail that isn't a `TabBar` element; don't query through `app.tabBars`.
-  - On iPhone Duo toolbar buttons also sit in a vertical rail (`axisBehavior(.verticalPreferred)`) outside any `NavigationBar` element, so find Close and Back by identifier or label (`BackButton`), not through `app.navigationBars`.
+  - On iPhone Duo, on both the outer and the inner screen, the tabs are a vertical rail that isn't a `TabBar` element; don't query through `app.tabBars`. This is intended.
+  - On iPhone Duo (both screens) toolbar buttons also sit in a vertical rail (`axisBehavior(.verticalPreferred)`) outside any `NavigationBar` element, so find Close and Back by identifier or label (`BackButton`), not through `app.navigationBars`.
   - Tap a `Toggle`'s inner switch (`switches.firstMatch` of the row), not a point along the row; and dismiss a popover by tapping outside its frame, not through `PopoverDismissRegion`, of which a sheet and a popover each add one.
   - The "Added to Library" popup catches taps a few points beyond the banner's edge, so it must sit clear of the controls next to it (the + button, the tab bar).
   - An alert button with an identifier appears twice in the accessibility tree; tap it through `firstMatch`.
@@ -110,7 +110,7 @@ Add `-only-testing:RemasterTests` or `-only-testing:RemasterUITests` to run one 
 - Default actor isolation is `MainActor` (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Services that do network or file work are marked `nonisolated`.
 - Use Swift concurrency (`async`/`await`, `Task`) for asynchronous work.
 - Dependencies are injected with FactoryKit: register them on `Container` in `App+Injection.swift`, and in an `@Observable` type, inject them with `@ObservationIgnored @Injected(...)`. Put services behind a protocol in `Services/Interfaces/` so they can be swapped for simulated or test doubles.
-- Transient banners (toasts) are shown with PopupView (`exyte/PopupView`, Swift package): attach `.popup(item:)` at the app shell in `ContentView.swift`, customized as a `.floater()` at the top in compact width (with vertical padding so it clears the toolbar's + button) and at the bottom in regular width (iPhone Duo's inner screen, where the tabs are a side rail), with the banner's own view in `Components/` (e.g. `AddedToLibraryView`). Its default display mode is `.window`, so a popup appears above sheets and full-screen covers; PopupView draws no background of its own, so the banner view supplies its own.
+- Transient banners (toasts) are shown with PopupView (`exyte/PopupView`, Swift package): attach `.popup(item:)` at the app shell in `ContentView.swift`, customized as a `.floater()` at the top in compact width (with vertical padding so it clears the toolbar's + button) and at the bottom in regular width (iPhone Duo's inner screen; both Duo screens show the tabs as a side rail), with the banner's own view in `Components/` (e.g. `AddedToLibraryView`). Its default display mode is `.window`, so a popup appears above sheets and full-screen covers; PopupView draws no background of its own, so the banner view supplies its own.
 - Keep new source files in `ios/Remaster/`: screens in `Pages/`, reusable views in `Components/`, view models in `ViewModels/`. The project uses synchronized folders, so new files there are picked up automatically; no `project.pbxproj` edit needed. Don't put `Info.plist` or `.xcconfig` files in `ios/Remaster/` (they'd be copied into the bundle as resources).
 
 ### Backend
@@ -130,8 +130,9 @@ Add `-only-testing:RemasterTests` or `-only-testing:RemasterUITests` to run one 
 
 ### Agent config
 
-- `CLAUDE.md` (which imports this file) and `.claude/` (`settings.json`, `commands/`) are shared by Claude Code in the terminal and the Claude agent inside Xcode. Both run from the repo root.
+- `CLAUDE.md` (which imports this file) and `.claude/` (`settings.json`, `commands/`, `agents/`) are shared by Claude Code in the terminal and the Claude agent inside Xcode. Both run from the repo root.
 - Xcode's agent keeps its user-level config in `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/`, not `~/.claude/`. Anything that should apply in both places belongs in the repo.
+- `.claude/agents/ios-designer.md` — the `ios-designer` subagent: designs screens as a Design canvas artifact on claude.ai, following the HIG and SwiftUI's native components, with iPhone 18 Pro, iPhone Duo outer and iPhone Duo inner artboards per screen and variants as tweaks. It writes no app code.
 - Inside Xcode, prefer the `mcp__xcode-tools__*` tools (`BuildProject`, `XcodeRead`, etc.) over shell `xcodebuild`.
 
 ### Secrets
