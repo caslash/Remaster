@@ -18,6 +18,8 @@ struct LibraryView: View {
     @State private var isTitleSearchPresented = false
     @State private var selectedTitle: Title? = nil
     
+    let onSuccess: (LibraryItem, SaveType) -> Void
+    
     var body: some View {
         if hSizeClass == .regular {
             NavigationSplitView {
@@ -51,7 +53,10 @@ struct LibraryView: View {
                                 selectedTitle = title
                             }
                             .navigationDestination(item: $selectedTitle) { title in
-                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { _,_ in }
+                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { item, saveType in
+                                    isTitleSearchPresented = false
+                                    onSuccess(item, saveType)
+                                }
                             }
                             .toolbar {
                                 ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
@@ -107,9 +112,8 @@ struct LibraryView: View {
                             }
                             .navigationDestination(item: $selectedTitle) { title in
                                 ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { item, saveType in
-                                    Task {
-                                        await viewModel.saveLibraryItem(item, saveType: saveType)
-                                    }
+                                    isTitleSearchPresented = false
+                                    onSuccess(item, saveType)
                                 }
                             }
                             .toolbar {
@@ -121,8 +125,9 @@ struct LibraryView: View {
         }
     }
     
-    init() {
+    init(onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
         self.viewModel = LibraryViewModel()
+        self.onSuccess = onSuccess
     }
     
     @ViewBuilder
@@ -220,11 +225,11 @@ struct LibraryView: View {
 }
 
 #Preview("Empty State") {
-    LibraryView()
+    LibraryView() { _,_ in }
 }
 
 #if DEBUG
 #Preview(traits: .modifier(PreviewLibraryItems())) {
-    LibraryView()
+    LibraryView() { _,_ in }
 }
 #endif
