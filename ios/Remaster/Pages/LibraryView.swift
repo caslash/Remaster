@@ -53,7 +53,7 @@ struct LibraryView: View {
                                 selectedTitle = title
                             }
                             .navigationDestination(item: $selectedTitle) { title in
-                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { item, saveType in
+                                ConfirmTitleSearchView(title: title) { item, saveType in
                                     isTitleSearchPresented = false
                                     onSuccess(item, saveType)
                                 }
@@ -111,7 +111,7 @@ struct LibraryView: View {
                                 selectedTitle = title
                             }
                             .navigationDestination(item: $selectedTitle) { title in
-                                ConfirmView(edition: Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)) { item, saveType in
+                                ConfirmTitleSearchView(title: title) { item, saveType in
                                     isTitleSearchPresented = false
                                     onSuccess(item, saveType)
                                 }

@@ -108,14 +108,22 @@ public class LibraryService: LibraryManaging {
             throw LibraryError.extraFormat(formats: extraFormats)
         }
         
-        if let duplicate = try findCopyByTitle(kind: item.kind, tmdbId: item.tmdbId) { throw LibraryError.ownedInOtherFormats(formats: duplicate.ownedFormats ?? []) }
+        if let duplicate = try findCopyByTitle(kind: item.kind, tmdbId: item.tmdbId) {
+            if (item.ownedFormats ?? []).filter({ !(duplicate.ownedFormats?.contains($0) ?? false) }).isEmpty {
+                throw LibraryError.duplicate
+            } else {
+                throw LibraryError.ownedInOtherFormats(formats: duplicate.ownedFormats ?? [])
+            }
+        }
     }
     
     private func findDuplicateAndExtraFormats(item: LibraryItem) async throws -> (match: LibraryItem, extraFormats: [DiscFormat.RawValue])? {
         let match: LibraryItem? = if let upcMatch = try findCopyWithBarcode(item.upc) {
             upcMatch
+        } else if let upcMatch = try findCopyWithBarcode(item.ean) {
+            upcMatch
         } else {
-            try findCopyWithBarcode(item.ean)
+            try findCopyByTitle(kind: item.kind, tmdbId: item.tmdbId)
         }
         
         if let match {

@@ -107,6 +107,12 @@ struct TitleSearchView: View {
     }
 }
 
+#Preview("Manually Add Title") {
+    NavigationStack {
+        TitleSearchView(searchType: .addTitle(upc: nil)) { _ in }
+    }
+}
+
 #Preview("Barcode Not Found") {
     NavigationStack {
         TitleSearchView(searchType: .addTitle(upc: "043396648654")) { _ in }

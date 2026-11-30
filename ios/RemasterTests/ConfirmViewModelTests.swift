@@ -26,7 +26,7 @@ import Testing
 @testable import Remaster
 
 @MainActor
-@Suite("ConfirmViewModel", .container)
+@Suite("ConfirmScanViewModel", .container)
 struct ConfirmViewModelTests {
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -40,14 +40,14 @@ struct ConfirmViewModelTests {
 
     @Test("The picker starts on the format the lookup reported")
     func pickerStartsOnLookupFormat() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         #expect(viewModel.discFormat == .uhd)
     }
 
     @Test("A 4K + Blu-ray combo with 4K picked offers Blu-ray and saves both")
     func comboWithLookupFormatPicked() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         #expect(viewModel.selectedFormatIncludedAndHasLeftover)
         #expect(viewModel.secondFormatName == "Blu-ray")
@@ -57,7 +57,7 @@ struct ConfirmViewModelTests {
 
     @Test("Picking the combo's other disc offers the rest of the set")
     func comboWithOtherDiscPicked() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         viewModel.discFormat = .bluray
 
@@ -68,7 +68,7 @@ struct ConfirmViewModelTests {
 
     @Test("Picking a format that isn't in the set hides the toggle and saves only that format")
     func formatOutsideSetHidesToggle() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         viewModel.discFormat = .dvd
 
@@ -79,7 +79,7 @@ struct ConfirmViewModelTests {
 
     @Test("Turning the toggle off saves only the picked format")
     func toggleOffSavesPickedFormat() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         viewModel.includesOtherFormats = false
 
@@ -89,7 +89,7 @@ struct ConfirmViewModelTests {
 
     @Test("Changing the picked format switches the toggle back on")
     func pickerChangeResetsToggle() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
         viewModel.includesOtherFormats = false
 
         viewModel.discFormat = .bluray
@@ -100,7 +100,7 @@ struct ConfirmViewModelTests {
 
     @Test("Two discs of the same format aren't a combo pack")
     func sameFormatDiscsAreNotCombo() throws {
-        let viewModel = ConfirmViewModel(edition: try edition(
+        let viewModel = ConfirmScanViewModel(edition: try edition(
             format: "4K UHD",
             discs: ["4K UHD", "4K UHD"]
         ))
@@ -112,7 +112,7 @@ struct ConfirmViewModelTests {
 
     @Test("Fourteen DVDs are still one format")
     func manyDiscsOneFormat() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.fourteenDVDs))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.fourteenDVDs))
 
         #expect(!viewModel.selectedFormatIncludedAndHasLeftover)
         #expect(viewModel.ownedFormats == [.dvd])
@@ -120,7 +120,7 @@ struct ConfirmViewModelTests {
 
     @Test("With no format reported, nothing is picked, the toggle is hidden and nothing would be saved")
     func unknownFormat() throws {
-        let viewModel = ConfirmViewModel(edition: try edition(
+        let viewModel = ConfirmScanViewModel(edition: try edition(
             format: nil,
             discs: ["4K UHD", "Blu-ray"]
         ))
@@ -133,7 +133,7 @@ struct ConfirmViewModelTests {
 
     @Test("Once a format is picked for an edition with no reported format, the toggle appears")
     func unknownFormatThenPicked() throws {
-        let viewModel = ConfirmViewModel(edition: try edition(
+        let viewModel = ConfirmScanViewModel(edition: try edition(
             format: nil,
             discs: ["4K UHD", "Blu-ray"]
         ))
@@ -147,7 +147,7 @@ struct ConfirmViewModelTests {
 
     @Test("A three-format set lists both leftovers and saves all three")
     func threeFormatSet() throws {
-        let viewModel = ConfirmViewModel(edition: try edition(
+        let viewModel = ConfirmScanViewModel(edition: try edition(
             format: "4K UHD",
             discs: ["4K UHD", "Blu-ray", "DVD"]
         ))
@@ -160,7 +160,7 @@ struct ConfirmViewModelTests {
 
     @Test("A thin record with no disc list has no toggle and saves the picked format")
     func noDiscContents() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.sdrBluray))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.sdrBluray))
 
         #expect(!viewModel.selectedFormatIncludedAndHasLeftover)
         #expect(viewModel.secondFormatName == nil)
@@ -176,7 +176,7 @@ struct ConfirmViewModelTests {
         HDRCase(json: #"["Dolby Vision", "HDR10"]"#, expected: "Dolby Vision, HDR10"),
     ])
     func hdrText(_ testCase: HDRCase) throws {
-        let viewModel = ConfirmViewModel(edition: try edition(hdr: testCase.json))
+        let viewModel = ConfirmScanViewModel(edition: try edition(hdr: testCase.json))
 
         #expect(viewModel.hdrFormats == testCase.expected)
     }
@@ -185,7 +185,7 @@ struct ConfirmViewModelTests {
 
     @Test("An unmatched title shows Title not confirmed, never Some details missing")
     func unmatchedTitle() throws {
-        let viewModel = ConfirmViewModel(edition: try edition(matched: false, hdr: nil, packaging: "{}"))
+        let viewModel = ConfirmScanViewModel(edition: try edition(matched: false, hdr: nil, packaging: "{}"))
 
         #expect(viewModel.titleNotConfirmed)
         #expect(!viewModel.someDetailsMissing)
@@ -193,7 +193,7 @@ struct ConfirmViewModelTests {
 
     @Test("A matched edition with HDR and packaging known shows no chip")
     func matchedAndComplete() throws {
-        let viewModel = ConfirmViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
+        let viewModel = ConfirmScanViewModel(edition: try Fixtures.decode(Fixtures.comboPack))
 
         #expect(!viewModel.titleNotConfirmed)
         #expect(!viewModel.someDetailsMissing)
@@ -206,7 +206,7 @@ struct ConfirmViewModelTests {
         DetailsCase("SDR and an explicit false are both known", hdr: "[]", packaging: #"{ "slipcover": false }"#, missing: false),
     ])
     func someDetailsMissing(_ testCase: DetailsCase) throws {
-        let viewModel = ConfirmViewModel(edition: try edition(
+        let viewModel = ConfirmScanViewModel(edition: try edition(
             matched: true,
             hdr: testCase.hdr,
             packaging: testCase.packaging
