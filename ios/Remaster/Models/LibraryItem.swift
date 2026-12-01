@@ -56,6 +56,24 @@ public final class LibraryItem {
         }
     }
     
+    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil) {
+        self.upc = nil
+        self.ean = nil
+        self.kind = title.kind.rawValue
+        self.tmdbId = title.tmdbId
+        self.editionData = nil
+        self.dateAdded = dateAdded
+        self.displayTitle = title.name
+        self.posterURL = title.posterURL
+        self.year = title.year
+        self.posterUpdatedAt = posterUpdatedAt
+        self.imageData = imageData
+        
+        if let ownedFormats {
+            self.ownedFormats = DiscFormat.sortList(ownedFormats.unique())
+        }
+    }
+    
     public func getEdition() -> Edition? {
         guard let data = editionData else { return nil }
         

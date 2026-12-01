@@ -69,6 +69,8 @@ struct ConfirmTitleSearchViewModelTests {
         #expect(saved.ownedFormats == ["4K UHD", "Blu-ray"], "A combo pack should save both formats, highest first")
         #expect(saved.displayTitle == "Hoppers")
         #expect(saved.year == 2026)
+        #expect(saved.editionData == nil, "A title search add should save no edition, not a placeholder")
+        #expect(saved.getEdition() == nil)
         #expect(!viewModel.isDuplicate)
         #expect(viewModel.error == nil)
     }

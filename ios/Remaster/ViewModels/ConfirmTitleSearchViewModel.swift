@@ -31,7 +31,7 @@ public class ConfirmTitleSearchViewModel {
         self.isSaving = true
         
         Task {
-            let item = buildLibraryItem()
+            let item = LibraryItem(title: title, ownedFormats: self.ownedFormats.map { $0.rawValue })
             
             var failure: Error?
             
@@ -54,13 +54,5 @@ public class ConfirmTitleSearchViewModel {
             
             self.isSaving = false
         }
-    }
-    
-    private func buildLibraryItem() -> LibraryItem {
-        let edition = Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)
-        
-        let libraryItem = LibraryItem(upc: nil, ean: nil, kind: self.title.kind.rawValue, tmdbId: self.title.tmdbId, ownedFormats: self.ownedFormats.map { $0.rawValue }, edition: edition)
-        
-        return libraryItem
     }
 }
