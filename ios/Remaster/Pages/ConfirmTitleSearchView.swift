@@ -17,14 +17,8 @@ struct ConfirmTitleSearchView: View {
         Form {
             EditionSummaryCard(title: viewModel.title.name, posterURL: viewModel.title.posterURL, kind: viewModel.title.kind, year: viewModel.title.year, editionUnknown: true)
                 .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
-                    
-                    if case .extraFormat(let formats) = error {
-                        Button("Add \(formats.joined(separator: " + ")) to Your Copy") {
-                            viewModel.addFormatsToExistingCopy()
-                        }
-                    }
-                    
                     Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
+                    
                     Button("Cancel", role: .cancel) {}
                 } message: { error in
                     Text(error.recoverySuggestion ?? "")

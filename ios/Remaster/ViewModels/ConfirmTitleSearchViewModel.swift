@@ -56,34 +56,6 @@ public class ConfirmTitleSearchViewModel {
         }
     }
     
-    public func addFormatsToExistingCopy() {
-        self.isSaving = true
-        
-        Task {
-            let item = buildLibraryItem()
-            
-            var failure: Error?
-            
-            var updatedCopy: LibraryItem? = nil
-            
-            do {
-                updatedCopy = try await self.libraryService.addFormatsToExistingCopy(item)
-            } catch {
-                failure = error
-            }
-            
-            if failure == nil {
-                self.updatedItem = updatedCopy
-            }
-            
-            if let failure {
-                self.error = failure
-            }
-            
-            self.isSaving = false
-        }
-    }
-    
     private func buildLibraryItem() -> LibraryItem {
         let edition = Edition(id: UUID().uuidString, barcodes: Barcodes(), upcTitle: title.name, editionFlags: EditionFlags(), title: title, unmatchedTitle: false)
         

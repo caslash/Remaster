@@ -24,7 +24,7 @@ public enum LibraryError: Error, LocalizedError, Equatable {
     public var recoverySuggestion: String? {
         switch self {
         case .duplicate: return "Own a second copy? Add it so your library count stays right."
-        case .ownedInOtherFormats: return "This is a different edition. Add it as another copy?"
+        case .ownedInOtherFormats: return "Add it as another copy?"
         case .extraFormat(let formats): return "Add \(formats.joined(separator: " + ")) to your copy?"
         case .duplicateNotFound: return "It may have been removed. Try adding it again."
         }

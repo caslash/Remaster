@@ -1,5 +1,5 @@
 //
-//  ConfirmViewModelTests.swift
+//  ConfirmScanViewModelTests.swift
 //  RemasterTests
 //
 //  The confirm sheet's logic (RMSTR-14): the "Format you own" picker, the
@@ -27,7 +27,7 @@ import Testing
 
 @MainActor
 @Suite("ConfirmScanViewModel", .container)
-struct ConfirmViewModelTests {
+struct ConfirmScanViewModelTests {
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
