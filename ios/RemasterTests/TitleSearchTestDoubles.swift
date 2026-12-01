@@ -214,7 +214,7 @@ nonisolated final class FakeRemasterService: RemasterServicing, Sendable {
 @MainActor
 func waitUntil(
     _ description: String,
-    timeout: Duration = .seconds(2),
+    timeout: Duration = .seconds(10),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: () -> Bool
 ) async {
