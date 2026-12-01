@@ -20,6 +20,14 @@ public class LibraryItemDetailViewModel {
     public var edition: Edition?
     public var posterImage: UIImage?
     
+    public var kind: Kind? {
+        if let kindString = libraryItem.kind {
+            return Kind(rawValue: kindString)
+        }
+        
+        return edition?.kind ?? edition?.title?.kind
+    }
+    
     public var wasAddedByTitleSearch: Bool {
         libraryItem.upc == nil && libraryItem.ean == nil && libraryItem.editionData == nil
     }

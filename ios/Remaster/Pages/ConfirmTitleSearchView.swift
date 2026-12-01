@@ -18,8 +18,10 @@ struct ConfirmTitleSearchView: View {
             EditionSummaryCard(title: viewModel.title.name, posterURL: viewModel.title.posterURL, kind: viewModel.title.kind, year: viewModel.title.year, editionUnknown: true)
                 .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
                     Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
+                        .accessibilityIdentifier("page.confirmTitle.duplicate.addCopy")
                     
                     Button("Cancel", role: .cancel) {}
+                        .accessibilityIdentifier("page.confirmTitle.duplicate.cancel")
                 } message: { error in
                     Text(error.recoverySuggestion ?? "")
                 }
@@ -29,6 +31,7 @@ struct ConfirmTitleSearchView: View {
                     ForEach(DiscFormat.allCases) { format in
                         Text(format.rawValue)
                             .mpTag(format)
+                            .accessibilityIdentifier("page.confirmTitle.format.\(format)")
                     }
                 }
             } header: {
@@ -44,6 +47,29 @@ struct ConfirmTitleSearchView: View {
                         .multilineTextAlignment(.leading)
                 }
             }
+            
+            if viewModel.title.kind == .tv {
+                Section {
+                    Toggle("Complete series", isOn: $viewModel.completeSeries)
+                        .accessibilityIdentifier("page.confirmTitle.completeSeries")
+                    
+                    if !viewModel.completeSeries {
+                        LabeledContent("Seasons") {
+                            TextField("Season 2 or Season 1-4", text: $viewModel.seasonNote)
+                                .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .accessibilityIdentifier("page.confirmTitle.seasons")
+                        }
+                    }
+                } header: {
+                    Text("What You Own")
+                        .textCase(.uppercase)
+                        .font(.footnote.weight(.regular))
+                } footer: {
+                    Text("Which seasons are in this case?")
+                }
+            }
         }
         .navigationTitle("Your Copy")
         .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +83,7 @@ struct ConfirmTitleSearchView: View {
             .controlSize(.large)
             .buttonSizing(.flexible)
             .safeAreaPadding(.horizontal)
+            .accessibilityIdentifier("page.confirmTitle.add")
         }
         .alert(error: $viewModel.error) {
             Button("OK") { }

@@ -24,6 +24,7 @@ public final class LibraryItem {
     var posterURL: URL?
     var year: Int?
     var posterUpdatedAt: Date?
+    var seasonNote: String?
     
     @Attribute(.externalStorage)
     var imageData: Data?
@@ -56,7 +57,7 @@ public final class LibraryItem {
         }
     }
     
-    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil) {
+    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
         self.upc = nil
         self.ean = nil
         self.kind = title.kind.rawValue
@@ -68,6 +69,7 @@ public final class LibraryItem {
         self.year = title.year
         self.posterUpdatedAt = posterUpdatedAt
         self.imageData = imageData
+        self.seasonNote = seasonNote
         
         if let ownedFormats {
             self.ownedFormats = DiscFormat.sortList(ownedFormats.unique())

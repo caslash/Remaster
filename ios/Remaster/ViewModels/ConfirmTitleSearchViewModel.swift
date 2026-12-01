@@ -23,6 +23,9 @@ public class ConfirmTitleSearchViewModel {
     public var savedItem: LibraryItem?
     public var updatedItem: LibraryItem?
     
+    public var completeSeries: Bool = false
+    public var seasonNote: String = ""
+    
     init(title: Title) {
         self.title = title
     }
@@ -31,7 +34,11 @@ public class ConfirmTitleSearchViewModel {
         self.isSaving = true
         
         Task {
-            let item = LibraryItem(title: title, ownedFormats: self.ownedFormats.map { $0.rawValue })
+            let trimmedSeasonNote = seasonNote.trimmingCharacters(in: .whitespacesAndNewlines)
+            let finalSeasonNote = completeSeries ? "Complete Series" : trimmedSeasonNote.isEmpty ? nil : trimmedSeasonNote
+            let item = LibraryItem(title: title,
+                                   ownedFormats: self.ownedFormats.map { $0.rawValue },
+                                   seasonNote: title.kind == .tv ? finalSeasonNote : nil)
             
             var failure: Error?
             

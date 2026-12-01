@@ -50,6 +50,11 @@ struct LibraryItemDetailView: View {
             }
             
             Section {
+                if viewModel.kind == .tv, let seasons = viewModel.libraryItem.seasonNote {
+                    LabeledContent("Seasons", value: seasons)
+                        .accessibilityIdentifier("page.libraryDetail.seasons")
+                }
+                
                 if let ownedFormats = viewModel.libraryItem.ownedFormats {
                     LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
                         .accessibilityIdentifier("page.libraryDetail.formats")

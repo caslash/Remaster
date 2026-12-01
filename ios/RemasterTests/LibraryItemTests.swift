@@ -165,6 +165,23 @@ struct LibraryItemTests {
         #expect(item.ownedFormats == nil)
     }
 
+    @Test("A copy added by title search keeps its season note")
+    func titleSearchCopyKeepsSeasonNote() {
+        let item = LibraryItem(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
+
+        #expect(item.seasonNote == "Season 1")
+    }
+
+    @Test("A copy added without a season note has none")
+    func titleSearchCopyWithoutSeasonNote() {
+        #expect(LibraryItem(title: hoppers, ownedFormats: nil).seasonNote == nil)
+    }
+
+    @Test("A scanned copy has no season note")
+    func scannedCopyHasNoSeasonNote() throws {
+        #expect(try item(from: Fixtures.comboPack).seasonNote == nil)
+    }
+
     @Test("A title with no poster or year leaves those grid fields empty")
     func titleSearchCopyWithSparseTitle() {
         let item = LibraryItem(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)

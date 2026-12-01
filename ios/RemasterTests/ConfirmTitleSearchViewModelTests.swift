@@ -5,7 +5,8 @@
 //  The "Your Copy" screen after picking a title search result (RMSTR-17): the
 //  formats start empty (so Add to Library starts disabled), a save stores the
 //  title and the picked formats with no barcode, and a duplicate is reported
-//  for the dialog instead of saving.
+//  for the dialog instead of saving. A TV title can also note which seasons
+//  are in the case (AC 4): free text, or Complete series.
 //
 //  The duplicate rules themselves are tested in LibraryServiceTests; these
 //  tests check the view model hands the service the right item and reports
@@ -29,6 +30,7 @@ struct ConfirmTitleSearchViewModelTests {
     private let container: ModelContainer
 
     private let hoppers = Title(tmdbId: "1061474", kind: .movie, name: "Hoppers", year: 2026)
+    private let wandaVision = Title(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021)
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -125,5 +127,81 @@ struct ConfirmTitleSearchViewModelTests {
         await waitUntil("the retry to save") { second.savedItem != nil }
 
         #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+    }
+    // MARK: - Season note (AC 4)
+
+    @Test("A TV title's season note is saved with the copy, trimmed")
+    func seasonNoteIsSavedTrimmed() async throws {
+        let saved = try await save(wandaVision) { viewModel in
+            viewModel.seasonNote = "  Season 2 \n"
+        }
+
+        #expect(saved.seasonNote == "Season 2")
+    }
+
+    @Test("A season note that's empty or only spaces saves as no note", arguments: ["", "   ", "\n\t "])
+    func blankSeasonNoteIsNil(_ note: String) async throws {
+        let saved = try await save(wandaVision) { viewModel in
+            viewModel.seasonNote = note
+        }
+
+        #expect(saved.seasonNote == nil)
+    }
+
+    @Test("Complete series saves as the note")
+    func completeSeriesIsSaved() async throws {
+        let saved = try await save(wandaVision) { viewModel in
+            viewModel.completeSeries = true
+        }
+
+        #expect(saved.seasonNote == "Complete Series")
+    }
+
+    @Test("Complete series wins over seasons typed before it was turned on")
+    func completeSeriesReplacesHiddenText() async throws {
+        let saved = try await save(wandaVision) { viewModel in
+            // The field is hidden once Complete series is on, but its text stays.
+            viewModel.seasonNote = "Season 2"
+            viewModel.completeSeries = true
+        }
+
+        #expect(saved.seasonNote == "Complete Series")
+    }
+
+    @Test("Turning Complete series back off saves the seasons typed")
+    func completeSeriesOffKeepsText() async throws {
+        let saved = try await save(wandaVision) { viewModel in
+            viewModel.seasonNote = "Seasons 1-3"
+            viewModel.completeSeries = true
+            viewModel.completeSeries = false
+        }
+
+        #expect(saved.seasonNote == "Seasons 1-3")
+    }
+
+    @Test("A movie never saves a season note, whatever the season fields hold")
+    func movieSavesNoSeasonNote() async throws {
+        let saved = try await save(hoppers) { viewModel in
+            viewModel.seasonNote = "Season 2"
+            viewModel.completeSeries = true
+        }
+
+        #expect(saved.seasonNote == nil, "A movie was saved with the season note \(saved.seasonNote ?? "")")
+    }
+
+    // MARK: - Helpers
+
+    /// Picks Blu-ray, applies `configure`, saves, and returns the copy as stored.
+    private func save(_ title: Title, configure: (ConfirmTitleSearchViewModel) -> Void) async throws -> LibraryItem {
+        let viewModel = ConfirmTitleSearchViewModel(title: title)
+        viewModel.ownedFormats = [.bluray]
+        configure(viewModel)
+
+        viewModel.saveToLibrary()
+        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+        #expect(viewModel.error == nil)
+        #expect(viewModel.libraryError == nil)
+
+        return try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
     }
 }
