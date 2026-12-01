@@ -1,5 +1,5 @@
 //
-//  ConfirmViewModel.swift
+//  ConfirmScanViewModel.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/19/26.
@@ -10,7 +10,7 @@ import Foundation
 import Observation
 
 @Observable
-public class ConfirmViewModel {
+public class ConfirmScanViewModel {
     public var edition: Edition
     
     public var discFormat: DiscFormat? {

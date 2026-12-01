@@ -24,6 +24,7 @@ public final class LibraryItem {
     var posterURL: URL?
     var year: Int?
     var posterUpdatedAt: Date?
+    var seasonNote: String?
     
     @Attribute(.externalStorage)
     var imageData: Data?
@@ -53,6 +54,25 @@ public final class LibraryItem {
                 Self.logger.error("Failed to encode LibraryItem's edition: \(error)")
                 assertionFailure("Failed to encode LibraryItem's edition: \(error)")
             }
+        }
+    }
+    
+    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
+        self.upc = nil
+        self.ean = nil
+        self.kind = title.kind.rawValue
+        self.tmdbId = title.tmdbId
+        self.editionData = nil
+        self.dateAdded = dateAdded
+        self.displayTitle = title.name
+        self.posterURL = title.posterURL
+        self.year = title.year
+        self.posterUpdatedAt = posterUpdatedAt
+        self.imageData = imageData
+        self.seasonNote = seasonNote
+        
+        if let ownedFormats {
+            self.ownedFormats = DiscFormat.sortList(ownedFormats.unique())
         }
     }
     

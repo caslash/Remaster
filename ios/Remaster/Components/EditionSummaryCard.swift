@@ -12,12 +12,23 @@ import Vision
 #endif
 
 struct EditionSummaryCard: View {
-    let edition: Edition
+    let title: String
+    let posterURL: URL?
+    let format: DiscFormat?
+    let barcodes: Barcodes?
+    let kind: Kind?
+    let year: Int?
+    let distributor: String?
     
     let titleNotConfirmed: Bool
     let someDetailsMissing: Bool
+    let editionUnknown: Bool
     
     var chipText: String? {
+        if editionUnknown {
+            return "Exact edition unknown"
+        }
+        
         if titleNotConfirmed {
             return "Title not confirmed"
         } else if someDetailsMissing {
@@ -29,11 +40,11 @@ struct EditionSummaryCard: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Poster(posterURL: edition.title?.posterURL ?? edition.coverImageURL)
+            Poster(posterURL: posterURL)
                 .frame(width: 76, height: 114)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottomLeading) {
-                    if let format = edition.format?.displayString {
+                    if let format = format?.displayString {
                         Text(format)
                             .font(.caption2.weight(.heavy))
                             .padding(2)
@@ -44,7 +55,7 @@ struct EditionSummaryCard: View {
                 }
             
             VStack(alignment: .leading) {
-                Text(edition.upcTitle)
+                Text(title)
                     .multilineTextAlignment(.leading)
                     .font(.title2.weight(.heavy))
                     .accessibilityIdentifier("page.confirm.title")
@@ -53,10 +64,15 @@ struct EditionSummaryCard: View {
                     .font(.caption.weight(.regular))
                     .foregroundStyle(.secondary)
                 
-                
-                Text("UPC \(edition.barcodes.upc ?? edition.barcodes.ean ?? "")")
-                    .font(.caption.weight(.regular))
-                    .foregroundStyle(.secondary)
+                if let upc = barcodes?.upc ?? barcodes?.ean {
+                    Text("UPC \(upc)")
+                        .font(.caption.weight(.regular))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("No barcode")
+                        .font(.caption.weight(.regular))
+                        .foregroundStyle(.secondary)
+                }
                 
                 if let chipText {
                     Text(chipText)
@@ -70,18 +86,25 @@ struct EditionSummaryCard: View {
         }
     }
     
-    init(edition: Edition, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false) {
-        self.edition = edition
+    init(title: String, posterURL: URL? = nil, format: DiscFormat? = nil, barcodes: Barcodes? = nil, kind: Kind? = nil, year: Int? = nil, distributor: String? = nil, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false, editionUnknown: Bool = false) {
+        self.title = title
+        self.posterURL = posterURL
+        self.format = format
+        self.barcodes = barcodes
+        self.kind = kind
+        self.year = year
+        self.distributor = distributor
         self.titleNotConfirmed = titleNotConfirmed
         self.someDetailsMissing = someDetailsMissing
+        self.editionUnknown = editionUnknown
     }
     
     private func getSubtitleText() -> String {
         var entries: [String] = []
         
-        if let kind = edition.title?.kind ?? edition.kind { entries.append(kind.displayName) }
-        if let year = edition.title?.year ?? edition.year { entries.append(year.formatted(.number.grouping(.never))) }
-        if let distributor = edition.distributor { entries.append(distributor) }
+        if let kind { entries.append(kind.displayName) }
+        if let year { entries.append(year.formatted(.number.grouping(.never))) }
+        if let distributor { entries.append(distributor) }
         
         return entries.joined(separator: " · ")
     }
@@ -89,8 +112,16 @@ struct EditionSummaryCard: View {
 
 #if DEBUG && canImport(Vision)
 #Preview {
+    let edition = Edition.hoppers
+    
     Form {
-        EditionSummaryCard(edition: Edition.hoppers)
+        EditionSummaryCard(title: edition.upcTitle,
+                           posterURL: edition.title?.posterURL ?? edition.coverImageURL,
+                           format: edition.format,
+                           barcodes: edition.barcodes,
+                           kind: edition.title?.kind ?? edition.kind,
+                           year: edition.title?.year ?? edition.year,
+                           distributor: edition.distributor)
     }
 }
 #endif

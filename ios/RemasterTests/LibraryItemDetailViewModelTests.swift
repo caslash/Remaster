@@ -4,7 +4,9 @@
 //
 //  The library item detail screen (RMSTR-18 AC 5 and 6): the saved edition it
 //  shows, the copy count, and Delete. The Edition row's wording is
-//  Edition.editionText, tested in EditionTextTests.
+//  Edition.editionText, tested in EditionTextTests. Also the poster's format
+//  badge and whether a copy was added by title search (RMSTR-17), which shows
+//  "Unknown" for the edition with a footer explaining why.
 //
 //  The view model resolves LibraryManaging and PosterStore from Container.shared
 //  when it's created, so each test registers a real LibraryService on a fresh
@@ -59,6 +61,121 @@ final class LibraryItemDetailViewModelTests {
         let viewModel = makeViewModel(for: item)
 
         #expect(viewModel.edition == nil)
+    }
+
+    // MARK: - Added by title search (RMSTR-17)
+
+    @Test("A copy added by title search is marked as such, with no edition")
+    func titleSearchCopy() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue])
+
+        let viewModel = makeViewModel(for: item)
+
+        #expect(viewModel.wasAddedByTitleSearch)
+        #expect(viewModel.edition == nil)
+    }
+
+    @Test("A scanned copy wasn't added by title search")
+    func scannedCopy() throws {
+        let viewModel = makeViewModel(for: try item(upc: "786936900001", ean: nil))
+
+        #expect(!viewModel.wasAddedByTitleSearch)
+    }
+
+    @Test("A scanned copy with only an EAN wasn't added by title search")
+    func scannedEANOnlyCopy() throws {
+        let viewModel = makeViewModel(for: try item(upc: nil, ean: "5051892230476"))
+
+        #expect(!viewModel.wasAddedByTitleSearch)
+    }
+
+    @Test("A scanned copy whose saved edition can't be decoded isn't mistaken for a title search add")
+    func undecodableEditionIsNotTitleSearch() throws {
+        let item = try item(upc: "786936900001", ean: nil)
+        // As if Edition changed in a way this older saved copy doesn't match.
+        item.editionData = Data(#"{ "not": "an edition" }"#.utf8)
+
+        let viewModel = makeViewModel(for: item)
+
+        #expect(viewModel.edition == nil, "The test needs an edition that fails to decode")
+        #expect(!viewModel.wasAddedByTitleSearch, "A copy with a barcode would claim to have none")
+    }
+
+    @Test("A copy with a barcode but no saved edition isn't a title search add")
+    func barcodeWithoutEditionIsNotTitleSearch() {
+        let item = LibraryItem(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+
+        #expect(!makeViewModel(for: item).wasAddedByTitleSearch)
+    }
+
+    @Test("A copy saved with the old placeholder edition still reads as having an edition")
+    func placeholderEditionIsNotTitleSearch() throws {
+        // Title search adds made before RMSTR-17 dropped the placeholder: no
+        // barcode, but editionData is set. Re-add these to get the Unknown row.
+        let item = try item(upc: nil, ean: nil)
+
+        let viewModel = makeViewModel(for: item)
+
+        #expect(viewModel.edition != nil)
+        #expect(!viewModel.wasAddedByTitleSearch)
+    }
+
+    // MARK: - Format badge
+
+    @Test("The badge shows the highest format owned, not the one the lookup reported")
+    func badgeShowsHighestOwnedFormat() throws {
+        // The edition says 4K UHD; this copy is only the Blu-ray and DVD.
+        let item = try item(upc: "043396648654", ean: nil)
+        item.ownedFormats = [DiscFormat.dvd.rawValue, DiscFormat.bluray.rawValue]
+
+        #expect(makeViewModel(for: item).highestFormat == .bluray)
+    }
+
+    @Test("The badge sorts formats saved out of order before picking the highest")
+    func badgeSortsSavedFormats() throws {
+        let item = try item(upc: "043396648654", ean: nil)
+        // Assigned after init, so they stay in this order, as older copies can.
+        item.ownedFormats = [DiscFormat.dvd.rawValue, DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue]
+
+        #expect(makeViewModel(for: item).highestFormat == .uhd)
+    }
+
+    @Test("A saved format the app doesn't recognise never takes the badge")
+    func badgeSkipsUnknownFormat() throws {
+        let item = try item(upc: "043396648654", ean: nil)
+        item.ownedFormats = ["BluRay", DiscFormat.dvd.rawValue]
+
+        #expect(makeViewModel(for: item).highestFormat == .dvd)
+    }
+
+    @Test("A copy whose only format isn't recognised shows no badge")
+    func badgeWithOnlyUnknownFormat() throws {
+        let item = try item(upc: "043396648654", ean: nil)
+        item.ownedFormats = ["BluRay"]
+
+        #expect(makeViewModel(for: item).highestFormat == nil)
+    }
+
+    @Test("A copy with no formats falls back to the edition's format", arguments: [nil, [String]()])
+    func badgeFallsBackToEdition(_ ownedFormats: [String]?) throws {
+        let item = try item(upc: "043396648654", ean: nil)
+        item.ownedFormats = ownedFormats
+
+        #expect(makeViewModel(for: item).highestFormat == .uhd)
+    }
+
+    @Test("A copy added by title search badges its highest picked format")
+    func badgeForTitleSearchCopy() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: ["DVD", "Blu-ray"])
+
+        #expect(makeViewModel(for: item).highestFormat == .bluray)
+    }
+
+    @Test("A copy with no formats and no edition shows no badge")
+    func noBadgeWithoutFormatsOrEdition() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+
+        #expect(makeViewModel(for: item).highestFormat == nil)
     }
 
     // MARK: - Copies

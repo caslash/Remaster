@@ -16,6 +16,9 @@ struct LibraryView: View {
     @State private var viewModel: LibraryViewModel
     @State private var selection: LibraryItem? = nil
     @State private var isTitleSearchPresented = false
+    @State private var selectedTitle: Title? = nil
+    
+    let onSuccess: (LibraryItem, SaveType) -> Void
     
     var body: some View {
         if hSizeClass == .regular {
@@ -46,10 +49,18 @@ struct LibraryView: View {
                     }
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
-                            TitleSearchView(searchType: .addTitle(upc: nil)) { _ in }
-                                .toolbar {
-                                    ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                                selectedTitle = title
+                            }
+                            .navigationDestination(item: $selectedTitle) { title in
+                                ConfirmTitleSearchView(title: title) { item, saveType in
+                                    isTitleSearchPresented = false
+                                    onSuccess(item, saveType)
                                 }
+                            }
+                            .toolbar {
+                                ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            }
                         }
                     }
             } detail: {
@@ -96,18 +107,27 @@ struct LibraryView: View {
                     }
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
-                            TitleSearchView(searchType: .addTitle(upc: nil)) { _ in }
-                                .toolbar {
-                                    ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                                selectedTitle = title
+                            }
+                            .navigationDestination(item: $selectedTitle) { title in
+                                ConfirmTitleSearchView(title: title) { item, saveType in
+                                    isTitleSearchPresented = false
+                                    onSuccess(item, saveType)
                                 }
+                            }
+                            .toolbar {
+                                ToolbarCloseButton(accessibilityIdentifier: "page.titleSearch.dismiss", closeAction: { isTitleSearchPresented = false })
+                            }
                         }
                     }
             }
         }
     }
     
-    init() {
+    init(onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
         self.viewModel = LibraryViewModel()
+        self.onSuccess = onSuccess
     }
     
     @ViewBuilder
@@ -205,11 +225,11 @@ struct LibraryView: View {
 }
 
 #Preview("Empty State") {
-    LibraryView()
+    LibraryView() { _,_ in }
 }
 
 #if DEBUG
 #Preview(traits: .modifier(PreviewLibraryItems())) {
-    LibraryView()
+    LibraryView() { _,_ in }
 }
 #endif

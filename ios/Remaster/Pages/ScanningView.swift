@@ -56,7 +56,7 @@ struct ScanningView: View {
                     .accessibilityIdentifier("page.scanning.alert.message")
             }
             .sheet(item: $viewModel.edition) { edition in
-                ConfirmView(edition: edition, onSuccess: onSuccess)
+                ConfirmScanView(edition: edition, onSuccess: onSuccess)
             }
         }
     }

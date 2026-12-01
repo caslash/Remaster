@@ -26,7 +26,10 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Library", systemImage: "books.vertical", value: .library) {
-                LibraryView()
+                LibraryView() { item, saveType in
+                    self.newestLibraryItem = item
+                    self.newestLibraryItemType = saveType
+                }
             }
             .accessibilityIdentifier("tab.library")
             

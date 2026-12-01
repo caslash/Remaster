@@ -24,7 +24,7 @@ struct LibraryItemDetailView: View {
                     .frame(width: 76, height: 114)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {
-                        if let format = viewModel.edition?.format?.displayString {
+                        if let format = viewModel.highestFormat?.displayString {
                             Text(format)
                                 .font(.caption2.weight(.heavy))
                                 .padding(2)
@@ -50,6 +50,11 @@ struct LibraryItemDetailView: View {
             }
             
             Section {
+                if viewModel.kind == .tv, let seasons = viewModel.libraryItem.seasonNote {
+                    LabeledContent("Seasons", value: seasons)
+                        .accessibilityIdentifier("page.libraryDetail.seasons")
+                }
+                
                 if let ownedFormats = viewModel.libraryItem.ownedFormats {
                     LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
                         .accessibilityIdentifier("page.libraryDetail.formats")
@@ -59,7 +64,10 @@ struct LibraryItemDetailView: View {
                     LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
                 }
                 
-                if let editionText = viewModel.edition?.editionText {
+                if viewModel.wasAddedByTitleSearch {
+                    LabeledContent("Edition", value: "Unknown")
+                        .accessibilityIdentifier("page.libraryDetail.edition")
+                } else if let editionText = viewModel.edition?.editionText {
                     LabeledContent("Edition", value: editionText)
                         .accessibilityIdentifier("page.libraryDetail.edition")
                 }
@@ -79,6 +87,10 @@ struct LibraryItemDetailView: View {
                 Text("Your Copy")
                     .textCase(.uppercase)
                     .font(.footnote.weight(.regular))
+            } footer: {
+                if viewModel.wasAddedByTitleSearch {
+                    Text("Added by title search, so there's no barcode or edition details.")
+                }
             }
             
             Section {

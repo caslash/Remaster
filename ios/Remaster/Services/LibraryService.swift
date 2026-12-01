@@ -43,10 +43,11 @@ public class LibraryService: LibraryManaging {
         }
     }
 
-    func findCopyWithBarcode(_ barcode: String?) throws -> LibraryItem? {
+    func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? {
         guard let barcode else { return nil }
         let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.upc == barcode || $0.ean == barcode })
-        return try self.modelContainer.mainContext.fetch(descriptor).first
+        let copies = try self.modelContainer.mainContext.fetch(descriptor)
+        return copies.isEmpty ? nil : copies
     }
     
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int {
@@ -57,14 +58,15 @@ public class LibraryService: LibraryManaging {
         return try self.modelContainer.mainContext.fetchCount(descriptor)
     }
 
-    func findCopyByTitle(kind: String?, tmdbId: String?) throws -> LibraryItem? {
+    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]? {
         guard let kind, let tmdbId else { return nil }
         let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.kind == kind && $0.tmdbId == tmdbId })
-        return try self.modelContainer.mainContext.fetch(descriptor).first
+        let copies = try self.modelContainer.mainContext.fetch(descriptor)
+        return copies.isEmpty ? nil : copies
     }
     
     func addFormatsToExistingCopy(_ item: LibraryItem) async throws -> LibraryItem {
-        let dupeAndFormats = try await findDuplicateAndExtraFormats(item: item)
+        let dupeAndFormats = try findDuplicateAndExtraFormats(newItem: item)
         
         if let (match, extraFormats) = dupeAndFormats {
             if extraFormats.isEmpty { return match }
@@ -102,27 +104,66 @@ public class LibraryService: LibraryManaging {
     private func checkForDuplicate(item: LibraryItem, skipCheck: Bool) async throws {
         guard !skipCheck else { return }
         
-        if let extraFormats = try await findDuplicateAndExtraFormats(item: item)?.extraFormats {
-            if extraFormats.isEmpty { throw LibraryError.duplicate }
+        let duplicates: [LibraryItem]?
+        
+        if item.upc != nil || item.ean != nil {
+            if let (_, extraFormats) = try findDuplicateAndExtraFormats(newItem: item) {
+                if extraFormats.isEmpty { throw LibraryError.duplicate }
+                throw LibraryError.extraFormat(formats: extraFormats)
+            }
             
-            throw LibraryError.extraFormat(formats: extraFormats)
+            if let titleDuplicates = try findCopiesByTitle(kind: item.kind, tmdbId: item.tmdbId) {
+                let formats = DiscFormat.sortList(titleDuplicates.flatMap({ $0.ownedFormats ?? [] }).unique())
+                throw LibraryError.ownedInOtherFormats(formats: formats)
+            }
+            
+            return
+        } else {
+            duplicates = try findCopiesByTitle(kind: item.kind, tmdbId: item.tmdbId)
         }
         
-        if let duplicate = try findCopyByTitle(kind: item.kind, tmdbId: item.tmdbId) { throw LibraryError.ownedInOtherFormats(formats: duplicate.ownedFormats ?? []) }
+        guard let matches = duplicates else { return }
+        guard let selectedFormats = item.ownedFormats else { return }
+        
+        let existingOwnedFormats = Set(matches.flatMap({ $0.ownedFormats ?? [] }))
+        
+        if existingOwnedFormats.isDisjoint(with: selectedFormats) {
+            throw LibraryError.ownedInOtherFormats(formats: DiscFormat.sortList(Array(existingOwnedFormats)))
+        }
+        
+        throw LibraryError.duplicate
     }
     
-    private func findDuplicateAndExtraFormats(item: LibraryItem) async throws -> (match: LibraryItem, extraFormats: [DiscFormat.RawValue])? {
-        let match: LibraryItem? = if let upcMatch = try findCopyWithBarcode(item.upc) {
+    private func findDuplicateAndExtraFormats(newItem: LibraryItem) throws -> (match: LibraryItem, extraFormats: [DiscFormat.RawValue])? {
+        let barcodeMatches: [LibraryItem]? = if let upcMatch = try findCopiesWithBarcode(newItem.upc) {
             upcMatch
         } else {
-            try findCopyWithBarcode(item.ean)
+            try findCopiesWithBarcode(newItem.ean)
         }
         
-        if let match {
-            let extraFormats = (item.ownedFormats ?? []).filter { !(match.ownedFormats?.contains($0) ?? false) }
-            return (match, extraFormats)
+        guard let barcodeMatches else { return nil }
+        let newOwnedFormats = newItem.ownedFormats ?? []
+        
+        let titleMatches = barcodeMatches.filter { ($0.kind, $0.tmdbId) == (newItem.kind, newItem.tmdbId) }
+        guard !titleMatches.isEmpty else { return nil }
+        
+        let copies: [(match: LibraryItem, extraFormats: [DiscFormat.RawValue])] = titleMatches.map {
+            guard let ownedFormats = $0.ownedFormats else { return ($0, newOwnedFormats) }
+            let extraFormats = newOwnedFormats.filter { !ownedFormats.contains($0) }
+            return (match: $0, extraFormats: extraFormats)
         }
         
-        return nil
+        let sortedCopies = copies.sorted { lhs, rhs in
+            let lhsCount = lhs.extraFormats.count
+            let rhsCount = rhs.extraFormats.count
+            
+            if lhsCount != rhsCount {
+                return lhsCount < rhsCount
+            }
+            
+            return lhs.match.dateAdded > rhs.match.dateAdded
+        }
+        
+        return sortedCopies.first
     }
 }

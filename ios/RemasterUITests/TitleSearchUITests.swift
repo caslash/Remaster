@@ -14,8 +14,8 @@
 //  without the year when TMDB has none.
 //
 //  Debounce timing is covered by TitleSearchViewModelTests; picking a result
-//  from the no-barcode search continues to "Pick the format I own" (RMSTR-17),
-//  which isn't built yet.
+//  from the no-barcode search continues to "Your Copy" (RMSTR-17), covered by
+//  TitleSearchAddUITests.
 //
 
 import XCTest

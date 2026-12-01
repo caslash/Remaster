@@ -168,7 +168,10 @@ final class ScanningViewModelTests {
     }
 
     /// processBarcode starts its own Task, so wait for isFetching to clear.
-    private func waitForLookup(_ viewModel: ScanningViewModel, timeout: Duration = .seconds(3)) async throws {
+    /// The lookup takes at least 500 ms (ScanningViewModel's minimum wait); the
+    /// generous timeout covers a main actor busy with the test host app's first
+    /// launch, and a finished lookup ends the wait straight away.
+    private func waitForLookup(_ viewModel: ScanningViewModel, timeout: Duration = .seconds(10)) async throws {
         let deadline = ContinuousClock.now + timeout
         while viewModel.isFetching {
             guard ContinuousClock.now < deadline else {

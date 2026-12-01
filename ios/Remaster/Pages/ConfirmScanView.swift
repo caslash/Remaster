@@ -1,5 +1,5 @@
 //
-//  ConfirmView.swift
+//  ConfirmScanView.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/19/26.
@@ -11,25 +11,36 @@ import SwiftUI
 import Vision
 #endif
 
-struct ConfirmView: View {
+struct ConfirmScanView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var viewModel: ConfirmViewModel
+    @State private var viewModel: ConfirmScanViewModel
     @State private var isTitleSearchPresented = false
     
     let onSuccess: (LibraryItem, SaveType) -> Void
+    var edition: Edition {
+        viewModel.edition
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                EditionSummaryCard(edition: viewModel.edition, titleNotConfirmed: viewModel.titleNotConfirmed, someDetailsMissing: viewModel.someDetailsMissing)
+                EditionSummaryCard(title: edition.upcTitle,
+                                   posterURL: edition.title?.posterURL ?? edition.coverImageURL,
+                                   format: edition.format,
+                                   barcodes: edition.barcodes,
+                                   kind: edition.title?.kind ?? edition.kind,
+                                   year: edition.title?.year ?? edition.year,
+                                   distributor: edition.distributor,
+                                   titleNotConfirmed: viewModel.titleNotConfirmed,
+                                   someDetailsMissing: viewModel.someDetailsMissing)
                     .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
                         
                         if case .extraFormat(let formats) = error {
                             Button("Add \(formats.joined(separator: " + ")) to Your Copy") { viewModel.addFormatsToExistingCopy() }
                         }
+                        
                         Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
                         Button("Cancel", role: .cancel) {}
-                        
                     } message: { error in
                         Text(error.recoverySuggestion ?? "")
                     }
@@ -96,7 +107,7 @@ struct ConfirmView: View {
                 .safeAreaPadding(.horizontal)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .primaryAction) {
                     Button(role: .close) {
                         dismiss()
                     }
@@ -121,7 +132,7 @@ struct ConfirmView: View {
     }
     
     init(edition: Edition, onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
-        self.viewModel = ConfirmViewModel(edition: edition)
+        self.viewModel = ConfirmScanViewModel(edition: edition)
         self.onSuccess = onSuccess
     }
 }
@@ -130,6 +141,6 @@ struct ConfirmView: View {
 #Preview {
     let edition: Edition = Edition.hoppers
     
-    ConfirmView(edition: edition) { _, _ in }
+    ConfirmScanView(edition: edition) { _, _ in }
 }
 #endif

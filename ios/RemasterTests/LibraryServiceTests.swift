@@ -2,8 +2,21 @@
 //  LibraryServiceTests.swift
 //  RemasterTests
 //
-//  The on-device library store (RMSTR-14): saving a copy, the duplicate rules
-//  (same barcode, then same TMDB title), and the two lookups they're built on.
+//  The on-device library store (RMSTR-14): saving a copy, the duplicate rules,
+//  and the two lookups they're built on.
+//
+//  The duplicate rules (RMSTR-17, after RMSTR-75 made several copies of a title
+//  normal):
+//  - A scan matches by barcode first. Same barcode with nothing new is
+//    .duplicate; with new formats it's .extraFormat. Several copies of the disc
+//    are compared one at a time: the copy missing the fewest picked formats
+//    wins, and the newest wins a tie.
+//  - A scan whose barcode isn't owned, of a title that is, is another release:
+//    .ownedInOtherFormats with every format owned of that title, whatever was
+//    picked.
+//  - A title search add has no barcode, so it matches by title: any overlap
+//    with the formats owned of that title is .duplicate; none is
+//    .ownedInOtherFormats with those formats.
 //
 //  The lookup tests seed the store directly; only the saving tests go through
 //  addToLibrary.
@@ -419,6 +432,198 @@ final class LibraryServiceTests {
         }
     }
 
+    // MARK: - Another release of a title you own (RMSTR-17)
+
+    @Test("A different barcode of a title you own is another release, even in the same format")
+    func otherReleaseSameFormat() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        // The standalone Blu-ray after the one in a box set: two cases, two copies.
+        let other = try disc(upc: "786936900099", title: zootopia, formats: [.bluray])
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["Blu-ray"])) {
+            try await self.service.addToLibrary(other)
+        }
+    }
+
+    @Test("Another release names every format owned of the title, once each, highest first")
+    func otherReleaseCombinesCopies() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.dvd, .bluray]))
+        try seed(disc(upc: "786936900002", title: zootopia, formats: [.bluray]))
+        try seed(manualItem(title: zootopia, formats: [.uhd]))
+
+        let other = try disc(upc: "786936900099", title: zootopia, formats: [.dvd])
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["4K UHD", "Blu-ray", "DVD"])) {
+            try await self.service.addToLibrary(other)
+        }
+    }
+
+    @Test("A barcode owned only as another title's copy isn't a duplicate of this title")
+    func sameBarcodeOtherTitleSaves() async throws {
+        // A box set: one barcode, one copy per title.
+        try seed(disc(upc: "786936900001", title: shrek2, formats: [.bluray]))
+
+        try await service.addToLibrary(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+    }
+
+    @Test("A barcode owned only as another title's copy still finds this title's other releases")
+    func sameBarcodeOtherTitleFallsBackToTitle() async throws {
+        try seed(disc(upc: "786936900001", title: shrek2, formats: [.bluray]))
+        try seed(disc(upc: "786936900099", title: zootopia, formats: [.uhd]))
+
+        let scan = try disc(upc: "786936900001", title: zootopia, formats: [.bluray])
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["4K UHD"])) {
+            try await self.service.addToLibrary(scan)
+        }
+    }
+
+    // MARK: - Several copies of one disc (RMSTR-17)
+
+    @Test("If any copy of the disc already has every picked format, it's a plain duplicate")
+    func oneCopyCoversTheFormats() async throws {
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.bluray], addedDaysAgo: 1))
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray], addedDaysAgo: 2))
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray])
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(rescan)
+        }
+    }
+
+    @Test("Formats split across two copies aren't a duplicate of either; one copy is offered the rest")
+    func formatsSplitAcrossCopies() async throws {
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.bluray], addedDaysAgo: 2))
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.uhd], addedDaysAgo: 1))
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray])
+
+        // Each copy is missing one format, so the newer (4K) copy is offered Blu-ray.
+        await #expect(throws: LibraryError.extraFormat(formats: ["Blu-ray"])) {
+            try await self.service.addToLibrary(rescan)
+        }
+    }
+
+    @Test("The copy missing the fewest picked formats is offered, even when it's older")
+    func fewestMissingBeatsNewest() async throws {
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray], addedDaysAgo: 5))
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.dvd], addedDaysAgo: 1))
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray, .dvd])
+
+        await #expect(throws: LibraryError.extraFormat(formats: ["DVD"])) {
+            try await self.service.addToLibrary(rescan)
+        }
+    }
+
+    @Test("Another title's copy with the same barcode is never compared")
+    func otherTitleCopyIsIgnored() async throws {
+        // The Shrek 2 copy would be the closer match if it counted.
+        try seed(disc(upc: "043396648654", title: shrek2, formats: [.uhd, .bluray]))
+        try seed(disc(upc: "043396648654", title: zootopia, formats: [.dvd]))
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray])
+
+        await #expect(throws: LibraryError.extraFormat(formats: ["4K UHD", "Blu-ray"])) {
+            try await self.service.addToLibrary(rescan)
+        }
+    }
+
+    // MARK: - Adding by title search (RMSTR-17)
+
+    @Test("A title search add in a format already owned is Already in your library")
+    func manualSameFormatIsDuplicate() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.bluray]))
+        }
+    }
+
+    @Test("A title search add that overlaps an owned format at all is Already in your library")
+    func manualPartialOverlapIsDuplicate() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.uhd, .bluray]))
+        }
+    }
+
+    @Test("A title search add overlapping a copy that was also added by search is Already in your library")
+    func manualMatchesManual() async throws {
+        try seed(manualItem(title: zootopia, formats: [.dvd]))
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.dvd]))
+        }
+    }
+
+    @Test("A title search add in only new formats names the formats you own")
+    func manualNoOverlapNamesOwnedFormats() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["Blu-ray"])) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.uhd]))
+        }
+    }
+
+    @Test("A title search add compares against every copy of the title")
+    func manualComparesEveryCopy() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+        try seed(disc(upc: "786936900002", title: zootopia, formats: [.dvd]))
+
+        // Only the second copy has DVD.
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.dvd]))
+        }
+    }
+
+    @Test("A title search add names every owned format once, highest first")
+    func manualNamesCombinedFormats() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.dvd, .bluray]))
+        try seed(disc(upc: "786936900002", title: zootopia, formats: [.bluray]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["Blu-ray", "DVD"])) {
+            try await self.service.addToLibrary(self.manualItem(title: self.zootopia, formats: [.uhd]))
+        }
+    }
+
+    @Test("A title search add of a title you don't own saves with no barcode")
+    func manualNewTitleSaves() async throws {
+        try seed(disc(upc: "786936900001", title: shrek2, formats: [.bluray]))
+
+        try await service.addToLibrary(manualItem(title: zootopia, formats: [.bluray, .uhd]))
+
+        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.tmdbId == "1084242" }))
+        #expect(saved.count == 1)
+        #expect(saved.first?.upc == nil)
+        #expect(saved.first?.ean == nil)
+        #expect(saved.first?.ownedFormats == ["4K UHD", "Blu-ray"])
+    }
+
+    @Test("A title search add of the same TMDB ID under the other kind isn't a duplicate")
+    func manualOtherKindSaves() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        let show = Title(tmdbId: "1084242", kind: .tv, name: "Not Zootopia")
+        try await service.addToLibrary(manualItem(title: show, formats: [.bluray]))
+
+        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+    }
+
+    @Test("Add Another Copy saves a title search add despite the duplicate")
+    func manualForcedDuplicateSaves() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        try await service.addToLibrary(manualItem(title: zootopia, formats: [.bluray]), forceDuplicate: true)
+
+        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+    }
+
     // MARK: - Adding formats to the existing copy
 
     @Test("Adding a format updates the saved copy instead of adding a second one")
@@ -555,6 +760,48 @@ final class LibraryServiceTests {
         #expect(saved.filter { $0.ownedFormats?.contains("Blu-ray") == true }.count == 1, "The format went to more or fewer than one copy")
     }
 
+    @Test("Formats go to the copy the dialog offered: the one missing the fewest")
+    func addsToFewestMissingCopy() async throws {
+        let fuller = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray], addedDaysAgo: 5)
+        let dvdOnly = try disc(upc: "043396648654", title: zootopia, formats: [.dvd], addedDaysAgo: 1)
+        try seed(fuller)
+        try seed(dvdOnly)
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray, .dvd])
+        let updated = try await service.addFormatsToExistingCopy(rescan)
+
+        #expect(updated.persistentModelID == fuller.persistentModelID, "Formats went to a copy other than the one offered")
+        #expect(updated.ownedFormats == ["4K UHD", "Blu-ray", "DVD"])
+        #expect(dvdOnly.ownedFormats == ["DVD"], "The other copy was changed too")
+    }
+
+    @Test("When two copies are missing as many formats, the newer one gets them")
+    func tieGoesToNewestCopy() async throws {
+        let older = try disc(upc: "043396648654", title: zootopia, formats: [.bluray], addedDaysAgo: 2)
+        let newer = try disc(upc: "043396648654", title: zootopia, formats: [.uhd], addedDaysAgo: 1)
+        try seed(older)
+        try seed(newer)
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray])
+        let updated = try await service.addFormatsToExistingCopy(rescan)
+
+        #expect(updated.persistentModelID == newer.persistentModelID)
+        #expect(older.ownedFormats == ["Blu-ray"], "The older copy was changed too")
+    }
+
+    @Test("Another title's copy with the same barcode never gets the formats")
+    func otherTitleCopyIsNotUpdated() async throws {
+        let shrekCopy = try disc(upc: "043396648654", title: shrek2, formats: [.uhd])
+        try seed(shrekCopy)
+
+        let rescan = try disc(upc: "043396648654", title: zootopia, formats: [.uhd, .bluray])
+
+        await #expect(throws: LibraryError.duplicateNotFound) {
+            _ = try await self.service.addFormatsToExistingCopy(rescan)
+        }
+        #expect(shrekCopy.ownedFormats == ["4K UHD"])
+    }
+
     @Test("Adding a format when no copy matches fails instead of pretending it worked")
     func noCopyToUpdateThrows() async throws {
         let rescan = try item(upc: "043396648654", ean: nil, title: nil)
@@ -572,35 +819,47 @@ final class LibraryServiceTests {
     func findsByUPC() async throws {
         try seed(item(upc: "786936900001", ean: "0786936900001", title: zootopia))
 
-        let found = try service.findCopyWithBarcode("786936900001")
+        let found = try service.findCopiesWithBarcode("786936900001")
 
-        #expect(found?.tmdbId == "1084242")
+        #expect(found?.map(\.tmdbId) == ["1084242"])
     }
 
     @Test("Finds a copy by its EAN, the same disc scanned as EAN-13")
     func findsByEAN() async throws {
         try seed(item(upc: "786936900001", ean: "0786936900001", title: zootopia))
 
-        let found = try service.findCopyWithBarcode("0786936900001")
+        let found = try service.findCopiesWithBarcode("0786936900001")
 
-        #expect(found?.tmdbId == "1084242")
+        #expect(found?.map(\.tmdbId) == ["1084242"])
     }
 
     @Test("Finds a copy that only has an EAN")
     func findsEANOnlyCopy() async throws {
         try seed(item(upc: nil, ean: "5051892230476", title: nil))
 
-        let found = try service.findCopyWithBarcode("5051892230476")
+        let found = try service.findCopiesWithBarcode("5051892230476")
 
-        #expect(found != nil)
+        #expect(found?.count == 1)
     }
 
-    @Test("A barcode that isn't in the library finds nothing")
+    @Test("Finds every copy of a disc, not just the first")
+    func findsEveryCopyByBarcode() async throws {
+        try seed(item(upc: "786936900001", ean: nil, title: zootopia))
+        try seed(item(upc: "786936900001", ean: nil, title: zootopia))
+        try seed(item(upc: "043396648654", ean: nil, title: nil))
+
+        let found = try service.findCopiesWithBarcode("786936900001")
+
+        #expect(found?.count == 2)
+    }
+
+    @Test("A barcode that isn't in the library finds nil, not an empty list")
     func unknownBarcode() async throws {
         try seed(item(upc: "786936900001", ean: "0786936900001", title: zootopia))
 
-        let found = try service.findCopyWithBarcode("043396648654")
+        let found = try service.findCopiesWithBarcode("043396648654")
 
+        // nil is what lets the duplicate check fall back from the UPC to the EAN.
         #expect(found == nil)
     }
 
@@ -609,7 +868,7 @@ final class LibraryServiceTests {
         try seed(item(upc: nil, ean: "5051892230476", title: nil))
         try seed(item(upc: "043396648654", ean: nil, title: nil))
 
-        let found = try service.findCopyWithBarcode(nil)
+        let found = try service.findCopiesWithBarcode(nil)
 
         #expect(found == nil, "A missing barcode matched a copy whose UPC or EAN is also missing")
     }
@@ -621,9 +880,21 @@ final class LibraryServiceTests {
         try seed(item(upc: "786936900001", ean: nil, title: zootopia))
 
         let zootopia = try zootopia
-        let found = try service.findCopyByTitle(kind: zootopia.kind.rawValue, tmdbId: zootopia.tmdbId)
+        let found = try service.findCopiesByTitle(kind: zootopia.kind.rawValue, tmdbId: zootopia.tmdbId)
 
-        #expect(found?.upc == "786936900001")
+        #expect(found?.map(\.upc) == ["786936900001"])
+    }
+
+    @Test("Finds every copy of a title, across editions")
+    func findsEveryCopyByTitle() async throws {
+        try seed(item(upc: "786936900001", ean: nil, title: zootopia))
+        try seed(item(upc: "786936900099", ean: nil, title: zootopia))
+        try seed(manualItem(title: zootopia, formats: [.dvd]))
+
+        let zootopia = try zootopia
+        let found = try service.findCopiesByTitle(kind: zootopia.kind.rawValue, tmdbId: zootopia.tmdbId)
+
+        #expect(found?.count == 3)
     }
 
     @Test("The same TMDB ID under the other kind is a different title")
@@ -631,16 +902,16 @@ final class LibraryServiceTests {
         try seed(item(upc: "786936900001", ean: nil, title: zootopia))
 
         // TMDB IDs are only unique per kind (AGENTS.md §5).
-        let found = try service.findCopyByTitle(kind: "tv", tmdbId: "1084242")
+        let found = try service.findCopiesByTitle(kind: "tv", tmdbId: "1084242")
 
         #expect(found == nil)
     }
 
-    @Test("A title that isn't in the library finds nothing")
+    @Test("A title that isn't in the library finds nil, not an empty list")
     func unknownTitle() async throws {
         try seed(item(upc: "786936900001", ean: nil, title: zootopia))
 
-        let found = try service.findCopyByTitle(kind: "tv", tmdbId: "85271")
+        let found = try service.findCopiesByTitle(kind: "tv", tmdbId: "85271")
 
         #expect(found == nil)
     }
@@ -649,7 +920,7 @@ final class LibraryServiceTests {
     func nilTitleFindsNothing() async throws {
         try seed(item(upc: "0191329282809", ean: nil, title: nil))
 
-        let found = try service.findCopyByTitle(kind: nil, tmdbId: nil)
+        let found = try service.findCopiesByTitle(kind: nil, tmdbId: nil)
 
         #expect(found == nil, "A missing title matched a saved copy that also has no TMDB match")
     }
@@ -660,7 +931,7 @@ final class LibraryServiceTests {
         unmatched.kind = "movie"
         try seed(unmatched)
 
-        let found = try service.findCopyByTitle(kind: "movie", tmdbId: nil)
+        let found = try service.findCopiesByTitle(kind: "movie", tmdbId: nil)
 
         #expect(found == nil, "A kind with no TMDB ID matched a copy that also has no TMDB ID")
     }
@@ -678,7 +949,32 @@ final class LibraryServiceTests {
         get throws { try Fixtures.decode(Fixtures.comboPack).title! }
     }
 
-    /// A library entry built the way ConfirmViewModel builds one, from an
+    /// A second title, for barcodes shared by several titles (a box set).
+    private let shrek2 = Title(tmdbId: "809", kind: .movie, name: "Shrek 2")
+
+    /// A scanned disc with the formats under test, added the given number of
+    /// days ago (the tie-break between equally good copies is the newest).
+    private func disc(upc: String, title: Title, formats: [DiscFormat], addedDaysAgo: Int = 0) throws -> LibraryItem {
+        let disc = try item(upc: upc, ean: nil, title: title)
+        disc.ownedFormats = formats.map(\.rawValue)
+        disc.dateAdded = Date.now.addingTimeInterval(TimeInterval(-addedDaysAgo * 86_400))
+        return disc
+    }
+
+    /// A copy added by title search (RMSTR-17): a title and formats, with no
+    /// barcode and no edition.
+    private func manualItem(title: Title, formats: [DiscFormat]) -> LibraryItem {
+        LibraryItem(
+            upc: nil,
+            ean: nil,
+            kind: title.kind.rawValue,
+            tmdbId: title.tmdbId,
+            ownedFormats: formats.map(\.rawValue),
+            edition: nil
+        )
+    }
+
+    /// A library entry built the way ConfirmScanViewModel builds one, from an
     /// edition with just the barcodes and TMDB title under test.
     private func item(upc: String?, ean: String?, title: Title?) throws -> LibraryItem {
         let edition = try edition(upc: upc, ean: ean, title: title)

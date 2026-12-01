@@ -20,6 +20,24 @@ public class LibraryItemDetailViewModel {
     public var edition: Edition?
     public var posterImage: UIImage?
     
+    public var kind: Kind? {
+        if let kindString = libraryItem.kind {
+            return Kind(rawValue: kindString)
+        }
+        
+        return edition?.kind ?? edition?.title?.kind
+    }
+    
+    public var wasAddedByTitleSearch: Bool {
+        libraryItem.upc == nil && libraryItem.ean == nil && libraryItem.editionData == nil
+    }
+    
+    public var highestFormat: DiscFormat? {
+        guard let ownedFormats = libraryItem.ownedFormats, let highestFormatString = DiscFormat.sortList(ownedFormats).first else { return edition?.format }
+        
+        return DiscFormat(rawValue: highestFormatString)
+    }
+    
     public var error: Error?
     
     public private(set) var copies: Int = 0

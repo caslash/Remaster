@@ -48,8 +48,9 @@ nonisolated final class RecordingPosterStore: PosterStore, @unchecked Sendable {
 
     func getPoster(persistentModelID: PersistentIdentifier) async -> UIImage? { nil }
 
-    /// The first save request, waiting up to `timeout` for it to arrive.
-    func waitForSave(timeout: Duration = .seconds(1)) async -> SaveRequest? {
+    /// The first save request, waiting up to `timeout` for it to arrive. Tests
+    /// that expect no request pass a short timeout of their own.
+    func waitForSave(timeout: Duration = .seconds(10)) async -> SaveRequest? {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             if let first = lock.withLock({ saves.first }) { return first }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2E6BD9F030BCA2EA0054E3C2 /* MultiPicker in Frameworks */ = {isa = PBXBuildFile; productRef = 2E6BD9EF30BCA2EA0054E3C2 /* MultiPicker */; };
 		2E78DA7230B328930088A47C /* PopupView in Frameworks */ = {isa = PBXBuildFile; productRef = 2E78DA7130B328930088A47C /* PopupView */; };
 		2E78DB1C30B61B970088A47C /* FactoryTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 2E78DB1B30B61B970088A47C /* FactoryTesting */; };
 		2EE5679530B1FE3700FC71A7 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2EE5679430B1FE3700FC71A7 /* FactoryKit */; };
@@ -70,6 +71,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				2E78DA7230B328930088A47C /* PopupView in Frameworks */,
+				2E6BD9F030BCA2EA0054E3C2 /* MultiPicker in Frameworks */,
 				2EE5679530B1FE3700FC71A7 /* FactoryKit in Frameworks */,
 			);
 		};
@@ -163,6 +165,7 @@
 			packageProductDependencies = (
 				2EE5679430B1FE3700FC71A7 /* FactoryKit */,
 				2E78DA7130B328930088A47C /* PopupView */,
+				2E6BD9EF30BCA2EA0054E3C2 /* MultiPicker */,
 			);
 			productName = Remaster;
 			productReference = 2E5098F630660D1500D79250 /* Remaster.app */;
@@ -226,6 +229,7 @@
 			packageReferences = (
 				2EE5679330B1FE3700FC71A7 /* XCRemoteSwiftPackageReference "Factory" */,
 				2E78DA7030B328930088A47C /* XCRemoteSwiftPackageReference "PopupView" */,
+				2E6BD9EE30BCA2E90054E3C2 /* XCRemoteSwiftPackageReference "MultiPicker" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2E5098F730660D1500D79250 /* Products */;
@@ -782,6 +786,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		2E6BD9EE30BCA2E90054E3C2 /* XCRemoteSwiftPackageReference "MultiPicker" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/toastersocks/MultiPicker/";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.7;
+			};
+		};
 		2E78DA7030B328930088A47C /* XCRemoteSwiftPackageReference "PopupView" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/exyte/PopupView";
@@ -801,6 +813,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		2E6BD9EF30BCA2EA0054E3C2 /* MultiPicker */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2E6BD9EE30BCA2E90054E3C2 /* XCRemoteSwiftPackageReference "MultiPicker" */;
+			productName = MultiPicker;
+		};
 		2E78DA7130B328930088A47C /* PopupView */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2E78DA7030B328930088A47C /* XCRemoteSwiftPackageReference "PopupView" */;
