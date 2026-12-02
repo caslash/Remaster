@@ -7,6 +7,7 @@
 
 protocol LibraryManaging {
     func addToLibrary(_ item: LibraryItem, forceDuplicate: Bool) async throws
+    func updateTitle(_ item: LibraryItem, title: Title) throws
     func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]?
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int
     func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]?

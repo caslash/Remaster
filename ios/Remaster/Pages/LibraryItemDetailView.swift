@@ -14,6 +14,7 @@ import Vision
 struct LibraryItemDetailView: View {
     @State private var viewModel: LibraryItemDetailViewModel
     @State private var showDeleteConfirmation = false
+    @State private var isTitleSearchPresented = false
     
     let onDelete: () -> Void
     
@@ -46,6 +47,27 @@ struct LibraryItemDetailView: View {
                     Text(getSubtitleText())
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+            }
+            
+            if viewModel.edition?.title == nil {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Title not confirmed", systemImage: "exclamationmark.triangle")
+                            .font(.headline)
+                            .foregroundStyle(.orange)
+                        
+                        Text("We couldn't tell which movie or show this disc is. Find it to get the poster and year, and so upgrades can be checked.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        
+                        Button("Find This Title") {
+                            isTitleSearchPresented = true
+                        }
+                        .fontWeight(.bold)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    }
                 }
             }
             
@@ -104,7 +126,7 @@ struct LibraryItemDetailView: View {
         }
         .confirmationDialog("Delete item?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                self.viewModel.deleteItem(onComplete: {
+                viewModel.deleteItem(onComplete: {
                     onDelete()
                 })
             }
@@ -114,12 +136,21 @@ struct LibraryItemDetailView: View {
         } message: {
             Text("\(viewModel.libraryItem.displayTitle ?? viewModel.edition?.upcTitle ?? "This title") will be removed from your library on this iPhone")
         }
-        .alert(error: self.$viewModel.error) {
+        .alert(error: $viewModel.error) {
             Button("OK") { }
         }
+        .navigationDestination(isPresented: $isTitleSearchPresented) {
+            TitleSearchView(searchType: .addTitle(upc: viewModel.libraryItem.upc ?? viewModel.libraryItem.ean)) { title in
+                viewModel.updateEditionTitle(title)
+                isTitleSearchPresented = false
+            }
+        }
         .task {
-            self.viewModel.fetchPoster()
-            await self.viewModel.observeLibraryChanges()
+            viewModel.fetchPoster()
+            await viewModel.observeLibraryChanges()
+        }
+        .task(id: viewModel.libraryItem.posterUpdatedAt) {
+            viewModel.fetchPoster()
         }
     }
     
@@ -142,13 +173,29 @@ struct LibraryItemDetailView: View {
 }
 
 #if DEBUG && canImport(Vision)
-#Preview {
+#Preview("Hoppers") {
     let edition: Edition = Edition.hoppers
     
     var item: LibraryItem {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
     }
     
-    LibraryItemDetailView(item: item) { }
+    NavigationStack {
+        LibraryItemDetailView(item: item) { }
+    }
+}
+#endif
+
+#if DEBUG && canImport(Vision)
+#Preview("Grinch") {
+    let edition: Edition = Edition.grinch
+    
+    var item: LibraryItem {
+        return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
+    }
+    
+    NavigationStack {
+        LibraryItemDetailView(item: item) { }
+    }
 }
 #endif
