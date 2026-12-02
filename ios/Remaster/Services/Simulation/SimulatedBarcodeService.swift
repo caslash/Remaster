@@ -11,7 +11,7 @@ import Vision
 #if DEBUG
 
 nonisolated public class SimulatedBarcodeService: BarcodeServicing {
-    private let errorBarcodes: [String] = ["000", "503", "400", "404"]
+    private let errorBarcodes: [String] = ["000", "001", "503", "400", "404"]
     
     public required init() { print("SIMULATING BARCODESERVICE") }
     
@@ -22,6 +22,7 @@ nonisolated public class SimulatedBarcodeService: BarcodeServicing {
         if (errorBarcodes.contains(barcode)) {
             switch (barcode) {
             case "000": throw NetworkError.transportError(URLError(.notConnectedToInternet))
+            case "001": try await Task.sleep(for: .seconds(3))
             case "503": throw NetworkError.serverError(statusCode: 503)
             case "400": throw NetworkError.badRequest
             default: throw NetworkError.notFound

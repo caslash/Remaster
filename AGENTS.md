@@ -78,7 +78,7 @@ xcodebuild -project ios/Remaster.xcodeproj -scheme Remaster -destination 'generi
 Two shared schemes:
 
 - `Remaster` — talks to the real backend at `REMASTER_BACKEND_BASE_URL`.
-- `Remaster_Sim` — launches with the `SIMULATED_SERVICES` argument, so `App+Injection.swift` swaps in `SimulatedBarcodeService`, which serves the sample editions from `ios/Mocks/Editions.bundle` and fakes errors for the barcodes `000`, `400`, `404` and `503`, and `SimulatedTitleService`, which answers searches for "hoppers", "grinch" and "wandavision" from `ios/Mocks/Titles.bundle` (anything else has no matches) and fakes errors for the queries `000` (offline), `503` (busy), `504` and `unexpected`. Use it to work on the UI without a running backend.
+- `Remaster_Sim` — launches with the `SIMULATED_SERVICES` argument, so `App+Injection.swift` swaps in `SimulatedBarcodeService`, which serves the sample editions from `ios/Mocks/Editions.bundle` and fakes errors for the barcodes `000`, `400`, `404` and `503` (and `001`, which answers not found after 3 s, so a UI test can check the screen while a lookup is still running), and `SimulatedTitleService`, which answers searches for "hoppers", "grinch" and "wandavision" from `ios/Mocks/Titles.bundle` (anything else has no matches) and fakes errors for the queries `000` (offline), `503` (busy), `504` and `unexpected`. Use it to work on the UI without a running backend.
 
 ### iOS tests
 
