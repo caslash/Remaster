@@ -21,12 +21,21 @@
 //  Whether a deleted copy stays deleted after relaunch can't be checked here
 //  (the simulated store is in memory); LibraryServiceTests covers the save.
 //
+//  Every wait uses `wait` (15 s). These tests chain a scan, a save, the grid
+//  and the detail screen, and on CI they run on parallel simulator clones at
+//  low priority, where a step can take several seconds; 5 s waits failed one
+//  test per CI run, a different one each time. A wait ends as soon as its
+//  element appears, so passing runs aren't slower.
+//
 
 import XCTest
 
 @MainActor
 final class LibraryUITests: XCTestCase {
     private var app: XCUIApplication!
+
+    /// How long any step may take. See the header for why it's generous.
+    private let wait: TimeInterval = 15
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -43,7 +52,7 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
 
         let card = card(titled: "WandaVision")
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for the saved disc. Cards: \(cardLabels)")
+        XCTAssertTrue(card.waitForExistence(timeout: wait), "No card for the saved disc. Cards: \(cardLabels)")
         XCTAssertTrue(card.label.contains("4K"), "The card doesn't show the 4K format badge: \(card.label)")
     }
 
@@ -53,7 +62,7 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
 
         let card = card(titled: "Hoppers")
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for Hoppers. Cards: \(cardLabels)")
+        XCTAssertTrue(card.waitForExistence(timeout: wait), "No card for Hoppers. Cards: \(cardLabels)")
         XCTAssertTrue(card.label.contains("4K"), "Card label: \(card.label)")
         XCTAssertTrue(card.label.contains("BD"), "The card doesn't show the Blu-ray badge: \(card.label)")
     }
@@ -89,7 +98,7 @@ final class LibraryUITests: XCTestCase {
 
         openDetail(titled: "WandaVision")
 
-        XCTAssertTrue(detailRow("copies").waitForExistence(timeout: 5), "No Copies row with two copies saved")
+        XCTAssertTrue(detailRow("copies").waitForExistence(timeout: wait), "No Copies row with two copies saved")
         XCTAssertEqual(detailRow("copies").label, "Copies, 2")
     }
 
@@ -114,7 +123,7 @@ final class LibraryUITests: XCTestCase {
 
         detailDelete.tap()
 
-        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5), "Delete didn't ask for confirmation")
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
     }
 
     func testCancellingDeleteKeepsTheCopy() {
@@ -122,14 +131,14 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
         openDetail(titled: "WandaVision")
         detailDelete.tap()
-        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5), "Delete didn't ask for confirmation")
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
 
         cancelDelete()
 
-        XCTAssertTrue(confirmDelete.waitForNonExistence(timeout: 5), "The confirmation stayed up after Cancel")
+        XCTAssertTrue(confirmDelete.waitForNonExistence(timeout: wait), "The confirmation stayed up after Cancel")
         XCTAssertTrue(detailTitle.exists, "Cancelling left the detail screen")
         goBack()
-        XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: 5), "The card went away after cancelling Delete")
+        XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: wait), "The card went away after cancelling Delete")
     }
 
     func testDeletingFromTheDetailScreenRemovesTheCard() {
@@ -138,11 +147,11 @@ final class LibraryUITests: XCTestCase {
         openDetail(titled: "WandaVision")
 
         detailDelete.tap()
-        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5), "Delete didn't ask for confirmation")
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
         confirmDelete.tap()
 
-        XCTAssertTrue(detailTitle.waitForNonExistence(timeout: 5), "The detail screen stayed up after Delete")
-        XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: 5), "The deleted copy's card is still in the grid")
+        XCTAssertTrue(detailTitle.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
+        XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The deleted copy's card is still in the grid")
     }
 
     func testDeletingOneCopyLeavesTheOthers() {
@@ -152,10 +161,10 @@ final class LibraryUITests: XCTestCase {
         openDetail(titled: "Hoppers")
 
         detailDelete.tap()
-        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5), "Delete didn't ask for confirmation")
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
         confirmDelete.tap()
 
-        XCTAssertTrue(card(titled: "Hoppers").waitForNonExistence(timeout: 5), "Hoppers is still in the grid")
+        XCTAssertTrue(card(titled: "Hoppers").waitForNonExistence(timeout: wait), "Hoppers is still in the grid")
         XCTAssertTrue(card(titled: "WandaVision").exists, "Deleting Hoppers also removed WandaVision")
     }
 
@@ -163,17 +172,30 @@ final class LibraryUITests: XCTestCase {
         save("786936900378")
         openLibrary()
         let card = card(titled: "WandaVision")
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for the saved disc. Cards: \(cardLabels)")
+        XCTAssertTrue(card.waitForExistence(timeout: wait), "No card for the saved disc. Cards: \(cardLabels)")
 
-        card.press(forDuration: 1.2)
-        let menuDelete = app.buttons["Delete"].firstMatch
-        XCTAssertTrue(menuDelete.waitForExistence(timeout: 5), "The card's context menu has no Delete")
+        let menuDelete = openContextMenuDelete(on: card)
         menuDelete.tap()
 
-        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "The card is still in the grid after deleting from its menu")
+        XCTAssertTrue(card.waitForNonExistence(timeout: wait), "The card is still in the grid after deleting from its menu")
     }
 
     // MARK: Helpers
+
+    /// Long-presses the card and returns its context menu's Delete. On a busy
+    /// runner a press can end before it's recognised as a long press, so if no
+    /// menu opens, it presses once more before failing.
+    private func openContextMenuDelete(on card: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let menuDelete = app.buttons["Delete"].firstMatch
+
+        card.press(forDuration: 1.2)
+        if !menuDelete.waitForExistence(timeout: wait) {
+            card.press(forDuration: 2)
+            XCTAssertTrue(menuDelete.waitForExistence(timeout: wait), "The card's context menu has no Delete, after two long presses", file: file, line: line)
+        }
+
+        return menuDelete
+    }
 
     private var cards: XCUIElementQuery {
         app.buttons.matching(identifier: "page.library.card")
@@ -229,15 +251,15 @@ final class LibraryUITests: XCTestCase {
 
     private func openLibrary(file: StaticString = #filePath, line: UInt = #line) {
         let library = app.buttons.matching(NSPredicate(format: "identifier == 'tab.library' OR label == 'Library'")).firstMatch
-        XCTAssertTrue(library.waitForExistence(timeout: 10), "Library tab is missing", file: file, line: line)
+        XCTAssertTrue(library.waitForExistence(timeout: wait), "Library tab is missing", file: file, line: line)
         library.tap()
     }
 
     private func openDetail(titled title: String, file: StaticString = #filePath, line: UInt = #line) {
         let card = card(titled: title)
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(title). Cards: \(cardLabels)", file: file, line: line)
+        XCTAssertTrue(card.waitForExistence(timeout: wait), "No card for \(title). Cards: \(cardLabels)", file: file, line: line)
         card.tap()
-        XCTAssertTrue(detailTitle.waitForExistence(timeout: 5), "Tapping the \(title) card didn't open its details", file: file, line: line)
+        XCTAssertTrue(detailTitle.waitForExistence(timeout: wait), "Tapping the \(title) card didn't open its details", file: file, line: line)
     }
 
     private var banner: XCUIElement {
@@ -253,23 +275,23 @@ final class LibraryUITests: XCTestCase {
         // Library's + is a menu: Scan a Shelf or Search by Title. Matched by label,
         // "Add new" or the plain + image's "Add".
         let addNew = app.buttons.matching(NSPredicate(format: "label IN {'Add new', 'Add'}")).firstMatch
-        XCTAssertTrue(addNew.waitForExistence(timeout: 10), "Library's + button didn't appear", file: file, line: line)
+        XCTAssertTrue(addNew.waitForExistence(timeout: wait), "Library's + button didn't appear", file: file, line: line)
         addNew.tap()
         let scan = app.collectionViews.buttons["Scan a Shelf"].firstMatch
-        XCTAssertTrue(scan.waitForExistence(timeout: 5), "The + menu has no Scan a Shelf", file: file, line: line)
+        XCTAssertTrue(scan.waitForExistence(timeout: wait), "The + menu has no Scan a Shelf", file: file, line: line)
         scan.tap()
 
-        XCTAssertTrue(manualEntryField.waitForExistence(timeout: 5), "Manual entry field didn't appear", file: file, line: line)
+        XCTAssertTrue(manualEntryField.waitForExistence(timeout: wait), "Manual entry field didn't appear", file: file, line: line)
         manualEntryField.tapAndType(barcode, file: file, line: line)
         app.buttons["page.scanning.manualEntry.search"].tap()
 
-        XCTAssertTrue(app.staticTexts["page.confirm.title"].waitForExistence(timeout: 5), "Confirm sheet didn't appear", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["page.confirm.title"].waitForExistence(timeout: wait), "Confirm sheet didn't appear", file: file, line: line)
     }
 
     private func dismissBanner(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(banner.waitForExistence(timeout: 5), "The disc wasn't saved", file: file, line: line)
+        XCTAssertTrue(banner.waitForExistence(timeout: wait), "The disc wasn't saved", file: file, line: line)
         banner.tap()
-        XCTAssertTrue(banner.waitForNonExistence(timeout: 5), "Banner didn't dismiss", file: file, line: line)
+        XCTAssertTrue(banner.waitForNonExistence(timeout: wait), "Banner didn't dismiss", file: file, line: line)
     }
 
     /// Saves the disc through the scanner with its default formats and clears the banner.
@@ -284,7 +306,7 @@ final class LibraryUITests: XCTestCase {
         openConfirm(barcode, file: file, line: line)
         app.buttons["page.confirm.add"].tap()
         let addAnotherCopy = app.buttons["Add Another Copy"].firstMatch
-        XCTAssertTrue(addAnotherCopy.waitForExistence(timeout: 5), "No duplicate warning for the second copy", file: file, line: line)
+        XCTAssertTrue(addAnotherCopy.waitForExistence(timeout: wait), "No duplicate warning for the second copy", file: file, line: line)
         addAnotherCopy.tap()
         dismissBanner(file: file, line: line)
     }

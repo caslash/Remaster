@@ -150,16 +150,21 @@ final class EditionLookupUITests: XCTestCase {
     // MARK: Manual entry is paused while a lookup runs
 
     func testManualEntryIsDisabledWhileLookingUp() {
-        lookUp("503")
+        lookUp(slowBarcode)
 
-        // The simulated service waits at least MINIMUM_WAIT before answering, so the
-        // field and button are still disabled right after Look Up.
+        // The simulated service holds this barcode for 3 s, so the field and
+        // button are still disabled when the test looks, even on a slow CI
+        // runner. (With a fast barcode the lookup could finish between the two
+        // checks.)
         XCTAssertFalse(manualEntryField.isEnabled, "Manual entry stayed enabled during the lookup")
         XCTAssertFalse(manualEntrySearch.isEnabled, "Look Up stayed enabled during the lookup")
-        assertInlineError("Remaster is having trouble")
+        assertInlineError("We don't know this disc yet")
     }
 
     // MARK: Helpers
+
+    /// SimulatedBarcodeService answers this barcode after 3 s, with not found.
+    private let slowBarcode = "001"
 
     private var manualEntryField: XCUIElement {
         app.textFields["page.scanning.manualEntry.field"]
