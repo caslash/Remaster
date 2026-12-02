@@ -50,7 +50,7 @@ struct LibraryItemDetailView: View {
                 }
             }
             
-            if viewModel.edition?.title == nil {
+            if viewModel.libraryItem.tmdbId == nil {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Title not confirmed", systemImage: "exclamationmark.triangle")
@@ -67,6 +67,7 @@ struct LibraryItemDetailView: View {
                         .fontWeight(.bold)
                         .buttonStyle(.bordered)
                         .controlSize(.large)
+                        .accessibilityIdentifier("page.libraryDetail.findTitle")
                     }
                 }
             }
@@ -140,7 +141,7 @@ struct LibraryItemDetailView: View {
             Button("OK") { }
         }
         .navigationDestination(isPresented: $isTitleSearchPresented) {
-            TitleSearchView(searchType: .addTitle(upc: viewModel.libraryItem.upc ?? viewModel.libraryItem.ean)) { title in
+            TitleSearchView(searchType: .titleNotConfirmed(upc: viewModel.libraryItem.upc ?? viewModel.libraryItem.ean ?? "", prefillQuery: viewModel.edition?.upcTitle ?? "")) { title in
                 viewModel.updateEditionTitle(title)
                 isTitleSearchPresented = false
             }

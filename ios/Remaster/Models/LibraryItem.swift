@@ -49,7 +49,8 @@ public final class LibraryItem {
         
         if let edition {
             do {
-                self.editionData = try encoder.encode(edition)
+                let encodedData = try encoder.encode(edition)
+                if !encodedData.isEmpty { self.editionData = encodedData }
             } catch {
                 Self.logger.error("Failed to encode LibraryItem's edition: \(error)")
                 assertionFailure("Failed to encode LibraryItem's edition: \(error)")
