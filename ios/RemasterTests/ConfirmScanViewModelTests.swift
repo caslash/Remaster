@@ -5,14 +5,15 @@
 //  The confirm sheet's logic (RMSTR-14): the "Format you own" picker, the
 //  combo-pack toggle and the formats that get saved, plus the HDR row and the
 //  summary card's chip. The Edition row's text is Edition.editionText, tested in
-//  EditionTextTests.
+//  EditionTextTests. Picking a title for an unmatched disc (RMSTR-74) is at the
+//  end: the chip, what's kept from the disc, and what a save stores.
 //
 //  Editions are built from small JSON bodies so each test states exactly the
 //  fields it depends on. Absent means unknown (backend/docs/edition-schema.md).
 //
-//  None of these tests save, but creating the view model resolves a
-//  LibraryService, so each test registers an in-memory container and a stand-in
-//  poster store rather than opening the app's real store.
+//  Each test registers an in-memory container, a stand-in poster store and a
+//  LibraryService built on them, so the tests that save never touch the app's
+//  real store or download a poster.
 //  Each test gets its own Container.shared (FactoryTesting's .container trait),
 //  so suites that register stand-ins can run in parallel without swapping each
 //  other's registrations.
@@ -34,6 +35,10 @@ struct ConfirmScanViewModelTests {
         let posters = RecordingPosterStore()
         Container.shared.modelContainer.register { container }
         Container.shared.posterService.register { posters }
+        // libraryService is a singleton, so without this the view model could
+        // get a LibraryService another test created against its own store.
+        let service = LibraryService()
+        Container.shared.libraryService.register { service }
     }
 
     // MARK: - Format you own and the combo-pack toggle
@@ -215,6 +220,124 @@ struct ConfirmScanViewModelTests {
         #expect(!viewModel.titleNotConfirmed)
         #expect(viewModel.someDetailsMissing == testCase.missing)
     }
+
+    // MARK: - Picking a title for an unmatched disc (RMSTR-74)
+
+    @Test("Picking a title clears Title not confirmed")
+    func pickClearsTitleNotConfirmed() throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition(matched: false))
+        #expect(viewModel.titleNotConfirmed)
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(!viewModel.titleNotConfirmed)
+        #expect(viewModel.edition.title == Self.grinch)
+    }
+
+    @Test("After a pick, Some details missing follows the disc's HDR and packaging", arguments: [
+        DetailsCase("HDR unknown", hdr: nil, packaging: #"{ "steelbook": true }"#, missing: true),
+        DetailsCase("Packaging empty", hdr: "[]", packaging: "{}", missing: true),
+        DetailsCase("SDR and an explicit false are both known", hdr: "[]", packaging: #"{ "slipcover": false }"#, missing: false),
+    ])
+    func pickShowsSomeDetailsMissing(_ testCase: DetailsCase) throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition(
+            matched: false,
+            hdr: testCase.hdr,
+            packaging: testCase.packaging
+        ))
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(viewModel.someDetailsMissing == testCase.missing)
+    }
+
+    @Test("A pick leaves the disc's own details as scanned")
+    func pickKeepsDiscDetails() throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition(
+            format: "4K UHD",
+            discs: ["4K UHD", "Blu-ray"],
+            matched: false,
+            hdr: #"["Dolby Vision"]"#,
+            packaging: #"{ "steelbook": true }"#
+        ))
+        let before = viewModel.edition
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        let after = viewModel.edition
+        #expect(after.upcTitle == before.upcTitle)
+        #expect(after.barcodes.upc == before.barcodes.upc)
+        #expect(after.barcodes.ean == before.barcodes.ean)
+        #expect(after.format == before.format)
+        #expect(after.hdr == before.hdr)
+        #expect(after.packaging?.steelbook == true)
+        #expect(after.discContents?.map(\.format) == before.discContents?.map(\.format))
+        #expect(after.year == before.year)
+        #expect(after.kind == before.kind)
+        #expect(viewModel.discFormat == .uhd)
+        #expect(viewModel.ownedFormats == [.uhd, .bluray])
+    }
+
+    @Test("Saving after a pick stores the picked title and keeps the disc's barcode and retail title")
+    func saveAfterPickStoresTitle() async throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition(matched: false))
+        viewModel.updateEditionTitle(Self.grinch)
+
+        viewModel.saveToLibrary()
+        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+
+        let item = try #require(viewModel.savedItem, "Not saved: error \(String(describing: viewModel.error)), library error \(String(describing: viewModel.libraryError))")
+        #expect(item.tmdbId == "8871")
+        #expect(item.kind == Kind.movie.rawValue)
+        #expect(item.displayTitle == "How the Grinch Stole Christmas")
+        #expect(item.year == 2000)
+        #expect(item.posterURL == Self.grinch.posterURL)
+        #expect(item.upc == "000000000000")
+
+        let stored = try #require(item.getEdition())
+        #expect(stored.title == Self.grinch)
+        #expect(stored.upcTitle == "Test Edition")
+    }
+
+    @Test("A picked title I already own gets the same already-in-your-library handling as a scan")
+    func pickedTitleAlreadyOwned() async throws {
+        let owned = LibraryItem(title: Self.grinch, ownedFormats: [DiscFormat.bluray.rawValue])
+        try await Container.shared.libraryService().addToLibrary(owned, forceDuplicate: false)
+
+        let viewModel = ConfirmScanViewModel(edition: try edition(format: "4K UHD", matched: false))
+        viewModel.updateEditionTitle(Self.grinch)
+
+        viewModel.saveToLibrary()
+        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+
+        #expect(viewModel.isDuplicate)
+        #expect(viewModel.libraryError == .ownedInOtherFormats(formats: [DiscFormat.bluray.rawValue]))
+        #expect(viewModel.savedItem == nil)
+    }
+
+    @Test("Without a pick, an unmatched disc saves with no title")
+    func saveWithoutPick() async throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition(matched: false))
+
+        viewModel.saveToLibrary()
+        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+
+        let item = try #require(viewModel.savedItem)
+        #expect(item.tmdbId == nil)
+        #expect(item.kind == nil)
+        #expect(item.displayTitle == "Test Edition")
+        #expect(try #require(item.getEdition()).title == nil)
+    }
+
+    /// The search result the Grinch disc is matched to in the simulated
+    /// search (ios/Mocks/Titles.bundle/grinch.json).
+    private static let grinch = Title(
+        tmdbId: "8871",
+        kind: .movie,
+        name: "How the Grinch Stole Christmas",
+        year: 2000,
+        posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg")
+    )
 
     // MARK: - Helpers
 
