@@ -22,7 +22,8 @@ struct CameraFallbackView: View {
                 
                 Text(getSubHeadlineText())
                     .font(.subheadline)
-                
+                    .accessibilityIdentifier("page.scanning.cameraFallback.title")
+
                 if let ctaString = getCTAString() {
                     Text(ctaString)
                         .multilineTextAlignment(.center)
@@ -37,8 +38,10 @@ struct CameraFallbackView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
+                    .accessibilityIdentifier("page.scanning.openSettings")
                 } else if cameraUnavailableReason == .unavailable {
                     Button("Try Again", action: onTryAgain)
+                        .accessibilityIdentifier("page.scanning.tryAgain")
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                 }

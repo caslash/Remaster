@@ -17,6 +17,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     var symbologies: [VNBarcodeSymbology] = []
     let isPresented: Bool
     let cameraAuthorizationStatus: AVAuthorizationStatus
+    let isScanningSupported: Bool
     let feedback: ScanFeedback
     let onScanned: (String, VNBarcodeSymbology?) -> Void
     @ViewBuilder let manualEntry: () -> ManualEntry
@@ -48,6 +49,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
         symbologies: [VNBarcodeSymbology] = [],
         isPresented: Bool,
         cameraAuthorizationStatus: AVAuthorizationStatus,
+        isScanningSupported: Bool,
         feedback: ScanFeedback = .idle,
         onScanned: @escaping (String, VNBarcodeSymbology?) -> Void,
         onSuccess: @escaping (LibraryItem, SaveType) -> Void,
@@ -56,6 +58,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
         self.symbologies = symbologies
         self.isPresented = isPresented
         self.cameraAuthorizationStatus = cameraAuthorizationStatus
+        self.isScanningSupported = isScanningSupported
         self.feedback = feedback
         self.onScanned = onScanned
         self.onSuccess = onSuccess
@@ -63,7 +66,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     }
 
     var body: some View {
-        if DataScannerViewController.isSupported {
+        if isScanningSupported {
             VStack {
                 cameraView
                     .clipShape(RoundedRectangle(cornerRadius: 28))
@@ -111,6 +114,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
                                 }
                             } label: {
                                 Text("Search by Title")
+                                    .accessibilityIdentifier("page.scanning.searchByTitle")
                             }
                             .padding()
                             .buttonSizing(.flexible)
@@ -349,7 +353,7 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
 
 #Preview {
     NavigationStack {
-        BarcodeScanner(isPresented: true, cameraAuthorizationStatus: .denied, onScanned: { _,_ in }, onSuccess: { _,_ in }) {
+        BarcodeScanner(isPresented: true, cameraAuthorizationStatus: .denied, isScanningSupported: true, onScanned: { _,_ in }, onSuccess: { _,_ in }) {
             ManualEntryView(onSubmit: { _,_ in })
         }
     }

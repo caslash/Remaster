@@ -28,6 +28,9 @@ public class ScanningViewModel {
     public var cameraAuthorizationStatus: AVAuthorizationStatus {
         self.permissionService.cameraAuthorizationStatus
     }
+    public var isScanningSupported: Bool {
+        self.permissionService.isScanningSupported
+    }
     
     private var previousBarcode: String?
     private var previousShape: VNBarcodeSymbology?

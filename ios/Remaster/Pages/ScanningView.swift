@@ -34,6 +34,7 @@ struct ScanningView: View {
                 symbologies: [.ean13, .upce],
                 isPresented: viewModel.isIdle && !isManualEntryPresented,
                 cameraAuthorizationStatus: viewModel.cameraAuthorizationStatus,
+                isScanningSupported: viewModel.isScanningSupported,
                 feedback: isManualLookup ? .idle : scanFeedback,
                 onScanned: { barcode, symbology in
                     isManualLookup = false
@@ -83,7 +84,7 @@ struct ScanningView: View {
                 isResultRevealed = true
             }
             .task {
-                if DataScannerViewController.isSupported {
+                if viewModel.isScanningSupported {
                     await self.viewModel.requestCameraAuthorization()
                 }
             }

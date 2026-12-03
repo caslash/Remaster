@@ -37,6 +37,14 @@ final class ScanningViewModelPermissionTests {
         #expect(viewModel.cameraAuthorizationStatus == status)
     }
 
+    @Test("Whether the device can scan is the permission service's", arguments: [true, false])
+    func scanningSupportComesFromService(_ isSupported: Bool) {
+        permissions.isScanningSupported = isSupported
+        let viewModel = ScanningViewModel()
+
+        #expect(viewModel.isScanningSupported == isSupported)
+    }
+
     @Test("Allowing the camera at the prompt makes the status authorized")
     func allowAtPrompt() async {
         permissions.cameraAuthorizationStatus = .notDetermined
@@ -97,6 +105,7 @@ final class ScanningViewModelPermissionTests {
 @Observable
 final class FakePermissionService: PermissionServicing {
     var cameraAuthorizationStatus: AVAuthorizationStatus = .notDetermined
+    var isScanningSupported = true
     @ObservationIgnored var answer: AVAuthorizationStatus = .authorized
     @ObservationIgnored private(set) var requestCount = 0
 

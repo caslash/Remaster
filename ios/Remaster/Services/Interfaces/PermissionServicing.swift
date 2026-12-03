@@ -10,5 +10,7 @@ import Foundation
 
 protocol PermissionServicing {
     var cameraAuthorizationStatus: AVAuthorizationStatus { get }
+    var isScanningSupported: Bool { get }
+    
     func requestCameraAuthorization() async
 }
