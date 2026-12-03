@@ -66,7 +66,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
                     Text("Scan Barcode")
                         .font(.title.bold())
                     
-                    if cameraAuthorizationStatus == .denied || cameraAuthorizationStatus == .restricted {
+                    if let cameraUnavailableReason, cameraUnavailableReason != .notDetermined {
                         Text("Or type the barcode, or search by title.")
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
@@ -91,7 +91,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
                         .buttonSizing(.flexible)
                         .controlSize(.large)
                         
-                        if cameraAuthorizationStatus == .denied || cameraAuthorizationStatus == .restricted {
+                        if let cameraUnavailableReason, cameraUnavailableReason != .notDetermined {
                             NavigationLink {
                                 TitleSearchView(searchType: .addTitle(upc: nil)) { title in
                                     selectedTitle = title
@@ -143,12 +143,8 @@ struct BarcodeScanner<ManualEntry: View>: View {
                     .buttonStyle(.glass)
                     .controlSize(.large)
                     .sensoryFeedback(.impact(weight: .light), trigger: flashlight.isOn)
-                    .disabled(cameraUnavailable)
                 }
                 .onDisappear(perform: { flashlight.turnOff() })
-                .onChange(of: cameraUnavailable) { _, newValue in
-                    if newValue { flashlight.turnOff() }
-                }
         }
     }
     
