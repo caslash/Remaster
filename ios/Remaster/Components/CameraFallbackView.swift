@@ -1,0 +1,85 @@
+//
+//  CameraFallbackView.swift
+//  Remaster
+//
+//  Created by Cameron Slash on 12/3/26.
+//
+
+import AVFoundation
+import SwiftUI
+
+struct CameraFallbackView: View {
+    @Environment(\.openURL) private var openURL
+    let cameraUnavailableReason: CameraUnavailableReason
+    
+    var body: some View {
+        VStack(spacing: 10) {
+            if cameraUnavailableReason != .notDetermined {
+                Image(systemName: "video.slash")
+                    .font(.title)
+                    .accessibilityHidden(true)
+                
+                Text(getSubHeadlineText())
+                    .font(.subheadline)
+                
+                if let ctaString = getCTAString() {
+                    Text(ctaString)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                }
+                
+                if cameraUnavailableReason == .denied {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground))
+    }
+    
+    private func getSubHeadlineText() -> String {
+        switch cameraUnavailableReason {
+        case .denied: return "Camera access is off"
+        case .restricted: return "Camera restricted on this device"
+        default: return "Camera unavailable"
+        }
+    }
+    
+    private func getCTAString() -> String? {
+        switch cameraUnavailableReason {
+        case .unavailable: return "Another app may be using the camera."
+        case .denied: return "Turn on camera access in Settings to scan barcodes."
+        default: return nil
+        }
+    }
+}
+
+#Preview("Denied") {
+    CameraFallbackView(cameraUnavailableReason: .denied)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .padding()
+}
+
+#Preview("Restricted") {
+    CameraFallbackView(cameraUnavailableReason: .restricted)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .padding()
+}
+
+#Preview("Not Determined") {
+    CameraFallbackView(cameraUnavailableReason: .notDetermined)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .padding()
+}
+
+#Preview("Unavailable") {
+    CameraFallbackView(cameraUnavailableReason: .unavailable)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .padding()
+}

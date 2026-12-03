@@ -26,6 +26,18 @@ struct BarcodeScanner<ManualEntry: View>: View {
     @State private var flashlight = Flashlight()
     
     @State private var cameraUnavailable: Bool = false
+    
+    var cameraUnavailableReason: CameraUnavailableReason? {
+        if cameraUnavailable { return .unavailable }
+        
+        switch cameraAuthorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .restricted: return .restricted
+        case .denied: return .denied
+        case .authorized: return nil
+        @unknown default: return nil
+        }
+    }
 
     init(
         symbologies: [VNBarcodeSymbology] = [],
@@ -117,7 +129,9 @@ struct BarcodeScanner<ManualEntry: View>: View {
     
     @ViewBuilder
     private var cameraView: some View {
-        if cameraAuthorizationStatus == .authorized && !cameraUnavailable {
+        if let cameraUnavailableReason {
+            CameraFallbackView(cameraUnavailableReason: cameraUnavailableReason)
+        } else {
             DataScannerRepresentable(canScan: isPresented, symbologies: symbologies, cameraUnavailable: $cameraUnavailable, onScanned: onScanned)
                 .overlay(alignment: .bottomTrailing) {
                     Button("Toggle Flashlight", systemImage: flashlight.isOn ? "flashlight.on.fill" : "flashlight.off.fill") {
@@ -135,8 +149,6 @@ struct BarcodeScanner<ManualEntry: View>: View {
                 .onChange(of: cameraUnavailable) { _, newValue in
                     if newValue { flashlight.turnOff() }
                 }
-        } else {
-            CameraNotAuthorizedView(authorizationStatus: cameraAuthorizationStatus)
         }
     }
 }
