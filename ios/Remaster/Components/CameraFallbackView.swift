@@ -11,6 +11,7 @@ import SwiftUI
 struct CameraFallbackView: View {
     @Environment(\.openURL) private var openURL
     let cameraUnavailableReason: CameraUnavailableReason
+    let onTryAgain: () -> Void
     
     var body: some View {
         VStack(spacing: 10) {
@@ -36,6 +37,10 @@ struct CameraFallbackView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
+                } else if cameraUnavailableReason == .unavailable {
+                    Button("Try Again", action: onTryAgain)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
                 }
             }
         }
@@ -61,25 +66,25 @@ struct CameraFallbackView: View {
 }
 
 #Preview("Denied") {
-    CameraFallbackView(cameraUnavailableReason: .denied)
+    CameraFallbackView(cameraUnavailableReason: .denied, onTryAgain: {})
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding()
 }
 
 #Preview("Restricted") {
-    CameraFallbackView(cameraUnavailableReason: .restricted)
+    CameraFallbackView(cameraUnavailableReason: .restricted, onTryAgain: {})
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding()
 }
 
 #Preview("Not Determined") {
-    CameraFallbackView(cameraUnavailableReason: .notDetermined)
+    CameraFallbackView(cameraUnavailableReason: .notDetermined, onTryAgain: {})
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding()
 }
 
 #Preview("Unavailable") {
-    CameraFallbackView(cameraUnavailableReason: .unavailable)
+    CameraFallbackView(cameraUnavailableReason: .unavailable, onTryAgain: {})
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding()
 }

@@ -130,7 +130,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     @ViewBuilder
     private var cameraView: some View {
         if let cameraUnavailableReason {
-            CameraFallbackView(cameraUnavailableReason: cameraUnavailableReason)
+            CameraFallbackView(cameraUnavailableReason: cameraUnavailableReason, onTryAgain: clearUnavailable)
         } else {
             DataScannerRepresentable(canScan: isPresented, symbologies: symbologies, cameraUnavailable: $cameraUnavailable, onScanned: onScanned)
                 .overlay(alignment: .bottomTrailing) {
@@ -150,6 +150,10 @@ struct BarcodeScanner<ManualEntry: View>: View {
                     if newValue { flashlight.turnOff() }
                 }
         }
+    }
+    
+    private func clearUnavailable() {
+        cameraUnavailable = false
     }
 }
 
