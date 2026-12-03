@@ -24,7 +24,7 @@ struct LibraryCardView: View {
     var body: some View {
         if let item {
             VStack(alignment: .leading) {
-                Poster(title: item.displayTitle, posterURL: item.posterURL, posterImage: posterImage)
+                Poster(title: item.tmdbId != nil ? item.displayTitle : nil, posterURL: item.posterURL, posterImage: posterImage)
                     .frame(width: Self.POSTER_WIDTH, height: (Self.POSTER_WIDTH*3)/2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {

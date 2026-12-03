@@ -24,8 +24,8 @@ public class ConfirmScanViewModel {
     public var secondFormatName: String? { getSecondFormatName() }
     public var includesOtherFormats: Bool = true
     
-    public var titleNotConfirmed: Bool { edition.unmatchedTitle == true }
-    public var someDetailsMissing: Bool { edition.unmatchedTitle == false && (edition.hdr == nil || (edition.packaging == nil || edition.packaging!.allNil)) }
+    public var titleNotConfirmed: Bool { edition.title == nil }
+    public var someDetailsMissing: Bool { edition.title != nil && (edition.hdr == nil || (edition.packaging == nil || edition.packaging!.allNil)) }
     
     public var ownedFormats: [DiscFormat] { getOwnedFormats() }
     

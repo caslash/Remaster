@@ -64,6 +64,15 @@ public class LibraryItemDetailViewModel {
         }
     }
     
+    public func updateEditionTitle(_ title: Title) {
+        do {
+            try self.libraryService.updateTitle(self.libraryItem, title: title)
+            self.edition = self.libraryItem.getEdition()
+        } catch {
+            self.error = error
+        }
+    }
+    
     public func deleteItem(onComplete: @escaping () -> Void) {
         do {
             try self.libraryService.deleteFromLibrary(libraryItem)

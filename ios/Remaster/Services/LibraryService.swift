@@ -32,15 +32,29 @@ public class LibraryService: LibraryManaging {
             throw error
         }
         
-        if let posterURL = item.posterURL {
-            Task {
-                do {
-                    try await self.posterService.savePoster(persistentModelID: item.persistentModelID, posterURL: posterURL)
-                } catch {
-                    Self.logger.error("Failed to save poster for \(posterURL): \(error.localizedDescription)")
-                }
+        self.savePoster(item: item)
+    }
+    
+    func updateTitle(_ item: LibraryItem, title: Title) throws {
+        do {
+            if var itemEdition = item.getEdition() {
+                itemEdition.title = title
+                item.editionData = try JSONEncoder().encode(itemEdition)
             }
+            
+            item.posterURL = title.posterURL ?? item.posterURL
+            item.displayTitle = title.name
+            item.year = title.year ?? item.year
+            item.kind = title.kind.rawValue
+            item.tmdbId = title.tmdbId
+            
+            try self.modelContainer.mainContext.save()
+        } catch {
+            self.modelContainer.mainContext.rollback()
+            throw error
         }
+        
+        self.savePoster(item: item)
     }
 
     func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? {
@@ -98,6 +112,18 @@ public class LibraryService: LibraryManaging {
         } catch {
             self.modelContainer.mainContext.rollback()
             throw error
+        }
+    }
+    
+    private func savePoster(item: LibraryItem) {
+        if let posterURL = item.posterURL {
+            Task {
+                do {
+                    try await self.posterService.savePoster(persistentModelID: item.persistentModelID, posterURL: posterURL)
+                } catch {
+                    Self.logger.error("Failed to save poster for \(posterURL): \(error.localizedDescription)")
+                }
+            }
         }
     }
     

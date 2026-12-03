@@ -18,6 +18,10 @@
 //    with the formats owned of that title is .duplicate; none is
 //    .ownedInOtherFormats with those formats.
 //
+//  Matching an unmatched copy to a title (RMSTR-74) sets the copy's title
+//  fields and the saved edition's title, keeps the edition's own fields, and
+//  leaves a title already owned as a separate copy (RMSTR-75 groups them).
+//
 //  The lookup tests seed the store directly; only the saving tests go through
 //  addToLibrary.
 //
@@ -936,6 +940,134 @@ final class LibraryServiceTests {
         #expect(found == nil, "A kind with no TMDB ID matched a copy that also has no TMDB ID")
     }
 
+    // MARK: - Matching an unmatched copy (RMSTR-74)
+
+    @Test("A match stores the title's fields on the copy, and they're there after a relaunch")
+    func matchStoresTitleFields() throws {
+        let disc = try unmatchedDisc()
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        // A fresh context reads what was saved, as a relaunch would.
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        #expect(saved.tmdbId == "8871")
+        #expect(saved.kind == "movie")
+        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.year == 2000)
+        #expect(saved.posterURL == grinch.posterURL)
+    }
+
+    @Test("A match attaches the title to the saved edition and keeps the edition's own fields as stored")
+    func matchAttachesTitleToEdition() throws {
+        let disc = try unmatchedDisc()
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let edition = try #require(saved.getEdition(), "The saved edition no longer decodes")
+        #expect(edition.title?.tmdbId == "8871")
+        #expect(edition.title?.name == "How the Grinch Stole Christmas")
+        #expect(edition.upcTitle == "Test edition", "The match changed the edition's retail title")
+        #expect(edition.format == .uhd, "The match changed the edition's format")
+        #expect(edition.barcodes.upc == "0191329282809", "The match changed the edition's barcode")
+        #expect(saved.upc == "0191329282809")
+        #expect(saved.ownedFormats == [DiscFormat.uhd.rawValue], "The match changed the formats owned")
+    }
+
+    @Test("A match stores the picked title's poster for the copy")
+    func matchRequestsPoster() async throws {
+        let disc = try unmatchedDisc()
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        let request = try #require(await posters.waitForSave(), "No poster was requested after the match")
+        #expect(request.id == disc.persistentModelID)
+        #expect(request.url == grinch.posterURL)
+    }
+
+    @Test("A title with no poster or year keeps the copy's own")
+    func matchKeepsPosterAndYearTheTitleLacks() throws {
+        let disc = try unmatchedDisc()
+        let retailCover = URL(string: "https://imagestorage.org/0191329282809.jpg")
+        disc.posterURL = retailCover
+        disc.year = 2000
+        try seed(disc)
+
+        try service.updateTitle(disc, title: Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas"))
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        #expect(saved.posterURL == retailCover, "The retail cover was dropped for a title with no poster")
+        #expect(saved.year == 2000, "The year was dropped for a title with no year")
+        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+    }
+
+    @Test("Matching a disc to a title already owned keeps it as a separate copy, with no error")
+    func matchToOwnedTitleKeepsBothCopies() throws {
+        // Decided 2026-12-02: the disc is already in the library, so the match
+        // only names it. RMSTR-75 shows copies of a title under one card.
+        let owned = try item(upc: "786936900001", ean: nil, title: grinch)
+        owned.ownedFormats = [DiscFormat.bluray.rawValue]
+        try seed(owned)
+        let disc = try unmatchedDisc()
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        let copies = try #require(try service.findCopiesByTitle(kind: "movie", tmdbId: "8871"))
+        #expect(copies.count == 2)
+        let all = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        #expect(all.count == 2, "The match merged or removed a copy")
+        let other = try #require(all.first { $0.upc == "786936900001" })
+        #expect(other.ownedFormats == [DiscFormat.bluray.rawValue], "The match changed the other copy")
+    }
+
+    @Test("A match leaves the library's other copies alone")
+    func matchLeavesOtherCopies() throws {
+        let other = try item(upc: "786936900001", ean: nil, title: shrek2)
+        try seed(other)
+        let disc = try unmatchedDisc()
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first { $0.upc == "786936900001" })
+        #expect(saved.tmdbId == "809")
+        #expect(saved.getEdition()?.title?.name == "Shrek 2")
+    }
+
+    @Test("A copy whose saved edition doesn't decode still gets the title, and its edition data is left as it was")
+    func matchWithUndecodableEdition() throws {
+        let disc = try unmatchedDisc()
+        // As if Edition changed in a way this older saved copy doesn't match.
+        let unreadable = Data(#"{ "not": "an edition" }"#.utf8)
+        disc.editionData = unreadable
+        try seed(disc)
+
+        try service.updateTitle(disc, title: grinch)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        #expect(saved.tmdbId == "8871")
+        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.editionData == unreadable, "The unreadable edition was overwritten: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
+    }
+
+    @Test("A copy with no saved edition gets the title without gaining an edition")
+    func matchWithoutEdition() throws {
+        // A title search add has no edition; nothing in the UI matches one
+        // today, but the copy must not start reading as a scanned disc.
+        let copy = LibraryItem(upc: nil, ean: nil, kind: nil, tmdbId: nil, ownedFormats: [DiscFormat.bluray.rawValue], edition: nil)
+        try seed(copy)
+
+        try service.updateTitle(copy, title: grinch)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        #expect(saved.tmdbId == "8871")
+        #expect(saved.editionData == nil, "An edition was written for a copy that had none: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
+    }
+
     // MARK: - Helpers
 
     /// Saves straight into the container, so the lookup tests don't depend on
@@ -947,6 +1079,15 @@ final class LibraryServiceTests {
 
     private var zootopia: Title {
         get throws { try Fixtures.decode(Fixtures.comboPack).title! }
+    }
+
+    /// The title the Grinch disc (0191329282809) is matched to in RMSTR-74.
+    private let grinch = Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
+                               posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
+
+    /// A scanned disc whose title wasn't matched, as the Grinch disc saves.
+    private func unmatchedDisc() throws -> LibraryItem {
+        try item(upc: "0191329282809", ean: nil, title: nil)
     }
 
     /// A second title, for barcodes shared by several titles (a box set).

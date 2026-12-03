@@ -77,6 +77,7 @@ final class RecordingLibrary: LibraryManaging {
     }
 
     nonisolated func addToLibrary(_ item: LibraryItem, forceDuplicate: Bool) async throws { }
+    func updateTitle(_ item: LibraryItem, title: Title) throws { }
     func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? { nil }
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int { 0 }
     func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]? { nil }

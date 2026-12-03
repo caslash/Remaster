@@ -6,7 +6,8 @@
 //  shows, the copy count, and Delete. The Edition row's wording is
 //  Edition.editionText, tested in EditionTextTests. Also the poster's format
 //  badge and whether a copy was added by title search (RMSTR-17), which shows
-//  "Unknown" for the edition with a footer explaining why.
+//  "Unknown" for the edition with a footer explaining why. And matching an
+//  unmatched copy to a title from this screen (RMSTR-74).
 //
 //  The view model resolves LibraryManaging and PosterStore from Container.shared
 //  when it's created, so each test registers a real LibraryService on a fresh
@@ -257,7 +258,68 @@ final class LibraryItemDetailViewModelTests {
         #expect(saved.map(\.upc) == ["786936900001"])
     }
 
+    // MARK: - Matching an unmatched copy (RMSTR-74)
+
+    @Test("A pick attaches the title, and the screen's edition shows it straight away")
+    func pickUpdatesEdition() throws {
+        let item = try item(upc: "0191329282809", ean: nil)
+        try seed(item)
+        let viewModel = makeViewModel(for: item)
+        #expect(viewModel.edition?.title == nil, "The test needs an unmatched copy")
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(viewModel.error == nil, "The match failed: \(String(describing: viewModel.error))")
+        #expect(viewModel.edition?.title?.tmdbId == "8871", "The screen still shows the edition from before the pick")
+        #expect(viewModel.edition?.upcTitle == "Test edition", "The pick changed the edition's retail title")
+    }
+
+    @Test("A pick updates what the header and the grid show for the copy")
+    func pickUpdatesCopy() throws {
+        let item = try item(upc: "0191329282809", ean: nil)
+        try seed(item)
+        let viewModel = makeViewModel(for: item)
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(viewModel.libraryItem.displayTitle == "How the Grinch Stole Christmas")
+        #expect(viewModel.libraryItem.year == 2000)
+        #expect(viewModel.libraryItem.tmdbId == "8871")
+        #expect(viewModel.kind == .movie)
+    }
+
+    @Test("A pick is saved, not just shown")
+    func pickIsSaved() throws {
+        let item = try item(upc: "0191329282809", ean: nil)
+        try seed(item)
+        let viewModel = makeViewModel(for: item)
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        #expect(saved.tmdbId == "8871")
+        #expect(saved.getEdition()?.title?.name == "How the Grinch Stole Christmas")
+    }
+
+    @Test("A pick of a title already owned keeps both copies, with no error")
+    func pickOfOwnedTitle() throws {
+        let owned = LibraryItem(title: Self.grinch, ownedFormats: [DiscFormat.bluray.rawValue])
+        try seed(owned)
+        let item = try item(upc: "0191329282809", ean: nil)
+        try seed(item)
+        let viewModel = makeViewModel(for: item)
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(viewModel.error == nil)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+    }
+
     // MARK: - Helpers
+
+    /// The title the Grinch disc is matched to (RMSTR-74).
+    private static let grinch = Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
+                                      posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
     private func makeViewModel(for item: LibraryItem) -> LibraryItemDetailViewModel {
         LibraryItemDetailViewModel(libraryItem: item)

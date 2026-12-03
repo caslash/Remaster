@@ -24,7 +24,7 @@ struct ConfirmScanView: View {
     var body: some View {
         NavigationStack {
             Form {
-                EditionSummaryCard(title: edition.upcTitle,
+                EditionSummaryCard(title: edition.unmatchedTitle ? edition.title?.name ?? edition.upcTitle : edition.upcTitle,
                                    posterURL: edition.title?.posterURL ?? edition.coverImageURL,
                                    format: edition.format,
                                    barcodes: edition.barcodes,
@@ -71,7 +71,7 @@ struct ConfirmScanView: View {
                     
                     LabeledContent("HDR", value: viewModel.hdrFormats)
                     
-                    if let editionText = viewModel.edition.editionText {
+                    if let editionText = edition.editionText {
                         LabeledContent("Edition", value: editionText)
                     }
                 } footer: {
@@ -80,6 +80,12 @@ struct ConfirmScanView: View {
             }
             .navigationTitle("Is this right?")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $isTitleSearchPresented) {
+                TitleSearchView(searchType: .titleNotConfirmed(upc: edition.barcodes.upc ?? edition.barcodes.ean ?? "", prefillQuery: edition.upcTitle)) { title in
+                    viewModel.updateEditionTitle(title)
+                    isTitleSearchPresented = false
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 VStack {
                     Button("Add to Library") {
@@ -93,16 +99,17 @@ struct ConfirmScanView: View {
                     .controlSize(.large)
                     .accessibilityIdentifier("page.confirm.add")
                     
-                    Button("Not this title? Search instead") {
-                        isTitleSearchPresented = true
-                    }
-                    .navigationDestination(isPresented: $isTitleSearchPresented) {
-                        TitleSearchView(searchType: .titleNotConfirmed(upc: viewModel.edition.barcodes.upc ?? viewModel.edition.barcodes.ean ?? "", prefillQuery: viewModel.edition.upcTitle)) { title in
-                            viewModel.updateEditionTitle(title)
-                            isTitleSearchPresented = false
+                    if edition.title != nil {
+                        Button("Not this title? Search instead") {
+                            isTitleSearchPresented = true
                         }
+                        .accessibilityIdentifier("page.confirm.notThis")
+                    } else {
+                        Button("Find This Title") {
+                            isTitleSearchPresented = true
+                        }
+                        .accessibilityIdentifier("page.confirm.findTitle")
                     }
-                    .accessibilityIdentifier("page.confirm.notThis")
                 }
                 .safeAreaPadding(.horizontal)
             }

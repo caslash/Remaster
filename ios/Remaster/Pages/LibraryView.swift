@@ -65,8 +65,10 @@ struct LibraryView: View {
                     }
             } detail: {
                 if let selection {
-                    LibraryItemDetailView(item: selection) {
-                        self.selection = nil
+                    NavigationStack {
+                        LibraryItemDetailView(item: selection) {
+                            self.selection = nil
+                        }
                     }
                     .id(selection.persistentModelID)
                 } else {
