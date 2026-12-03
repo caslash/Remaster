@@ -8,6 +8,7 @@
 import Observation
 import SwiftUI
 import Vision
+import VisionKit
 
 struct ScanningView: View {
     @State private var viewModel: ScanningViewModel = .init()
@@ -20,8 +21,10 @@ struct ScanningView: View {
     var body: some View {
         NavigationStack {
             BarcodeScanner(
+                
                 symbologies: [.ean13, .upce, .ean8],
                 isPresented: viewModel.isIdle && !isManualEntryPresented,
+                cameraAuthorizationStatus: viewModel.cameraAuthorizationStatus,
                 onScanned: { barcode, symbology in
                     isManualLookup = false
                     viewModel.processBarcode(barcode, shape: symbology)
@@ -58,6 +61,11 @@ struct ScanningView: View {
             }
             .sheet(item: $viewModel.edition) { edition in
                 ConfirmScanView(edition: edition, onSuccess: onSuccess)
+            }
+            .task {
+                if DataScannerViewController.isSupported {
+                    await self.viewModel.requestCameraAuthorization()
+                }
             }
         }
     }
