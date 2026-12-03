@@ -31,7 +31,7 @@ struct ScanningView: View {
     var body: some View {
         NavigationStack {
             BarcodeScanner(
-                symbologies: [.ean13, .upce, .ean8],
+                symbologies: [.ean13, .upce],
                 isPresented: viewModel.isIdle && !isManualEntryPresented,
                 cameraAuthorizationStatus: viewModel.cameraAuthorizationStatus,
                 feedback: isManualLookup ? .idle : scanFeedback,
