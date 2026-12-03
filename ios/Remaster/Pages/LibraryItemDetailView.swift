@@ -21,7 +21,7 @@ struct LibraryItemDetailView: View {
     var body: some View {
         Form {
             HStack(alignment: .bottom) {
-                Poster(title: viewModel.libraryItem.displayTitle, posterURL: viewModel.libraryItem.posterURL, posterImage: viewModel.posterImage)
+                Poster(title: viewModel.libraryItem.tmdbId != nil ? viewModel.libraryItem.displayTitle : nil, posterURL: viewModel.libraryItem.posterURL, posterImage: viewModel.posterImage)
                     .frame(width: 76, height: 114)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {
