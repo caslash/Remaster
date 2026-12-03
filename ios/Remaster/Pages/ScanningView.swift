@@ -25,7 +25,8 @@ struct ScanningView: View {
                 onScanned: { barcode, symbology in
                     isManualLookup = false
                     viewModel.processBarcode(barcode, shape: symbology)
-                }
+                },
+                onSuccess: onSuccess
             ) {
                 manualEntry
                     .onAppear { isManualEntryPresented = true }

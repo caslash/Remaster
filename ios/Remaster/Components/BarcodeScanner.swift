@@ -5,26 +5,36 @@
 //  Created by Cameron Slash on 9/24/26.
 //
 
+import AVFoundation
 import SwiftUI
 import Vision
 import VisionKit
 
 struct BarcodeScanner<ManualEntry: View>: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.closeScanner) private var closeScanner
+    @Environment(\.cameraAuthorizationStatus) private var cameraAuthorizationStatus
     var symbologies: [VNBarcodeSymbology] = []
     let isPresented: Bool
     let onScanned: (String, VNBarcodeSymbology?) -> Void
     @ViewBuilder let manualEntry: () -> ManualEntry
+    
+    @State var selectedTitle: Title?
+    let onSuccess: (LibraryItem, SaveType) -> Void
+    
+    @State private var flashlight = Flashlight()
 
     init(
         symbologies: [VNBarcodeSymbology] = [],
         isPresented: Bool,
         onScanned: @escaping (String, VNBarcodeSymbology?) -> Void,
+        onSuccess: @escaping (LibraryItem, SaveType) -> Void,
         @ViewBuilder manualEntry: @escaping () -> ManualEntry
     ) {
         self.symbologies = symbologies
         self.isPresented = isPresented
         self.onScanned = onScanned
+        self.onSuccess = onSuccess
         self.manualEntry = manualEntry
     }
 
@@ -32,14 +42,27 @@ struct BarcodeScanner<ManualEntry: View>: View {
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
             VStack {
                 DataScannerRepresentable(canScan: isPresented, symbologies: symbologies, onScanned: onScanned)
-                    .ignoresSafeArea()
+                    .clipShape(RoundedRectangle(cornerRadius: 28))
+                    .padding(.leading)
+                    .overlay(alignment: .bottomTrailing) {
+                        Button("Toggle Flashlight", systemImage: flashlight.isOn ? "flashlight.on.fill" : "flashlight.off.fill") {
+                            flashlight.toggle()
+                        }
+                        .labelStyle(.iconOnly)
+                        .clipShape(Circle())
+                        .padding()
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .sensoryFeedback(.impact(weight: .light), trigger: flashlight.isOn)
+                    }
+                    .onDisappear(perform: { flashlight.turnOff() })
                 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(spacing: 8) {
                     Text("Scan Barcode")
                         .font(.title.bold())
                     
                     Text("Point the camera at the barcode on the back of the case.")
-                        .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
                     
                     Spacer()
@@ -52,9 +75,29 @@ struct BarcodeScanner<ManualEntry: View>: View {
                                 .frame(maxWidth: .infinity)
                                 .accessibilityIdentifier("page.scanning.enterManually")
                         }
-                        .padding()
+                        .fontWeight(.bold)
+                        .buttonStyle(.bordered)
                         .buttonSizing(.flexible)
                         .controlSize(.large)
+                        
+                        if cameraAuthorizationStatus != .authorized {
+                            NavigationLink {
+                                TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                                    selectedTitle = title
+                                }
+                                .navigationDestination(item: $selectedTitle) { title in
+                                    ConfirmTitleSearchView(title: title) { item, saveType in
+                                        dismiss()
+                                        onSuccess(item, saveType)
+                                    }
+                                }
+                            } label: {
+                                Text("Search by Title")
+                            }
+                            .padding()
+                            .buttonSizing(.flexible)
+                            .controlSize(.large)
+                        }
                         
                         Text("The camera is used only to read the barcode. Only the barcode number is sent to look up the disc.")
                             .multilineTextAlignment(.center)
@@ -64,7 +107,6 @@ struct BarcodeScanner<ManualEntry: View>: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.top, 26)
-                .padding(.bottom, 30)
             }
             .toolbar {
                 ToolbarCloseButton(accessibilityIdentifier: "page.scanning.dismiss", closeAction: closeScanner.callAsFunction)
@@ -137,7 +179,7 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
 
 #Preview {
     NavigationStack {
-        BarcodeScanner(isPresented: true, onScanned: { _,_ in }) {
+        BarcodeScanner(isPresented: true, onScanned: { _,_ in }, onSuccess: { _,_ in }) {
             ManualEntryView(onSubmit: { _,_ in })
         }
     }
