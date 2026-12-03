@@ -37,11 +37,11 @@ public class LibraryService: LibraryManaging {
     
     func updateTitle(_ item: LibraryItem, title: Title) throws {
         do {
-            var itemEdition = item.getEdition()
+            if var itemEdition = item.getEdition() {
+                itemEdition.title = title
+                item.editionData = try JSONEncoder().encode(itemEdition)
+            }
             
-            itemEdition?.title = title
-            
-            item.editionData = try JSONEncoder().encode(itemEdition)
             item.posterURL = title.posterURL ?? item.posterURL
             item.displayTitle = title.name
             item.year = title.year ?? item.year
