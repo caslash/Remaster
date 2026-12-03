@@ -11,12 +11,22 @@ import Vision
 import VisionKit
 
 struct ScanningView: View {
+    private static let resultFlashDuration: Duration = .milliseconds(550)
     @State private var viewModel: ScanningViewModel = .init()
     @State private var isManualLookup = false
     
     @State private var isManualEntryPresented = false
     
+    @State private var isResultRevealed = false
+    
     let onSuccess: (LibraryItem, SaveType) -> Void
+    
+    private var scanFeedback: ScanFeedback {
+        if viewModel.isFetching { return .processing }
+        if viewModel.edition != nil { return .success }
+        if viewModel.error != nil || viewModel.networkError != nil { return .failure }
+        return .idle
+    }
     
     var body: some View {
         NavigationStack {
@@ -24,6 +34,7 @@ struct ScanningView: View {
                 symbologies: [.ean13, .upce, .ean8],
                 isPresented: viewModel.isIdle && !isManualEntryPresented,
                 cameraAuthorizationStatus: viewModel.cameraAuthorizationStatus,
+                feedback: isManualLookup ? .idle : scanFeedback,
                 onScanned: { barcode, symbology in
                     isManualLookup = false
                     viewModel.processBarcode(barcode, shape: symbology)
@@ -34,17 +45,11 @@ struct ScanningView: View {
                     .onAppear { isManualEntryPresented = true }
                     .onDisappear(perform: manualEntryDismissed)
             }
-            .overlay {
-                if (viewModel.isFetching && !isManualLookup) {
-                    ProgressView()
-                        .accessibilityIdentifier("page.scanning.progress")
-                }
-            }
-            .alert(error: scanOnly($viewModel.error)) {
+            .alert(error: scanOnly(afterResultFlash($viewModel.error))) {
                 Button("OK", role: .close) {  }
                     .accessibilityIdentifier("page.scanning.alert.ok")
             }
-            .alert(error: scanOnly($viewModel.networkError)) { error in
+            .alert(error: scanOnly(afterResultFlash($viewModel.networkError))) { error in
                 if (error.isRetryable) {
                     Button("Retry") {
                         viewModel.retry()
@@ -58,8 +63,24 @@ struct ScanningView: View {
                 Text(error.recoverySuggestion ?? "")
                     .accessibilityIdentifier("page.scanning.alert.message")
             }
-            .sheet(item: $viewModel.edition) { edition in
+            .sheet(item: afterResultFlash($viewModel.edition)) { edition in
                 ConfirmScanView(edition: edition, onSuccess: onSuccess)
+            }
+            .task(id: scanFeedback) {
+                guard scanFeedback.isResult else {
+                    isResultRevealed = false
+                    return
+                }
+                
+                if !isManualLookup {
+                    do {
+                        try await Task.sleep(for: Self.resultFlashDuration)
+                    } catch {
+                        return
+                    }
+                }
+                
+                isResultRevealed = true
             }
             .task {
                 if DataScannerViewController.isSupported {
@@ -83,6 +104,13 @@ struct ScanningView: View {
         Binding(
             get: { isManualLookup ? nil : error.wrappedValue },
             set: { error.wrappedValue = $0 }
+        )
+    }
+    
+    private func afterResultFlash<Value>(_ value: Binding<Value?>) -> Binding<Value?> {
+        Binding(
+            get: { isResultRevealed ? value.wrappedValue : nil },
+            set: { value.wrappedValue = $0 }
         )
     }
     

@@ -17,6 +17,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     var symbologies: [VNBarcodeSymbology] = []
     let isPresented: Bool
     let cameraAuthorizationStatus: AVAuthorizationStatus
+    let feedback: ScanFeedback
     let onScanned: (String, VNBarcodeSymbology?) -> Void
     @ViewBuilder let manualEntry: () -> ManualEntry
     
@@ -24,6 +25,10 @@ struct BarcodeScanner<ManualEntry: View>: View {
     let onSuccess: (LibraryItem, SaveType) -> Void
     
     @State private var flashlight = Flashlight()
+    @State private var resumeFlashlight = false
+    @State private var isScannerRunning = false
+    
+    @State private var scannedQuad: Quad?
     
     @State private var cameraUnavailable: Bool = false
     
@@ -43,6 +48,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
         symbologies: [VNBarcodeSymbology] = [],
         isPresented: Bool,
         cameraAuthorizationStatus: AVAuthorizationStatus,
+        feedback: ScanFeedback = .idle,
         onScanned: @escaping (String, VNBarcodeSymbology?) -> Void,
         onSuccess: @escaping (LibraryItem, SaveType) -> Void,
         @ViewBuilder manualEntry: @escaping () -> ManualEntry
@@ -50,6 +56,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
         self.symbologies = symbologies
         self.isPresented = isPresented
         self.cameraAuthorizationStatus = cameraAuthorizationStatus
+        self.feedback = feedback
         self.onScanned = onScanned
         self.onSuccess = onSuccess
         self.manualEntry = manualEntry
@@ -132,7 +139,18 @@ struct BarcodeScanner<ManualEntry: View>: View {
         if let cameraUnavailableReason {
             CameraFallbackView(cameraUnavailableReason: cameraUnavailableReason, onTryAgain: clearUnavailable)
         } else {
-            DataScannerRepresentable(canScan: isPresented, symbologies: symbologies, cameraUnavailable: $cameraUnavailable, onScanned: onScanned)
+            DataScannerRepresentable(
+                canScan: isPresented && feedback == .idle,
+                symbologies: symbologies,
+                cameraUnavailable: $cameraUnavailable,
+                isScanning: $isScannerRunning,
+                onScanned: { payload, symbology, quad in
+                    scannedQuad = quad
+                    onScanned(payload, symbology)
+                })
+                .overlay {
+                    ScanHighlight(feedback: feedback, quad: scannedQuad)
+                }
                 .overlay(alignment: .bottomTrailing) {
                     Button("Toggle Flashlight", systemImage: flashlight.isOn ? "flashlight.on.fill" : "flashlight.off.fill") {
                         flashlight.toggle()
@@ -142,10 +160,47 @@ struct BarcodeScanner<ManualEntry: View>: View {
                     .padding()
                     .buttonStyle(.glass)
                     .controlSize(.large)
+                    .disabled(feedback != .idle)
                     .sensoryFeedback(.impact(weight: .light), trigger: flashlight.isOn)
                 }
-                .onDisappear(perform: { flashlight.turnOff() })
+                .sensoryFeedback(trigger: feedback) { _, newValue in
+                    switch newValue {
+                    case .success: .success
+                    case .failure: .error
+                    case .processing: .selection
+                    case .idle: nil
+                    }
+                }
+                .onChange(of: feedback, feedbackChanged)
+                .task(id: isScannerRunning, restoreFlashlightIfNeeded)
+                .onDisappear {
+                    resumeFlashlight = false
+                    flashlight.turnOff()
+                }
         }
+    }
+    
+    private func feedbackChanged(from oldValue: ScanFeedback, to newValue: ScanFeedback) {
+        if oldValue == .idle, newValue != .idle {
+            resumeFlashlight = flashlight.isOn
+            flashlight.turnOff()
+        } else if newValue == .idle {
+            scannedQuad = nil
+        }
+    }
+
+    private func restoreFlashlightIfNeeded() async {
+        guard isScannerRunning, resumeFlashlight else { return }
+
+        do {
+            try await Task.sleep(for: .milliseconds(400))
+        } catch {
+            return
+        }
+
+        guard isScannerRunning, feedback == .idle, resumeFlashlight else { return }
+        resumeFlashlight = false
+        if !flashlight.isOn { flashlight.toggle() }
     }
     
     private func clearUnavailable() {
@@ -158,7 +213,8 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
     let canScan: Bool
     let symbologies: [VNBarcodeSymbology]
     let cameraUnavailable: Binding<Bool>
-    let onScanned: (String, VNBarcodeSymbology?) -> Void
+    let isScanning: Binding<Bool>
+    let onScanned: (String, VNBarcodeSymbology?, Quad) -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(
@@ -166,19 +222,9 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
             qualityLevel: .balanced,
             recognizesMultipleItems: false,
             isHighFrameRateTrackingEnabled: false,
-            isHighlightingEnabled: true
+            isHighlightingEnabled: false
         )
         scanner.delegate = context.coordinator
-        
-        do {
-            try scanner.startScanning()
-        } catch {
-            Self.logger.error("BarcodeScanner error: \(error)")
-            
-            DispatchQueue.main.async {
-                cameraUnavailable.wrappedValue = true
-            }
-        }
         
         return scanner
     }
@@ -186,48 +232,117 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
         context.coordinator.onScanned = onScanned
         context.coordinator.isPaused = !canScan
+        
+        if canScan, !scanner.isScanning {
+            do {
+                try scanner.startScanning()
+                context.coordinator.scanningResumed()
+            } catch {
+                Self.logger.error("BarcodeScanner error: \(error)")
+                
+                DispatchQueue.main.async {
+                    cameraUnavailable.wrappedValue = true
+                }
+            }
+        } else if !canScan, scanner.isScanning {
+            scanner.stopScanning()
+        }
+        
+        context.coordinator.reportScanning(scanner.isScanning)
     }
 
     static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
         scanner.stopScanning()
+        coordinator.reportScanning(false)
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(cameraUnavailable: cameraUnavailable, onScanned: onScanned)
+        Coordinator(cameraUnavailable: cameraUnavailable, isScanning: isScanning, onScanned: onScanned)
     }
 
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        var onScanned: (String, VNBarcodeSymbology?) -> Void
+        private static let resumeGracePeriod: TimeInterval = 1.5
+
+        var onScanned: (String, VNBarcodeSymbology?, Quad) -> Void
         var isPaused = false
         let cameraUnavailable: Binding<Bool>
-        private var handledIds = Set<RecognizedItem.ID>()
+        let isScanning: Binding<Bool>
 
-        init(cameraUnavailable: Binding<Bool>, onScanned: @escaping (String, VNBarcodeSymbology?) -> Void) {
+        private var blockedPayload: String?
+        private var blockedSeenSinceResume = false
+        private var resumedAt = Date.distantPast
+
+        init(
+            cameraUnavailable: Binding<Bool>,
+            isScanning: Binding<Bool>,
+            onScanned: @escaping (String, VNBarcodeSymbology?, Quad) -> Void
+        ) {
             self.cameraUnavailable = cameraUnavailable
+            self.isScanning = isScanning
             self.onScanned = onScanned
+        }
+
+        func scanningResumed() {
+            resumedAt = .now
+            blockedSeenSinceResume = false
+        }
+
+        func reportScanning(_ running: Bool) {
+            DispatchQueue.main.async { [isScanning] in
+                if isScanning.wrappedValue != running {
+                    isScanning.wrappedValue = running
+                }
+            }
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
             guard !isPaused else { return }
-            for item in addedItems where !handledIds.contains(item.id) {
-                guard case .barcode(let barcode) = item, let payload = barcode.payloadStringValue else {
-                    continue
-                }
-                
-                handledIds.insert(item.id)
+
+            updateBlock(addedItems: addedItems, allItems: allItems)
+
+            for case .barcode(let barcode) in addedItems {
+                guard let payload = barcode.payloadStringValue, payload != blockedPayload else { continue }
+
+                blockedPayload = payload
+                blockedSeenSinceResume = true
                 isPaused = true
-                onScanned(payload, barcode.observation.symbology)
+                onScanned(payload, barcode.observation.symbology, Quad(barcode.bounds))
                 return
             }
         }
-        
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            guard !isPaused, let blockedPayload else { return }
+
+            if !allItems.contains(where: { Self.payload(of: $0) == blockedPayload }) {
+                self.blockedPayload = nil
+            }
+        }
+
         func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
+            reportScanning(false)
             cameraUnavailable.wrappedValue = true
             DataScannerRepresentable.logger.error("BarcodeScanner error: \(error)")
         }
         
-        func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-            removedItems.forEach { handledIds.remove($0.id) }
+        private func updateBlock(addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            guard let blocked = blockedPayload, !blockedSeenSinceResume else { return }
+
+            let withinGrace = Date.now.timeIntervalSince(resumedAt) < Self.resumeGracePeriod
+            let addedIDs = Set(addedItems.map(\.id))
+            let matches = allItems.filter { Self.payload(of: $0) == blocked }
+            let carriedOver = matches.contains { !addedIDs.contains($0.id) }
+
+            if !matches.isEmpty, withinGrace || carriedOver {
+                blockedSeenSinceResume = true
+            } else if !withinGrace {
+                blockedPayload = nil
+            }
+        }
+
+        private static func payload(of item: RecognizedItem) -> String? {
+            guard case .barcode(let barcode) = item else { return nil }
+            return barcode.payloadStringValue
         }
     }
 }
