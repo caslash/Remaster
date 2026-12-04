@@ -5,9 +5,13 @@ struct ManualEntryView: View {
     @Environment(\.closeScanner) private var closeScanner
     @State private var upc: String = ""
     @FocusState private var isSearchFocused: Bool
+    @State private var selectedTitle: Title? = nil
     
     var isFetching: Bool = false
     var error: (any Error)?
+    @Binding var networkError: NetworkError?
+    @Binding var isTitleSearchPresented: Bool
+    let onSuccess: (LibraryItem, SaveType) -> Void
     let onSubmit: (String, VNBarcodeSymbology?) -> Void
     
     private var errorTitle: String? {
@@ -103,6 +107,25 @@ struct ManualEntryView: View {
         .toolbar {
             ToolbarCloseButton(accessibilityIdentifier: "page.scanning.manualEntry.dismiss", closeAction: closeScanner.callAsFunction)
         }
+        .alert(error: notFoundOnly($networkError)) {
+            Button("Search by Title") {
+                isTitleSearchPresented = true
+            }
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("page.scanning.manualEntry.alert.searchByTitle")
+            
+            Button("OK", role: .close) { }
+                .accessibilityIdentifier("page.scanning.manualEntry.alert.ok")
+        }
+    }
+    
+    private func notFoundOnly(_ error: Binding<NetworkError?>) -> Binding<NetworkError?> {
+        Binding(
+            get: {
+                if case .notFound = error.wrappedValue { error.wrappedValue } else { nil }
+            },
+            set: { _ in }
+        )
     }
 }
 
@@ -111,9 +134,12 @@ struct ManualEntryView: View {
     }
     .sheet(isPresented: .constant(true)) {
         NavigationStack {
-            ManualEntryView(onSubmit: { string, _ in
-                print(string)
-            })
+            ManualEntryView(
+                networkError: .constant(nil),
+                isTitleSearchPresented: .constant(false),
+                onSuccess: { _, _ in },
+                onSubmit: { _, _ in }
+            )
         }
     }
 }

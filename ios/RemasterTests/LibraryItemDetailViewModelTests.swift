@@ -102,11 +102,41 @@ final class LibraryItemDetailViewModelTests {
         #expect(!viewModel.wasAddedByTitleSearch, "A copy with a barcode would claim to have none")
     }
 
-    @Test("A copy with a barcode but no saved edition isn't a title search add")
-    func barcodeWithoutEditionIsNotTitleSearch() {
+    // MARK: - A barcode that wasn't found, added by title search (RMSTR-48)
+
+    // RMSTR-48 changed the rule this used to test: a copy with a barcode but no
+    // saved edition now reads as edition unknown, because that's what a copy
+    // added by title search after a failed lookup looks like.
+    @Test("A copy with a barcode but no saved edition reads as edition unknown")
+    func barcodeWithoutEditionIsEditionUnknown() {
         let item = LibraryItem(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
 
-        #expect(!makeViewModel(for: item).wasAddedByTitleSearch)
+        #expect(makeViewModel(for: item).wasAddedByTitleSearch)
+    }
+
+    @Test("A copy added by title search after a failed lookup keeps its barcode for the footer")
+    func titleSearchCopyWithBarcode() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
+
+        let viewModel = makeViewModel(for: item)
+
+        #expect(viewModel.wasAddedByTitleSearch)
+        #expect(viewModel.barcode == "043396648654")
+        #expect(viewModel.edition == nil)
+    }
+
+    @Test("The barcode falls back to the EAN when there's no UPC")
+    func barcodeFallsBackToEAN() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil, barcode: "0043396648654")
+
+        #expect(makeViewModel(for: item).barcode == "0043396648654")
+    }
+
+    @Test("A copy added by title search with no barcode has none to show")
+    func titleSearchCopyWithoutBarcode() {
+        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+
+        #expect(makeViewModel(for: item).barcode == nil)
     }
 
     @Test("A copy saved with the old placeholder edition still reads as having an edition")

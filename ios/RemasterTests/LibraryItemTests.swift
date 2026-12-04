@@ -7,13 +7,15 @@
 //  init fills those fields from the edition, the fallbacks when there's no TMDB
 //  match, the owned formats being cleaned up, and the full edition still being
 //  kept for the detail screen. A copy added by title search (RMSTR-17) is built
-//  from a Title instead, with no barcode and no edition.
+//  from a Title instead, with no barcode and no edition, or with the barcode of
+//  a lookup that found nothing (RMSTR-48).
 //
 //  LibraryItem is built here without a container: init only sets properties.
 //
 
 import Foundation
 import Testing
+import Vision
 @testable import Remaster
 
 @MainActor
@@ -148,6 +150,44 @@ struct LibraryItemTests {
         #expect(item.ean == nil)
         #expect(item.editionData == nil)
         #expect(item.getEdition() == nil)
+    }
+
+    // MARK: - Added by title search after a barcode wasn't found (RMSTR-48)
+
+    /// A barcode the lookup didn't know, and the field it belongs in: a scanned
+    /// UPC-E is the UPC; otherwise 13 digits is the EAN and anything shorter
+    /// (12-digit UPC-A, 8-digit UPC-E) is the UPC, as in edition-schema.md.
+    struct BarcodeCase: CustomTestStringConvertible, Sendable {
+        let barcode: String
+        let symbology: VNBarcodeSymbology?
+        let upc: String?
+        let ean: String?
+
+        var testDescription: String { "\(barcode) (\(symbology?.rawValue ?? "typed"))" }
+    }
+
+    @Test("A barcode that wasn't found is kept in the field its length or symbology says", arguments: [
+        BarcodeCase(barcode: "043396648654", symbology: nil, upc: "043396648654", ean: nil),
+        BarcodeCase(barcode: "0043396648654", symbology: nil, upc: nil, ean: "0043396648654"),
+        BarcodeCase(barcode: "0043396648654", symbology: .ean13, upc: nil, ean: "0043396648654"),
+        BarcodeCase(barcode: "04252614", symbology: nil, upc: "04252614", ean: nil),
+        BarcodeCase(barcode: "04252614", symbology: .upce, upc: "04252614", ean: nil),
+    ])
+    func titleSearchCopyKeepsBarcode(_ barcodeCase: BarcodeCase) {
+        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: barcodeCase.barcode, symbology: barcodeCase.symbology)
+
+        #expect(item.upc == barcodeCase.upc)
+        #expect(item.ean == barcodeCase.ean)
+    }
+
+    @Test("A copy with a barcode that wasn't found still has no edition, and takes its title from the Title")
+    func titleSearchCopyWithBarcodeHasNoEdition() {
+        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
+
+        #expect(item.editionData == nil)
+        #expect(item.getEdition() == nil)
+        #expect(item.displayTitle == "Hoppers")
+        #expect(item.tmdbId == "1061474")
     }
 
     @Test("A copy added by title search de-duplicates its formats and keeps them highest first")

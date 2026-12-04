@@ -16,6 +16,7 @@ struct EditionSummaryCard: View {
     let posterURL: URL?
     let format: DiscFormat?
     let barcodes: Barcodes?
+    let barcode: String?
     let kind: Kind?
     let year: Int?
     let distributor: String?
@@ -64,7 +65,7 @@ struct EditionSummaryCard: View {
                     .font(.caption.weight(.regular))
                     .foregroundStyle(.secondary)
                 
-                if let upc = barcodes?.upc ?? barcodes?.ean {
+                if let upc = barcode ?? barcodes?.upc ?? barcodes?.ean {
                     Text("UPC \(upc)")
                         .font(.caption.weight(.regular))
                         .foregroundStyle(.secondary)
@@ -86,11 +87,12 @@ struct EditionSummaryCard: View {
         }
     }
     
-    init(title: String, posterURL: URL? = nil, format: DiscFormat? = nil, barcodes: Barcodes? = nil, kind: Kind? = nil, year: Int? = nil, distributor: String? = nil, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false, editionUnknown: Bool = false) {
+    init(title: String, posterURL: URL? = nil, format: DiscFormat? = nil, barcodes: Barcodes? = nil, barcode: String? = nil, kind: Kind? = nil, year: Int? = nil, distributor: String? = nil, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false, editionUnknown: Bool = false) {
         self.title = title
         self.posterURL = posterURL
         self.format = format
         self.barcodes = barcodes
+        self.barcode = barcode
         self.kind = kind
         self.year = year
         self.distributor = distributor

@@ -111,7 +111,9 @@ struct LibraryItemDetailView: View {
                     .textCase(.uppercase)
                     .font(.footnote.weight(.regular))
             } footer: {
-                if viewModel.wasAddedByTitleSearch {
+                if let _ = viewModel.barcode, viewModel.wasAddedByTitleSearch {
+                    Text("We don't know this barcode's edition yet, so there are no edition details.")
+                } else if viewModel.wasAddedByTitleSearch {
                     Text("Added by title search, so there's no barcode or edition details.")
                 }
             }

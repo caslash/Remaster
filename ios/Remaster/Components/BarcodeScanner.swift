@@ -354,7 +354,12 @@ private struct DataScannerRepresentable: UIViewControllerRepresentable {
 #Preview {
     NavigationStack {
         BarcodeScanner(isPresented: true, cameraAuthorizationStatus: .denied, isScanningSupported: true, onScanned: { _,_ in }, onSuccess: { _,_ in }) {
-            ManualEntryView(onSubmit: { _,_ in })
+            ManualEntryView(
+                networkError: .constant(nil),
+                isTitleSearchPresented: .constant(false),
+                onSuccess: { _,_ in },
+                onSubmit: { _,_ in }
+            )
         }
     }
 }

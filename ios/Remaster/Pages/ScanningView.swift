@@ -16,8 +16,11 @@ struct ScanningView: View {
     @State private var isManualLookup = false
     
     @State private var isManualEntryPresented = false
+    @State private var isTitleSearchPresented = false
     
     @State private var isResultRevealed = false
+    
+    @State private var selectedTitle: Title? = nil
     
     let onSuccess: (LibraryItem, SaveType) -> Void
     
@@ -32,7 +35,7 @@ struct ScanningView: View {
         NavigationStack {
             BarcodeScanner(
                 symbologies: [.ean13, .upce],
-                isPresented: viewModel.isIdle && !isManualEntryPresented,
+                isPresented: viewModel.isIdle && !isManualEntryPresented && !isTitleSearchPresented,
                 cameraAuthorizationStatus: viewModel.cameraAuthorizationStatus,
                 isScanningSupported: viewModel.isScanningSupported,
                 feedback: isManualLookup ? .idle : scanFeedback,
@@ -51,18 +54,37 @@ struct ScanningView: View {
                     .accessibilityIdentifier("page.scanning.alert.ok")
             }
             .alert(error: scanOnly(afterResultFlash($viewModel.networkError))) { error in
-                if (error.isRetryable) {
+                if case .notFound = error {
+                    Button("Search by Title") {
+                        isTitleSearchPresented = true
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("page.scanning.alert.searchByTitle")
+                }
+                
+                if error.isRetryable {
                     Button("Retry") {
                         viewModel.retry()
                     }
                     .accessibilityIdentifier("page.scanning.alert.retry")
                 }
                 
-                Button("OK", role: .close) {  }
+                Button("OK", role: .close) { }
                     .accessibilityIdentifier("page.scanning.alert.ok")
             } message: { error in
                 Text(error.recoverySuggestion ?? "")
                     .accessibilityIdentifier("page.scanning.alert.message")
+            }
+            .navigationDestination(isPresented: $isTitleSearchPresented) {
+                TitleSearchView(searchType: .addTitle(upc: viewModel.previousBarcode)) { title in
+                    selectedTitle = title
+                }
+                .navigationDestination(item: $selectedTitle) { title in
+                    ConfirmTitleSearchView(title: title, barcode: viewModel.previousBarcode, shape: viewModel.previousShape) { item, saveType in
+                        isTitleSearchPresented = false
+                        onSuccess(item, saveType)
+                    }
+                }
             }
             .sheet(item: afterResultFlash($viewModel.edition)) { edition in
                 ConfirmScanView(edition: edition, onSuccess: onSuccess)
@@ -94,7 +116,9 @@ struct ScanningView: View {
     private var manualEntry: some View {
         ManualEntryView(
             isFetching: isManualLookup && viewModel.isFetching,
-            error: isManualLookup ? (viewModel.networkError ?? viewModel.error) : nil
+            error: isManualLookup ? (viewModel.networkError ?? viewModel.error) : nil,
+            networkError: $viewModel.networkError, isTitleSearchPresented: $isTitleSearchPresented,
+            onSuccess: onSuccess
         ) { barcode, symbology in
             isManualLookup = true
             viewModel.processBarcode(barcode, shape: symbology)
