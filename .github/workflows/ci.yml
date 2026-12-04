@@ -59,24 +59,54 @@ jobs:
         # Tests stub the network, but need RemasterBaseUrl to be set.
         run: echo 'REMASTER_BACKEND_BASE_URL = ci.remaster.invalid' > ios/Config/Secrets.xcconfig
 
-      - name: Build and run unit and UI tests
-        # Runs at normal priority: under nice, the parallel simulator clones
-        # starved while booting and XCTest killed their runners (handleStalledWait).
-        # Don't open PRs or push while the mini is exporting from Logic.
+      # The mini has 16 GB of RAM. With Xcode's default of one simulator clone
+      # per core, the UI tests booted five clones, the mini swapped ~27 GB, and
+      # XCTest killed runners whose setup stalled (handleStalledWait). So: build
+      # once, run the unit tests on their own, and cap the UI tests at two
+      # clones. Everything runs at normal priority (no nice); don't open PRs or
+      # push while the mini is exporting from Logic.
+      - name: Build for testing
+        id: build
         run: |
-          xcodebuild test \
+          xcodebuild build-for-testing \
+            -project ios/Remaster.xcodeproj \
+            -scheme Remaster \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData"
+
+      - name: Run unit tests
+        run: |
+          xcodebuild test-without-building \
             -project ios/Remaster.xcodeproj \
             -scheme Remaster \
             -destination "$DESTINATION" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$RUNNER_TEMP/Remaster.xcresult"
+            -only-testing:RemasterTests \
+            -resultBundlePath "$RUNNER_TEMP/UnitTests.xcresult"
+
+      - name: Run UI tests
+        # Runs even when a unit test failed, so one run reports both.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          xcodebuild test-without-building \
+            -project ios/Remaster.xcodeproj \
+            -scheme Remaster \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -only-testing:RemasterUITests \
+            -parallel-testing-enabled YES \
+            -parallel-testing-worker-count 2 \
+            -resultBundlePath "$RUNNER_TEMP/UITests.xcresult"
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Remaster.xcresult
-          path: ${{ runner.temp }}/Remaster.xcresult
+          name: test-results
+          path: |
+            ${{ runner.temp }}/UnitTests.xcresult
+            ${{ runner.temp }}/UITests.xcresult
+          if-no-files-found: ignore
           retention-days: 7
 
   backend:
