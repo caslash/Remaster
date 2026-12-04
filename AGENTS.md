@@ -133,6 +133,7 @@ Add `-only-testing:RemasterTests` or `-only-testing:RemasterUITests` to run one 
 
 - `CLAUDE.md` (which imports this file) and `.claude/` (`settings.json`, `commands/`, `agents/`) are shared by Claude Code in the terminal and the Claude agent inside Xcode. Both run from the repo root.
 - Xcode's agent keeps its user-level config in `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/`, not `~/.claude/`. Anything that should apply in both places belongs in the repo.
+- `.claude/skills/start/` — `/start <ticket>` (e.g. `/start 18`): creates `feature/rmstr-<n>` off an up-to-date `dev` (or resumes it), reads the story from Jira through `atlassian-mcp-server` (description, acceptance criteria, and comments, which often amend the criteria), lays out what each criterion needs in the code, then reviews the owner's changes one criterion at a time until all are met, committing each criterion's changes on the branch once it's met (never pushed). It writes no app code.
 - `.claude/agents/ios-designer.md` — the `ios-designer` subagent: designs screens as a Design canvas artifact on claude.ai, following the HIG and SwiftUI's native components, with iPhone 18 Pro, iPhone Duo outer and iPhone Duo inner artboards per screen and variants as tweaks. It writes no app code.
 - Inside Xcode, prefer the `mcp__xcode-tools__*` tools (`BuildProject`, `XcodeRead`, etc.) over shell `xcodebuild`.
 
