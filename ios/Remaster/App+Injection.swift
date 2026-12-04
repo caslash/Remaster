@@ -36,6 +36,17 @@ extension Container {
     }
     
     @MainActor
+    var permissionService: Factory<any PermissionServicing> {
+        Factory(self) { PermissionService() }
+            .singleton
+#if DEBUG
+            .context(.arg("SIMULATED_SERVICES"), .preview, factory: {
+                SimulatedPermissionService()
+            })
+#endif
+    }
+    
+    @MainActor
     var libraryService: Factory<any LibraryManaging> {
         Factory(self) { LibraryService() }
             .singleton

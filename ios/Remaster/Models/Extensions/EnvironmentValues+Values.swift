@@ -5,6 +5,7 @@
 //  Created by Cameron Slash on 11/25/26.
 //
 
+import AVFoundation
 import FactoryKit
 import SwiftUI
 

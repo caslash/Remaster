@@ -5,6 +5,7 @@
 //  Created by Cameron Slash on 9/24/26.
 //
 
+import AVFoundation
 import FactoryKit
 import Foundation
 import Observation
@@ -15,6 +16,7 @@ public class ScanningViewModel {
     private static let MINIMUM_WAIT: Duration = .milliseconds(500)
     
     @ObservationIgnored @Injected(\.barcodeService) private var barcodeService: any BarcodeServicing
+    @ObservationIgnored @Injected(\.permissionService) private var permissionService: any PermissionServicing
 
     public var edition: Edition?
     public var networkError: NetworkError?
@@ -22,6 +24,12 @@ public class ScanningViewModel {
     public var isFetching: Bool = false
     public var isIdle: Bool {
         self.isFetching == false && self.edition == nil && self.networkError == nil && self.error == nil
+    }
+    public var cameraAuthorizationStatus: AVAuthorizationStatus {
+        self.permissionService.cameraAuthorizationStatus
+    }
+    public var isScanningSupported: Bool {
+        self.permissionService.isScanningSupported
     }
     
     private var previousBarcode: String?
@@ -72,5 +80,9 @@ public class ScanningViewModel {
         if let retryBarcode = self.previousBarcode {
             self.processBarcode(retryBarcode, shape: self.previousShape)
         }
+    }
+    
+    func requestCameraAuthorization() async {
+        await self.permissionService.requestCameraAuthorization()
     }
 }
