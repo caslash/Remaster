@@ -34,7 +34,7 @@ public enum NetworkError: Error, LocalizedError {
                 }
             }()
             case .badRequest: return "That's not a disc barcode"
-            case .notFound: return "We don't know this disc yet"
+            case .notFound: return "We don't know this barcode yet"
             case .decodingError: return "We couldn't read this disc's details"
             case .invalidResponse: return "Something went wrong"
             case .invalidURL: return "We couldn't look up that barcode"
