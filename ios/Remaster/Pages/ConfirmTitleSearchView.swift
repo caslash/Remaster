@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MultiPicker
+import Vision
 
 struct ConfirmTitleSearchView: View {
     @Environment(\.dismiss) private var dismiss
@@ -43,8 +44,13 @@ struct ConfirmTitleSearchView: View {
                     Text("Pick every format in the case. A combo pack counts as both.")
                         .multilineTextAlignment(.leading)
                     
-                    Text("There’s no barcode, so the exact edition stays unknown. Your copy is saved only on this iPhone.")
-                        .multilineTextAlignment(.leading)
+                    if let barcode = viewModel.barcode {
+                        Text("We'll keep barcode \(barcode) with your copy, but we don't know its exact edition yet. Your copy is saved only on this iPhone.")
+                            .multilineTextAlignment(.leading)
+                    } else {
+                        Text("There's no barcode, so the exact edition stays unknown. Your copy is saved only on this iPhone.")
+                            .multilineTextAlignment(.leading)
+                    }
                 }
             }
             
@@ -102,8 +108,8 @@ struct ConfirmTitleSearchView: View {
         }
     }
     
-    init(title: Title, onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
-        self.viewModel = ConfirmTitleSearchViewModel(title: title)
+    init(title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
+        self.viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         self.onSuccess = onSuccess
     }
 }

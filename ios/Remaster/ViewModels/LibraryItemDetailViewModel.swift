@@ -28,8 +28,12 @@ public class LibraryItemDetailViewModel {
         return edition?.kind ?? edition?.title?.kind
     }
     
+    public var barcode: String? {
+        libraryItem.upc ?? libraryItem.ean
+    }
+    
     public var wasAddedByTitleSearch: Bool {
-        libraryItem.upc == nil && libraryItem.ean == nil && libraryItem.editionData == nil
+        libraryItem.editionData == nil
     }
     
     public var highestFormat: DiscFormat? {

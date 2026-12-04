@@ -32,8 +32,8 @@ public class ScanningViewModel {
         self.permissionService.isScanningSupported
     }
     
-    private var previousBarcode: String?
-    private var previousShape: VNBarcodeSymbology?
+    private(set) var previousBarcode: String?
+    private(set) var previousShape: VNBarcodeSymbology?
 
     init() { }
     

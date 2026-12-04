@@ -8,6 +8,7 @@
 import FactoryKit
 import Foundation
 import Observation
+import Vision
 
 @Observable
 public class ConfirmTitleSearchViewModel {
@@ -26,8 +27,13 @@ public class ConfirmTitleSearchViewModel {
     public var completeSeries: Bool = false
     public var seasonNote: String = ""
     
-    init(title: Title) {
+    public var barcode: String?
+    private var shape: VNBarcodeSymbology?
+    
+    init(title: Title, barcode: String?, shape: VNBarcodeSymbology?) {
         self.title = title
+        self.barcode = barcode
+        self.shape = shape
     }
     
     public func saveToLibrary(isRetry: Bool = false) {
@@ -38,6 +44,8 @@ public class ConfirmTitleSearchViewModel {
             let finalSeasonNote = completeSeries ? "Complete Series" : trimmedSeasonNote.isEmpty ? nil : trimmedSeasonNote
             let item = LibraryItem(title: title,
                                    ownedFormats: self.ownedFormats.map { $0.rawValue },
+                                   barcode: barcode,
+                                   symbology: shape,
                                    seasonNote: title.kind == .tv ? finalSeasonNote : nil)
             
             var failure: Error?

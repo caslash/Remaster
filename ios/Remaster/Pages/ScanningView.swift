@@ -76,11 +76,11 @@ struct ScanningView: View {
                     .accessibilityIdentifier("page.scanning.alert.message")
             }
             .navigationDestination(isPresented: $isTitleSearchPresented) {
-                TitleSearchView(searchType: .addTitle(upc: nil)) { title in
+                TitleSearchView(searchType: .addTitle(upc: viewModel.previousBarcode)) { title in
                     selectedTitle = title
                 }
                 .navigationDestination(item: $selectedTitle) { title in
-                    ConfirmTitleSearchView(title: title) { item, saveType in
+                    ConfirmTitleSearchView(title: title, barcode: viewModel.previousBarcode, shape: viewModel.previousShape) { item, saveType in
                         isTitleSearchPresented = false
                         onSuccess(item, saveType)
                     }

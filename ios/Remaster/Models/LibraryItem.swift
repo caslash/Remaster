@@ -8,6 +8,7 @@
 import Foundation
 import SwiftData
 import OSLog
+import Vision
 
 @Model
 public final class LibraryItem {
@@ -57,9 +58,25 @@ public final class LibraryItem {
         }
     }
     
-    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
-        self.upc = nil
-        self.ean = nil
+    public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
+        if let barcode {
+            if case .upce = symbology {
+                self.upc = barcode
+                self.ean = nil
+            } else {
+                if barcode.count == 13 {
+                    self.ean = barcode
+                    self.upc = nil
+                } else {
+                    self.upc = barcode
+                    self.ean = nil
+                }
+            }
+        } else {
+            self.upc = nil
+            self.ean = nil
+        }
+        
         self.kind = title.kind.rawValue
         self.tmdbId = title.tmdbId
         self.editionData = nil
