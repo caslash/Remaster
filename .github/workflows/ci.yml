@@ -60,9 +60,11 @@ jobs:
         run: echo 'REMASTER_BACKEND_BASE_URL = ci.remaster.invalid' > ios/Config/Secrets.xcconfig
 
       - name: Build and run unit and UI tests
-        # nice keeps the mini's other workloads (Logic exports) responsive.
+        # Runs at normal priority: under nice, the parallel simulator clones
+        # starved while booting and XCTest killed their runners (handleStalledWait).
+        # Don't open PRs or push while the mini is exporting from Logic.
         run: |
-          nice -n 10 xcodebuild test \
+          xcodebuild test \
             -project ios/Remaster.xcodeproj \
             -scheme Remaster \
             -destination "$DESTINATION" \
