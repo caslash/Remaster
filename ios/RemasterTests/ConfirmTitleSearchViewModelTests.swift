@@ -6,7 +6,8 @@
 //  formats start empty (so Add to Library starts disabled), a save stores the
 //  title and the picked formats with no barcode, and a duplicate is reported
 //  for the dialog instead of saving. A TV title can also note which seasons
-//  are in the case (AC 4): free text, or Complete series.
+//  are in the case (AC 4): free text, or Complete series. Reached from a
+//  barcode that wasn't found (RMSTR-48), the save keeps that barcode.
 //
 //  The duplicate rules themselves are tested in LibraryServiceTests; these
 //  tests check the view model hands the service the right item and reports
@@ -22,6 +23,7 @@ import FactoryTesting
 import Foundation
 import SwiftData
 import Testing
+import Vision
 @testable import Remaster
 
 @MainActor
@@ -47,7 +49,7 @@ struct ConfirmTitleSearchViewModelTests {
 
     @Test("No format is picked to start with, so there's nothing to save yet")
     func startsWithNoFormats() {
-        let viewModel = ConfirmTitleSearchViewModel(title: hoppers)
+        let viewModel = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
 
         #expect(viewModel.ownedFormats.isEmpty)
         #expect(!viewModel.isSaving)
@@ -55,7 +57,7 @@ struct ConfirmTitleSearchViewModelTests {
 
     @Test("Saving stores the title and every picked format, with no barcode")
     func savesTitleAndFormats() async throws {
-        let viewModel = ConfirmTitleSearchViewModel(title: hoppers)
+        let viewModel = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         viewModel.ownedFormats = [.bluray, .uhd]
 
         viewModel.saveToLibrary()
@@ -79,12 +81,12 @@ struct ConfirmTitleSearchViewModelTests {
 
     @Test("A title already owned in a picked format is reported as a duplicate and not saved")
     func duplicateIsReported() async throws {
-        let first = ConfirmTitleSearchViewModel(title: hoppers)
+        let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.bluray]
         first.saveToLibrary()
         await waitUntil("the first save to finish") { first.savedItem != nil }
 
-        let second = ConfirmTitleSearchViewModel(title: hoppers)
+        let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.bluray, .uhd]
         second.saveToLibrary()
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
@@ -97,12 +99,12 @@ struct ConfirmTitleSearchViewModelTests {
 
     @Test("A title owned only in other formats names them for the dialog")
     func otherFormatsAreReported() async throws {
-        let first = ConfirmTitleSearchViewModel(title: hoppers)
+        let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.dvd]
         first.saveToLibrary()
         await waitUntil("the first save to finish") { first.savedItem != nil }
 
-        let second = ConfirmTitleSearchViewModel(title: hoppers)
+        let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.uhd]
         second.saveToLibrary()
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
@@ -113,12 +115,12 @@ struct ConfirmTitleSearchViewModelTests {
 
     @Test("Add Another Copy saves despite the duplicate")
     func retrySavesAnotherCopy() async throws {
-        let first = ConfirmTitleSearchViewModel(title: hoppers)
+        let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.bluray]
         first.saveToLibrary()
         await waitUntil("the first save to finish") { first.savedItem != nil }
 
-        let second = ConfirmTitleSearchViewModel(title: hoppers)
+        let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.bluray]
         second.saveToLibrary()
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
@@ -189,11 +191,46 @@ struct ConfirmTitleSearchViewModelTests {
         #expect(saved.seasonNote == nil, "A movie was saved with the season note \(saved.seasonNote ?? "")")
     }
 
+    // MARK: - A barcode that wasn't found (RMSTR-48)
+
+    @Test("With no barcode there's nothing to show in the footer")
+    func noBarcodeByDefault() {
+        let viewModel = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
+
+        #expect(viewModel.barcode == nil)
+    }
+
+    @Test("A typed 12-digit UPC that wasn't found is saved with the copy as its UPC")
+    func typedUPCIsSaved() async throws {
+        let saved = try await save(hoppers, barcode: "043396648654")
+
+        #expect(saved.upc == "043396648654")
+        #expect(saved.ean == nil)
+        #expect(saved.tmdbId == "1061474", "The picked title wasn't saved with the barcode")
+        #expect(saved.editionData == nil, "A barcode with no lookup result should save no edition")
+    }
+
+    @Test("A scanned EAN-13 that wasn't found is saved with the copy as its EAN")
+    func scannedEANIsSaved() async throws {
+        let saved = try await save(hoppers, barcode: "0043396648654", shape: .ean13)
+
+        #expect(saved.ean == "0043396648654")
+        #expect(saved.upc == nil)
+    }
+
+    @Test("The barcode is shown to the view so the footer can name it")
+    func barcodeIsExposed() {
+        let viewModel = ConfirmTitleSearchViewModel(title: hoppers, barcode: "404", shape: nil)
+
+        #expect(viewModel.barcode == "404")
+    }
+
     // MARK: - Helpers
 
-    /// Picks Blu-ray, applies `configure`, saves, and returns the copy as stored.
-    private func save(_ title: Title, configure: (ConfirmTitleSearchViewModel) -> Void) async throws -> LibraryItem {
-        let viewModel = ConfirmTitleSearchViewModel(title: title)
+    /// Picks Blu-ray, applies `configure`, saves with the given barcode, and
+    /// returns the copy as stored.
+    private func save(_ title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, configure: (ConfirmTitleSearchViewModel) -> Void = { _ in }) async throws -> LibraryItem {
+        let viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         viewModel.ownedFormats = [.bluray]
         configure(viewModel)
 

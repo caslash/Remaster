@@ -81,23 +81,28 @@ final class EditionLookupUITests: XCTestCase {
 
     // MARK: AC 4: not found shows a not-found message
 
-    // A lookup typed into manual entry reports its failure under the field, not in
-    // an alert, so the barcode can be corrected in place (RMSTR-16).
+    // A lookup typed into manual entry reports its failure under the field, so the
+    // barcode can be corrected in place (RMSTR-16). Not found also raises an alert
+    // offering Search by Title (RMSTR-48, amended 2026-12-04); OK closes it and
+    // leaves the inline message. The search itself is in FailedScanSearchUITests.
     func testNotFoundShowsMessageInline() {
         lookUp("404")
 
-        assertInlineError("We don't know this disc yet")
-        XCTAssertEqual(app.alerts.count, 0, "A manual lookup's failure raised an alert")
+        assertInlineError("We don't know this barcode yet")
+        dismissNotFoundAlert()
+        XCTAssertTrue(inlineError.exists, "Closing the alert cleared the inline message")
         assertManualEntryIsReady()
         XCTAssertEqual(manualEntryField.value as? String, "404", "The typed barcode was lost after a failed lookup")
     }
 
     // MARK: AC 5: a network or backend failure is retryable
 
+    // Only not found raises an alert; these stay inline, with Look Up as the retry.
     func testBackendFailureShowsMessageInline() {
         lookUp("503")
 
         assertInlineError("Remaster is having trouble")
+        assertNoAlert()
         assertManualEntryIsReady()
     }
 
@@ -105,6 +110,7 @@ final class EditionLookupUITests: XCTestCase {
         lookUp("000")
 
         assertInlineError("You're offline")
+        assertNoAlert()
         assertManualEntryIsReady()
     }
 
@@ -129,14 +135,15 @@ final class EditionLookupUITests: XCTestCase {
         lookUp("400")
 
         assertInlineError("That's not a disc barcode")
-        XCTAssertEqual(app.alerts.count, 0, "A manual lookup's failure raised an alert")
+        assertNoAlert()
         assertManualEntryIsReady()
     }
 
     // A failed lookup followed by a good barcode clears the message and opens confirm.
     func testCorrectingTheBarcodeAfterAFailureFindsTheDisc() {
         lookUp("404")
-        assertInlineError("We don't know this disc yet")
+        assertInlineError("We don't know this barcode yet")
+        dismissNotFoundAlert()
         assertManualEntryIsReady()
 
         manualEntryField.tap()
@@ -158,10 +165,31 @@ final class EditionLookupUITests: XCTestCase {
         // checks.)
         XCTAssertFalse(manualEntryField.isEnabled, "Manual entry stayed enabled during the lookup")
         XCTAssertFalse(manualEntrySearch.isEnabled, "Look Up stayed enabled during the lookup")
-        assertInlineError("We don't know this disc yet")
+        assertInlineError("We don't know this barcode yet")
     }
 
     // MARK: Helpers
+
+    /// Manual entry's not-found alert. Its buttons have identifiers, so each shows
+    /// up twice in the tree; tap through firstMatch.
+    private var notFoundAlert: XCUIElement {
+        app.alerts.firstMatch
+    }
+
+    private func dismissNotFoundAlert(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(notFoundAlert.waitForExistence(timeout: 5), "Not found raised no alert", file: file, line: line)
+        XCTAssertTrue(notFoundAlert.staticTexts["We don't know this barcode yet"].exists, "The alert has the wrong title", file: file, line: line)
+        let ok = app.buttons["page.scanning.manualEntry.alert.ok"].firstMatch
+        XCTAssertTrue(ok.exists, "The not-found alert has no OK", file: file, line: line)
+        ok.tap()
+        XCTAssertTrue(notFoundAlert.waitForNonExistence(timeout: 5), "The not-found alert stayed up after OK", file: file, line: line)
+    }
+
+    /// The alert, if there were one, arrives with the inline message; wait a
+    /// moment so a late one isn't missed.
+    private func assertNoAlert(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1.5), "A manual lookup's failure raised an alert", file: file, line: line)
+    }
 
     /// SimulatedBarcodeService answers this barcode after 3 s, with not found.
     private let slowBarcode = "001"
