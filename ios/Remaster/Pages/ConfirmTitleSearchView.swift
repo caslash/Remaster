@@ -16,16 +16,23 @@ struct ConfirmTitleSearchView: View {
     
     var body: some View {
         Form {
-            EditionSummaryCard(title: viewModel.title.name, posterURL: viewModel.title.posterURL, kind: viewModel.title.kind, year: viewModel.title.year, editionUnknown: true)
-                .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
-                    Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
-                        .accessibilityIdentifier("page.confirmTitle.duplicate.addCopy")
-                    
-                    Button("Cancel", role: .cancel) {}
-                        .accessibilityIdentifier("page.confirmTitle.duplicate.cancel")
-                } message: { error in
-                    Text(error.recoverySuggestion ?? "")
-                }
+            EditionSummaryCard(
+                title: viewModel.title.name,
+                posterURL: viewModel.title.posterURL,
+                barcode: viewModel.barcode,
+                kind: viewModel.title.kind,
+                year: viewModel.title.year,
+                editionUnknown: true
+            )
+            .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
+                Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
+                    .accessibilityIdentifier("page.confirmTitle.duplicate.addCopy")
+                
+                Button("Cancel", role: .cancel) {}
+                    .accessibilityIdentifier("page.confirmTitle.duplicate.cancel")
+            } message: { error in
+                Text(error.recoverySuggestion ?? "")
+            }
             
             Section {
                 MultiPicker("Formats you own", selection: $viewModel.ownedFormats) {
