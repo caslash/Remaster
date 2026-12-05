@@ -10,13 +10,14 @@ import SwiftUI
 struct DuplicateView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: DuplicateViewModel
+    private let isSaving: Bool
+    private var onAddCopy: () -> Void
     
     var body: some View {
         Form {
             if let edition = viewModel.edition {
                 EditionSummaryCard(
                     title: edition.unmatchedTitle ? edition.title?.name ?? edition.upcTitle : edition.upcTitle,
-                    posterURL: edition.title?.posterURL ?? edition.coverImageURL,
                     posterImage: viewModel.posterImage,
                     format: edition.format,
                     barcodes: edition.barcodes,
@@ -73,11 +74,13 @@ struct DuplicateView: View {
         }
         .safeAreaBar(edge: .bottom) {
             VStack {
-                Button("Add Another Copy") { }
+                Button("Add Another Copy", action: onAddCopy)
                     .fontWeight(.bold)
                     .buttonStyle(.borderedProminent)
                     .buttonSizing(.flexible)
                     .controlSize(.large)
+                    .disabled(isSaving)
+                    .accessibilityIdentifier("page.duplicate.addCopy")
                 
                 Button("Cancel") { }
                     .fontWeight(.bold)
@@ -97,8 +100,10 @@ struct DuplicateView: View {
         }
     }
     
-    init(barcode: String?) {
+    init(barcode: String?, isSaving: Bool, onAddCopy: @escaping () -> Void) {
         self.viewModel = DuplicateViewModel(barcode: barcode)
+        self.isSaving = isSaving
+        self.onAddCopy = onAddCopy
     }
 }
 
@@ -107,7 +112,7 @@ struct DuplicateView: View {
     Color.clear
     .sheet(isPresented: .constant(true)) {
         NavigationStack {
-            DuplicateView(barcode: "043396648654")
+            DuplicateView(barcode: "043396648654", isSaving: false, onAddCopy: {  })
         }
     }
 }

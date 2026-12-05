@@ -87,7 +87,9 @@ struct ConfirmScanView: View {
                 }
             }
             .navigationDestination(item: $viewModel.duplicateItem) { item in
-                DuplicateView(barcode: item.upc ?? item.ean)
+                DuplicateView(barcode: item.upc ?? item.ean, isSaving: viewModel.isSaving) {
+                    viewModel.saveToLibrary(isRetry: true)
+                }
             }
             .safeAreaBar(edge: .bottom) {
                 VStack {
