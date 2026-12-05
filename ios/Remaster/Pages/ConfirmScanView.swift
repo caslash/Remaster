@@ -87,7 +87,7 @@ struct ConfirmScanView: View {
                 }
             }
             .navigationDestination(item: $viewModel.duplicateItem) { item in
-                DuplicateView(barcode: item.upc ?? item.ean, isSaving: viewModel.isSaving) {
+                DuplicateView(barcode: item.upc ?? item.ean, isSaving: viewModel.isSaving, onDismiss: { dismiss() }) {
                     viewModel.saveToLibrary(isRetry: true)
                 }
             }

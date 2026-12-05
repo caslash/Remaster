@@ -8,10 +8,10 @@
 import SwiftUI
 
 struct DuplicateView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: DuplicateViewModel
     private let isSaving: Bool
-    private var onAddCopy: () -> Void
+    private let onDismiss: () -> Void
+    private let onAddCopy: () -> Void
     
     var body: some View {
         Form {
@@ -70,7 +70,7 @@ struct DuplicateView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarCloseButton(accessibilityIdentifier: "page.duplicate.dismiss", closeAction: { dismiss() })
+            ToolbarCloseButton(accessibilityIdentifier: "page.duplicate.dismiss", closeAction: onDismiss)
         }
         .safeAreaBar(edge: .bottom) {
             VStack {
@@ -82,16 +82,14 @@ struct DuplicateView: View {
                     .disabled(isSaving)
                     .accessibilityIdentifier("page.duplicate.addCopy")
                 
-                Button("Cancel") { }
-                    .fontWeight(.bold)
-                    .buttonStyle(.bordered)
-                    .buttonSizing(.flexible)
-                    .controlSize(.large)
-                
-                Button("See It in Your Library") { }
-                    .buttonSizing(.flexible)
-                    .controlSize(.large)
-                    .padding(.vertical)
+                Button("Cancel") {
+                    onDismiss()
+                }
+                .fontWeight(.bold)
+                .buttonStyle(.bordered)
+                .buttonSizing(.flexible)
+                .controlSize(.large)
+                .accessibilityIdentifier("page.duplicate.cancel")
             }
             .safeAreaPadding(.horizontal)
         }
@@ -100,9 +98,10 @@ struct DuplicateView: View {
         }
     }
     
-    init(barcode: String?, isSaving: Bool, onAddCopy: @escaping () -> Void) {
+    init(barcode: String?, isSaving: Bool, onDismiss: @escaping () -> Void, onAddCopy: @escaping () -> Void) {
         self.viewModel = DuplicateViewModel(barcode: barcode)
         self.isSaving = isSaving
+        self.onDismiss = onDismiss
         self.onAddCopy = onAddCopy
     }
 }
@@ -112,7 +111,7 @@ struct DuplicateView: View {
     Color.clear
     .sheet(isPresented: .constant(true)) {
         NavigationStack {
-            DuplicateView(barcode: "043396648654", isSaving: false, onAddCopy: {  })
+            DuplicateView(barcode: "043396648654", isSaving: false, onDismiss: { }, onAddCopy: {  })
         }
     }
 }
