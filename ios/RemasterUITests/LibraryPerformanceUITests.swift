@@ -26,7 +26,8 @@ final class LibraryPerformanceUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["SIMULATED_SERVICES", "SEED_LIBRARY"]
+        // Show every card: the Library filter (RMSTR-19) is kept in UserDefaults across launches.
+        app.launchArguments = ["SIMULATED_SERVICES", "SEED_LIBRARY", "-formatFilter", "All"]
     }
 
     func testSeededGridShowsCardsWithinOneSecond() {

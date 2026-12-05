@@ -24,7 +24,8 @@ final class FailedScanSearchUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["SIMULATED_SERVICES"]
+        // Show every card: the Library filter (RMSTR-19) is kept in UserDefaults across launches.
+        app.launchArguments = ["SIMULATED_SERVICES", "-formatFilter", "All"]
         app.launch()
     }
 

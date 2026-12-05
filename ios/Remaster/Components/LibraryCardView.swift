@@ -135,6 +135,7 @@ struct LibraryCardView: View {
 extension DiscFormat {
     var backgroundColor: Color {
         switch self {
+        case .all: return .clear
         case .dvd: return .gray
         case .bluray: return .blue
         case .uhd: return .black

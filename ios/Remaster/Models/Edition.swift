@@ -150,12 +150,21 @@ public nonisolated enum DiscFormat: String, Comparable, Codable, CaseIterable, I
         })
     }
     
-    case dvd = "DVD", bluray = "Blu-ray", uhd = "4K UHD"
+    public static var allCases: [DiscFormat] {
+        return [.dvd, .bluray, .uhd]
+    }
+    
+    public static var allFilterCases: [DiscFormat] {
+        return [.all, .dvd, .bluray, .uhd]
+    }
+    
+    case all = "All", dvd = "DVD", bluray = "Blu-ray", uhd = "4K UHD"
     
     public var id: Self { self }
     
     var displayString: String {
         switch self {
+        case .all: return "All"
         case .dvd: return "DVD"
         case .bluray: return "BR"
         case .uhd: return "4K"
@@ -164,6 +173,7 @@ public nonisolated enum DiscFormat: String, Comparable, Codable, CaseIterable, I
     
     var chipString: String {
         switch self {
+        case .all: return "All"
         case .dvd: return "DVD"
         case .bluray: return "BD"
         case .uhd: return "4K"
@@ -172,6 +182,7 @@ public nonisolated enum DiscFormat: String, Comparable, Codable, CaseIterable, I
     
     private var upgradeOrder: Int {
         switch self {
+        case .all: return -1
         case .dvd: return 0
         case .bluray: return 1
         case .uhd: return 2
