@@ -12,11 +12,27 @@ struct LibraryView: View {
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openScanner) private var openScanner
-    @Query(sort: \LibraryItem.dateAdded, order: .reverse) private var items: [LibraryItem]
+    
     @State private var viewModel: LibraryViewModel
     @State private var selection: LibraryItem? = nil
     @State private var isTitleSearchPresented = false
     @State private var selectedTitle: Title? = nil
+    @State private var selectedFormatFilter: DiscFormat? = nil
+    
+    @Query(sort: \LibraryItem.dateAdded, order: .reverse) private var items: [LibraryItem]
+    
+    var filteredItems: [LibraryItem] {
+        if let selectedFormatFilter {
+            items.filter { item in
+                if let ownedFormats = item.ownedFormats {
+                    return ownedFormats.contains(selectedFormatFilter.rawValue)
+                }
+                return false
+            }
+        } else {
+            items
+        }
+    }
     
     let onSuccess: (LibraryItem, SaveType) -> Void
     
@@ -25,8 +41,26 @@ struct LibraryView: View {
             NavigationSplitView {
                 libraryContent
                     .navigationTitle("Library")
+                    .navigationSubtitle(!filteredItems.isEmpty ? "^[\(filteredItems.count) title](inflect: true)" : "")
                     .alert(error: self.$viewModel.error) {
                         Button("OK") { }
+                    }
+                    .safeAreaBar(edge: .top, spacing: 0) {
+                        if !items.isEmpty {
+                            Picker("Filter by format", selection: $selectedFormatFilter) {
+                                Text("All")
+                                    .tag(nil as DiscFormat?)
+                                
+                                ForEach(DiscFormat.allCases) { format in
+                                    Text(format.rawValue)
+                                        .tag(format)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .padding(.horizontal)
+                            .padding(.bottom)
+                            .accessibilityIdentifier("page.library.filter")
+                        }
                     }
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
@@ -80,9 +114,27 @@ struct LibraryView: View {
                 libraryContent
                     .background(Color(.secondarySystemBackground))
                     .navigationTitle("Library")
+                    .navigationSubtitle(!filteredItems.isEmpty ? "^[\(filteredItems.count) title](inflect: true)" : "")
                     .navigationDestination(item: $selection) { item in
                         LibraryItemDetailView(item: item) {
                             self.selection = nil
+                        }
+                    }
+                    .safeAreaBar(edge: .top, spacing: 0) {
+                        if !items.isEmpty {
+                            Picker("Filter by format", selection: $selectedFormatFilter) {
+                                Text("All")
+                                    .tag(nil as DiscFormat?)
+                                
+                                ForEach(DiscFormat.allCases) { format in
+                                    Text(format.rawValue)
+                                        .tag(format)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .padding(.horizontal)
+                            .padding(.bottom)
+                            .accessibilityIdentifier("page.library.filter")
                         }
                     }
                     .alert(error: self.$viewModel.error) {
@@ -186,7 +238,7 @@ struct LibraryView: View {
             .padding(.horizontal, 40)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            LibraryGrid(items: items, selection: $selection, onDelete: self.viewModel.deleteItem)
+            LibraryGrid(items: filteredItems, selection: $selection, onDelete: self.viewModel.deleteItem)
         }
     }
     
@@ -221,6 +273,7 @@ struct LibraryView: View {
                     }
                 }
                 .padding(.horizontal)
+                .padding(.top)
             }
         }
     }
