@@ -86,6 +86,9 @@ struct ConfirmScanView: View {
                     isTitleSearchPresented = false
                 }
             }
+            .navigationDestination(item: $viewModel.duplicateItem) { item in
+                DuplicateView(barcode: item.upc ?? item.ean)
+            }
             .safeAreaBar(edge: .bottom) {
                 VStack {
                     Button("Add to Library") {

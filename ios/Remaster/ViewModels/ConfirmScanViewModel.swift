@@ -31,6 +31,7 @@ public class ConfirmScanViewModel {
     
     public var libraryError: LibraryError?
     public var isDuplicate: Bool = false
+    public var duplicateItem: LibraryItem? = nil
     public var error: any Error?
     public var isSaving: Bool = false
     public var savedItem: LibraryItem?
@@ -63,7 +64,11 @@ public class ConfirmScanViewModel {
             
             if let libraryFailure = failure as? LibraryError {
                 self.libraryError = libraryFailure
-                self.isDuplicate = true
+                if libraryFailure == .duplicate {
+                    self.duplicateItem = item
+                } else {
+                    self.isDuplicate = true
+                }
             } else if let failure {
                 self.error = failure
             }

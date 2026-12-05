@@ -14,6 +14,7 @@ import Vision
 struct EditionSummaryCard: View {
     let title: String
     let posterURL: URL?
+    let posterImage: UIImage?
     let format: DiscFormat?
     let barcodes: Barcodes?
     let barcode: String?
@@ -41,7 +42,7 @@ struct EditionSummaryCard: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Poster(posterURL: posterURL)
+            Poster(posterURL: posterURL, posterImage: posterImage)
                 .frame(width: 76, height: 114)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottomLeading) {
@@ -87,9 +88,10 @@ struct EditionSummaryCard: View {
         }
     }
     
-    init(title: String, posterURL: URL? = nil, format: DiscFormat? = nil, barcodes: Barcodes? = nil, barcode: String? = nil, kind: Kind? = nil, year: Int? = nil, distributor: String? = nil, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false, editionUnknown: Bool = false) {
+    init(title: String, posterURL: URL? = nil, posterImage: UIImage? = nil, format: DiscFormat? = nil, barcodes: Barcodes? = nil, barcode: String? = nil, kind: Kind? = nil, year: Int? = nil, distributor: String? = nil, titleNotConfirmed: Bool = false, someDetailsMissing: Bool = false, editionUnknown: Bool = false) {
         self.title = title
         self.posterURL = posterURL
+        self.posterImage = posterImage
         self.format = format
         self.barcodes = barcodes
         self.barcode = barcode
