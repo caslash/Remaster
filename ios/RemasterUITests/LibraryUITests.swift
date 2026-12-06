@@ -211,21 +211,21 @@ final class LibraryUITests: XCTestCase {
     }
 
     private var detailTitle: XCUIElement {
-        app.staticTexts["page.libraryDetail.title"]
+        app.staticTexts["page.copyDetail.title"]
     }
 
     private func detailRow(_ name: String) -> XCUIElement {
-        app.descendants(matching: .any)["page.libraryDetail.\(name)"].firstMatch
+        app.descendants(matching: .any)["page.copyDetail.\(name)"].firstMatch
     }
 
     private var detailDelete: XCUIElement {
-        app.buttons["page.libraryDetail.delete"]
+        app.buttons["page.copyDetail.delete"]
     }
 
     /// The confirmation dialog's Delete. A dialog button with an identifier
     /// shows up twice in the accessibility tree, hence firstMatch.
     private var confirmDelete: XCUIElement {
-        app.buttons["page.libraryDetail.delete.confirm"].firstMatch
+        app.buttons["page.copyDetail.delete.confirm"].firstMatch
     }
 
     /// On iPhone the confirmation is an action sheet with a Cancel button; as a

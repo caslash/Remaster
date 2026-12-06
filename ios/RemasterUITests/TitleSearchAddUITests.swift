@@ -261,7 +261,7 @@ final class TitleSearchAddUITests: XCTestCase {
     }
 
     private func detailRow(_ name: String) -> XCUIElement {
-        app.descendants(matching: .any)["page.libraryDetail.\(name)"].firstMatch
+        app.descendants(matching: .any)["page.copyDetail.\(name)"].firstMatch
     }
 
     private func openSearchFromAddMenu(file: StaticString = #filePath, line: UInt = #line) {
@@ -310,7 +310,7 @@ final class TitleSearchAddUITests: XCTestCase {
         let card = app.buttons.matching(identifier: "page.library.card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(title)", file: file, line: line)
         card.tap()
-        XCTAssertTrue(app.staticTexts["page.libraryDetail.title"].waitForExistence(timeout: 5), "The \(title) card didn't open its details", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["page.copyDetail.title"].waitForExistence(timeout: 5), "The \(title) card didn't open its details", file: file, line: line)
     }
 
     /// Scrolls the form until the element sits above the Add to Library bar. On
