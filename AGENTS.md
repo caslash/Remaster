@@ -113,6 +113,7 @@ Add `-only-testing:RemasterTests` or `-only-testing:RemasterUITests` to run one 
 - Use Swift concurrency (`async`/`await`, `Task`) for asynchronous work.
 - Dependencies are injected with FactoryKit: register them on `Container` in `App+Injection.swift`, and in an `@Observable` type, inject them with `@ObservationIgnored @Injected(...)`. Put services behind a protocol in `Services/Interfaces/` so they can be swapped for simulated or test doubles.
 - Transient banners (toasts) are shown with PopupView (`exyte/PopupView`, Swift package): attach `.popup(item:)` at the app shell in `ContentView.swift`, customized as a `.floater()` at the top in compact width (with vertical padding so it clears the toolbar's + button) and at the bottom in regular width (iPhone Duo's inner screen; both Duo screens show the tabs as a side rail), with the banner's own view in `Components/` (e.g. `AddedToLibraryView`). Its default display mode is `.window`, so a popup appears above sheets and full-screen covers; PopupView draws no background of its own, so the banner view supplies its own.
+- iPhone Duo's inner screen is mostly held open in **landscape** (owner, 2026-12-05), so designs draw it at 951 × 669 and layouts on it should be judged in landscape first.
 - Keep new source files in `ios/Remaster/`: screens in `Pages/`, reusable views in `Components/`, view models in `ViewModels/`. The project uses synchronized folders, so new files there are picked up automatically; no `project.pbxproj` edit needed. Don't put `Info.plist` or `.xcconfig` files in `ios/Remaster/` (they'd be copied into the bundle as resources).
 
 ### Backend
@@ -269,7 +270,7 @@ Title (keyed by kind + TMDB ID, since TMDB IDs are only unique per kind; movie o
       ├── upc / ean (one or more)
       ├── format: DVD | Blu-ray | 4K UHD          (enum, normalized)
       ├── hdr: [HDR10, HDR10+, Dolby Vision]      (set, may be unknown)
-      ├── packaging: standard | steelbook | slipcover | collector's box | ...
+      ├── packaging: steelbook, slipcover, memorabilia (each true / false / unknown; all false = standard case)
       ├── disc contents (e.g., 4K + Blu-ray combo)
       ├── distributor, region, retailer exclusive
       ├── release date, announced/preorder status
@@ -290,6 +291,7 @@ On-device library entries reference an Edition (or a Title + format when the exa
 - **The Library grid lists titles**, one card each, however many copies are owned. The title's detail page shows how it's owned: each copy with its barcode, formats, HDR and packaging. A barcode from a multi-title release links to that release's page, which lists everything else in the package.
 - **Box sets:** the `/upc` `editionFlags.boxset` flag pre-sets a "This is a box set" switch on the confirm sheet, and the user can always turn it on. The user picks the titles in the set and can say which discs belong to which title. Without that, every title owns every format in the set.
 - **Removing one title's copy from a box set keeps the set** and the other titles' copies; deleting the release removes the copy from every title in it.
+- **The title page** (decided 2026-12-05, RMSTR-75 and RMSTR-63): one section per copy, listed best first (highest format, then best HDR) with a Sort Copies toggle to newest first (in the toolbar; on iPhone Duo, in the toolbar rail). Each copy has an Edit button in its section header that opens its edit sheet, where its details can be filled in and the copy deleted. Packaging is its own row, separate from Edition (a steelbook is packaging), and holds one or more values, matching the backend's flags: Standard case (all false), Steelbook, Slipcover, Memorabilia / collector's box, or Unknown. A detail that isn't known, such as HDR or packaging, reads "Unknown" and can be filled in; a value the user entered is marked "Entered by you" in text, not colour.
 - **Shelves belong to copies**, not titles, so a title can sit on more than one shelf (RMSTR-26).
 - **Each copy can record where it was bought** ("Bought in", defaulting to my region). Region filters and alerts use my region plus every region I've bought copies in ("Also regions I've bought in", on by default; RMSTR-44, RMSTR-33). There's no separate player-region filter. Worked out on the device; never sent.
 - **Upgrade check per title, against the best copy owned.** A new edition of one title in a set flags that title. A new edition of the whole set flags each title in it.
@@ -301,7 +303,6 @@ On-device library entries reference an Edition (or a Title + format when the exa
 
 - **Combo packs:** a 4K + Blu-ray set means the user owns both formats; upgrade logic must account for this. Box sets build on this: a title's formats are those of its assigned discs.
 - **Upgrades per TV season:** the model records season coverage per copy, but upgrade checks treat a show as one title for now.
-- **Unknown HDR:** how to present an edition whose HDR type is not yet known.
 - **Region:** avoid alerting users about region-locked or overseas-exclusive releases they can't easily buy.
 
 ---
