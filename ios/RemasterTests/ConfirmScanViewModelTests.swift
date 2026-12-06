@@ -329,6 +329,160 @@ struct ConfirmScanViewModelTests {
         #expect(try #require(item.getEdition()).title == nil)
     }
 
+    // MARK: - Other copies of the title (RMSTR-73)
+    //
+    // The edition from `edition()` has UPC 000000000000 and TMDB movie "1".
+    // A copy of that title counts as another copy unless one of its barcodes
+    // is the scanned one; those set hasBarcodeMatch instead, so the normal
+    // check (and the "Already in your library" page) still runs.
+
+    @Test("With no copies of the title there's no other copy and no barcode match")
+    func noCopiesOfTheTitle() throws {
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.isEmpty ?? true)
+        #expect(!viewModel.hasBarcodeMatch)
+        #expect(viewModel.titleDuplicateOwnedFormats.isEmpty)
+    }
+
+    @Test("A copy added by title search (no barcode) is another copy")
+    func copyWithNoBarcodeIsAnotherCopy() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.bluray.rawValue]))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.count == 1)
+        #expect(!viewModel.hasBarcodeMatch)
+        #expect(viewModel.titleDuplicateOwnedFormats == [DiscFormat.bluray.rawValue])
+    }
+
+    @Test("A copy with a different barcode is another copy")
+    func copyWithOtherBarcodeIsAnotherCopy() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.dvd.rawValue], barcode: "111111111111"))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.count == 1)
+        #expect(!viewModel.hasBarcodeMatch)
+    }
+
+    @Test("A copy with the scanned UPC isn't another copy; it's a barcode match")
+    func copyWithScannedUPCIsABarcodeMatch() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.uhd.rawValue], barcode: "000000000000"))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.isEmpty ?? true)
+        #expect(viewModel.hasBarcodeMatch)
+    }
+
+    @Test("A copy that stored the scanned barcode as its EAN is still a barcode match")
+    func copyWithScannedBarcodeAsEANIsABarcodeMatch() throws {
+        let copy = LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.uhd.rawValue])
+        copy.ean = "000000000000"
+        try seed(copy)
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.isEmpty ?? true)
+        #expect(viewModel.hasBarcodeMatch)
+    }
+
+    @Test("With a same-barcode copy and another copy, the other copy is listed and the barcode match is kept")
+    func bothKindsOfCopy() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.uhd.rawValue], barcode: "000000000000"))
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.dvd.rawValue]))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.count == 1)
+        #expect(viewModel.hasBarcodeMatch)
+        #expect(viewModel.titleDuplicateOwnedFormats == [DiscFormat.dvd.rawValue])
+    }
+
+    @Test("The formats of every other copy are listed once each, highest first")
+    func otherCopyFormatsAreMergedAndSorted() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.bluray.rawValue]))
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.bluray.rawValue, DiscFormat.uhd.rawValue], barcode: "111111111111"))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicateOwnedFormats == [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue])
+    }
+
+    @Test("Copies of a different title aren't other copies")
+    func otherTitleIsIgnored() throws {
+        try seed(LibraryItem(title: Self.grinch, ownedFormats: [DiscFormat.bluray.rawValue]))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        #expect(viewModel.titleDuplicates?.isEmpty ?? true)
+        #expect(!viewModel.hasBarcodeMatch)
+    }
+
+    @Test("An unmatched disc has no title to look up, so no other copies")
+    func unmatchedDiscHasNoOtherCopies() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.bluray.rawValue]))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition(matched: false))
+
+        #expect(viewModel.titleDuplicates?.isEmpty ?? true)
+        #expect(!viewModel.hasBarcodeMatch)
+    }
+
+    @Test("Picking another title looks again and drops the old title's barcode match")
+    func pickingATitleLooksAgain() throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.uhd.rawValue], barcode: "000000000000"))
+        try seed(LibraryItem(title: Self.grinch, ownedFormats: [DiscFormat.dvd.rawValue]))
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+        #expect(viewModel.hasBarcodeMatch)
+
+        viewModel.updateEditionTitle(Self.grinch)
+
+        #expect(!viewModel.hasBarcodeMatch)
+        #expect(viewModel.titleDuplicates?.count == 1)
+        #expect(viewModel.titleDuplicateOwnedFormats == [DiscFormat.dvd.rawValue])
+    }
+
+    @Test("Saving another copy skips the duplicate check and saves")
+    func saveAnotherCopyWithRetry() async throws {
+        try seed(LibraryItem(title: Self.testTitle, ownedFormats: [DiscFormat.bluray.rawValue]))
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+
+        viewModel.saveToLibrary(isRetry: true)
+        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+
+        #expect(viewModel.savedItem != nil)
+        #expect(!viewModel.isDuplicate)
+    }
+
+    @Test("The same barcode again opens the owned page, not the dialog")
+    func sameBarcodeSetsDuplicateItem() async throws {
+        let first = ConfirmScanViewModel(edition: try edition())
+        first.saveToLibrary()
+        await waitUntil("the first save") { first.savedItem != nil || first.error != nil || first.isDuplicate }
+        try #require(first.savedItem != nil)
+
+        let viewModel = ConfirmScanViewModel(edition: try edition())
+        viewModel.saveToLibrary()
+        await waitUntil("the duplicate check") { viewModel.duplicateItem != nil || viewModel.savedItem != nil || viewModel.isDuplicate }
+
+        #expect(viewModel.duplicateItem?.upc == "000000000000")
+        #expect(!viewModel.isDuplicate)
+        #expect(viewModel.libraryError == .duplicate)
+        #expect(viewModel.savedItem == nil)
+    }
+
+    /// The title `edition()` is matched to.
+    private static let testTitle = Title(tmdbId: "1", kind: .movie, name: "Test", year: nil, posterURL: nil)
+
+    private func seed(_ item: LibraryItem) throws {
+        let context = Container.shared.modelContainer().mainContext
+        context.insert(item)
+        try context.save()
+    }
+
     /// The search result the Grinch disc is matched to in the simulated
     /// search (ios/Mocks/Titles.bundle/grinch.json).
     private static let grinch = Title(
