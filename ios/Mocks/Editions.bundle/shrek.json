@@ -1,0 +1,65 @@
+{
+	"id": "0191329289488",
+	"barcodes": {
+		"upc": "191329289488",
+		"ean": "0191329289488"
+	},
+	"imdbId": "tt0126029",
+	"upcTitle": "Shrek - 25th Anniversary Edition",
+	"enrichedTitle": "Shrek",
+	"kind": "movie",
+	"year": 2001,
+	"format": "4K UHD",
+	"discContents": [
+		{
+			"format": "4K UHD",
+			"region": "Region free"
+		},
+		{
+			"format": "Blu-ray",
+			"region": [
+				"A"
+			]
+		},
+		{
+			"format": "Blu-ray",
+			"region": [
+				"A"
+			]
+		}
+	],
+	"hdr": [
+		"Dolby Vision",
+		"HDR10"
+	],
+	"packaging": {
+		"steelbook": false,
+		"slipcover": true
+	},
+	"editionFlags": {
+		"anniversary": true,
+		"boxset": false
+	},
+	"masterResolution": "upscaled",
+	"releaseDate": "2026-11-03",
+	"distributor": "Universal Studios",
+	"country": "United States",
+	"coverImageURL": "https://gruv.com/cdn/shop/files/1000862227_1_1214.jpg?v=1789991539&width=900",
+	"runtime": 90,
+	"audio": "English: Dolby Atmos English: Dolby TrueHD 7.1 (48kHz, 24-bit) Spanish: DTS 5.1 French (Canada): DTS 5.1",
+	"subtitles": [
+		"English SDH",
+		"French",
+		"Spanish"
+	],
+	"hasDigital": true,
+	"title": {
+		"tmdbId": "808",
+		"kind": "movie",
+		"name": "Shrek",
+		"year": 2001,
+		"imdbId": "tt0126029",
+		"posterURL": "https://image.tmdb.org/t/p/w500/zscUsmzDJFZjUY8f8BQqMSWlmNQ.jpg"
+	},
+	"unmatchedTitle": false
+}

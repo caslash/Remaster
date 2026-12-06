@@ -1,0 +1,112 @@
+[
+  {
+    "tmdbId": "808",
+    "kind": "movie",
+    "name": "Shrek",
+    "year": 2001,
+    "posterURL": "https://image.tmdb.org/t/p/w500/zscUsmzDJFZjUY8f8BQqMSWlmNQ.jpg"
+  },
+  {
+    "tmdbId": "809",
+    "kind": "movie",
+    "name": "Shrek 2",
+    "year": 2004,
+    "posterURL": "https://image.tmdb.org/t/p/w500/2yYP0PQjG8zVqturh1BAqu2Tixl.jpg"
+  },
+  {
+    "tmdbId": "10192",
+    "kind": "movie",
+    "name": "Shrek Forever After",
+    "year": 2010,
+    "posterURL": "https://image.tmdb.org/t/p/w500/6HrfPZtKcGmX2tUWW3cnciZTaSD.jpg"
+  },
+  {
+    "tmdbId": "810",
+    "kind": "movie",
+    "name": "Shrek the Third",
+    "year": 2007,
+    "posterURL": "https://image.tmdb.org/t/p/w500/n4SexGGQzI26E269tfpa80MZaGV.jpg"
+  },
+  {
+    "tmdbId": "421892",
+    "kind": "movie",
+    "name": "Shrek 5",
+    "year": 2027,
+    "posterURL": "https://image.tmdb.org/t/p/w500/zVGvsXptUWd1PgptipLNoIQYytW.jpg"
+  },
+  {
+    "tmdbId": "13394",
+    "kind": "movie",
+    "name": "Shrek the Halls",
+    "year": 2007,
+    "posterURL": "https://image.tmdb.org/t/p/w500/nBfeTZ5ftAbkZXCnGMaCsiA3vOa.jpg"
+  },
+  {
+    "tmdbId": "381696",
+    "kind": "movie",
+    "name": "Shrek the Musical",
+    "year": 2013,
+    "posterURL": "https://image.tmdb.org/t/p/w500/k3uIgE9obtdQnshufhzQlLKZW1Z.jpg"
+  },
+  {
+    "tmdbId": "25523",
+    "kind": "movie",
+    "name": "Shrek 3-D",
+    "year": 2004,
+    "posterURL": "https://image.tmdb.org/t/p/w500/6yyGjJ0Og9LrM9XQ35quIhZpZiQ.jpg"
+  },
+  {
+    "tmdbId": "252634",
+    "kind": "movie",
+    "name": "Shrek Stories",
+    "year": 2013,
+    "posterURL": "https://image.tmdb.org/t/p/w500/j1Ew14NWmwTYqGYNNS7YTWIJXae.jpg"
+  },
+  {
+    "tmdbId": "332919",
+    "kind": "movie",
+    "name": "Grey Met Shrek",
+    "year": 2014,
+    "posterURL": "https://image.tmdb.org/t/p/w500/kn0qlRC5Pfoivqo2zUDczWFwoYD.jpg"
+  },
+  {
+    "tmdbId": "243012",
+    "kind": "tv",
+    "name": "Shrek Shorts",
+    "year": 2014,
+    "posterURL": "https://image.tmdb.org/t/p/w500/xcXRJkgg8votNJ5wL5sm16VIsTh.jpg"
+  },
+  {
+    "tmdbId": "239107",
+    "kind": "tv",
+    "name": "Swamp Talk with Shrek & Donkey",
+    "year": 2015,
+    "posterURL": "https://image.tmdb.org/t/p/w500/lgVUEA8zaUx0si3JNU9je3npcTV.jpg"
+  },
+  {
+    "tmdbId": "1442583",
+    "kind": "movie",
+    "name": "Shrek Crack",
+    "year": 2024,
+    "posterURL": "https://image.tmdb.org/t/p/w500/rr5jQDvO9hoTSdaLHoNr9aBFPBp.jpg"
+  },
+  {
+    "tmdbId": "112814",
+    "kind": "tv",
+    "name": "DreamWorks Shrek's Swamp Stories",
+    "year": 2008,
+    "posterURL": "https://image.tmdb.org/t/p/w500/cDYytfAv8pwPNRhv8KQU8rnBihS.jpg"
+  },
+  {
+    "tmdbId": "1836883",
+    "kind": "movie",
+    "name": "Shrek Crack"
+  },
+  {
+    "tmdbId": "128914",
+    "kind": "movie",
+    "name": "Shrek's Thrilling Tales",
+    "year": 2012,
+    "posterURL": "https://image.tmdb.org/t/p/w500/3wFlq0jFqW7vS0ttjLsWaoWOVKA.jpg"
+  }
+]

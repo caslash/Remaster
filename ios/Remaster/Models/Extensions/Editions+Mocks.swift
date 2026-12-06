@@ -85,6 +85,72 @@ nonisolated extension Edition {
             title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021, imdbId: "tt9140560", posterURL: nil),
             unmatchedTitle: false
         )
+    
+        static let shrekBoxSet = Edition(
+            id: "0191329262931",
+            barcodes: Barcodes(upc: "191329262931", ean: "0191329262931"),
+            asin: "B0D1W3F2RV",
+            upcTitle: "Shrek: 4-Movie Collection",
+            year: 2001,
+            format: .uhd,
+            discContents: [
+                DiscContent(format: .uhd, regionFree: true),
+                DiscContent(format: .uhd, regionFree: true),
+                DiscContent(format: .uhd, regionFree: true),
+                DiscContent(format: .uhd, regionFree: true),
+                DiscContent(format: .uhd, regionFree: true)
+            ],
+            hdr: [.hdr10],
+            packaging: Packaging(),
+            editionFlags: EditionFlags(boxset: true),
+            masterResolution: .upscaled,
+            releaseDate: "2024-06-11",
+            distributor: "Universal Studios",
+            country: "United States",
+            coverImageURL: URL(string: "https://imagestorage.org/191329262931.jpg"),
+            runtime: 368,
+            audio: "English: Dolby Atmos English: DTS:X Spanish: DTS 5.1 French: DTS 5.1",
+            subtitles: ["English SDH", "French", "Spanish"],
+            unmatchedTitle: true
+        )
+
+        static let shrek = Edition(
+            id: "0191329289488",
+            barcodes: Barcodes(upc: "191329289488", ean: "0191329289488"),
+            imdbId: "tt0126029",
+            upcTitle: "Shrek - 25th Anniversary Edition",
+            enrichedTitle: "Shrek",
+            kind: .movie,
+            year: 2001,
+            format: .uhd,
+            discContents: [
+                DiscContent(format: .uhd, regionFree: true),
+                DiscContent(format: .bluray, regionFree: false, regions: ["A"]),
+                DiscContent(format: .bluray, regionFree: false, regions: ["A"])
+            ],
+            hdr: [.dolbyvision, .hdr10],
+            packaging: Packaging(steelbook: false, slipcover: true),
+            editionFlags: EditionFlags(anniversary: true, boxset: false),
+            masterResolution: .upscaled,
+            releaseDate: "2026-11-03",
+            distributor: "Universal Studios",
+            country: "United States",
+            coverImageURL: URL(string: "https://gruv.com/cdn/shop/files/1000862227_1_1214.jpg?v=1789991539&width=900"),
+            runtime: 90,
+            audio: "English: Dolby Atmos English: Dolby TrueHD 7.1 (48kHz, 24-bit) Spanish: DTS 5.1 French (Canada): DTS 5.1",
+            subtitles: ["English SDH", "French", "Spanish"],
+            hasDigital: true,
+            title: Title(
+                tmdbId: "808",
+                kind: .movie,
+                name: "Shrek",
+                year: 2001,
+                imdbId: "tt0126029",
+                posterURL: URL(string: "https://image.tmdb.org/t/p/w500/zscUsmzDJFZjUY8f8BQqMSWlmNQ.jpg")
+            ),
+            unmatchedTitle: false
+        )
+
 }
 
 nonisolated extension DiscContent {

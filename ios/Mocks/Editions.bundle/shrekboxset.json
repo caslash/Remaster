@@ -1,0 +1,47 @@
+{
+  "id": "0191329262931",
+  "barcodes": {
+    "upc": "191329262931",
+    "ean": "0191329262931"
+  },
+  "asin": "B0D1W3F2RV",
+  "upcTitle": "Shrek: 4-Movie Collection",
+  "year": 2001,
+  "format": "4K UHD",
+  "discContents": [
+    {
+      "format": "4K UHD",
+      "region": "Region free"
+    },
+    {
+      "format": "4K UHD",
+      "region": "Region free"
+    },
+    {
+      "format": "4K UHD",
+      "region": "Region free"
+    },
+    {
+      "format": "4K UHD",
+      "region": "Region free"
+    },
+    {
+      "format": "4K UHD",
+      "region": "Region free"
+    }
+  ],
+  "hdr": ["HDR10"],
+  "packaging": {},
+  "editionFlags": {
+    "boxset": true
+  },
+  "masterResolution": "upscaled",
+  "releaseDate": "2024-06-11",
+  "distributor": "Universal Studios",
+  "country": "United States",
+  "coverImageURL": "https://imagestorage.org/191329262931.jpg",
+  "runtime": 368,
+  "audio": "English: Dolby Atmos English: DTS:X Spanish: DTS 5.1 French: DTS 5.1",
+  "subtitles": ["English SDH", "French", "Spanish"],
+  "unmatchedTitle": true
+}
