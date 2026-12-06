@@ -59,7 +59,9 @@ public class LibraryService: LibraryManaging {
 
     func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? {
         guard let barcode else { return nil }
-        let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.upc == barcode || $0.ean == barcode })
+        let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.upc == barcode || $0.ean == barcode }, sortBy: [
+            SortDescriptor(\.dateAdded, order: .reverse)
+        ])
         let copies = try self.modelContainer.mainContext.fetch(descriptor)
         return copies.isEmpty ? nil : copies
     }

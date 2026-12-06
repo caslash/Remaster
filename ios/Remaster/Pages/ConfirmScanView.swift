@@ -7,10 +7,6 @@
 
 import SwiftUI
 
-#if DEBUG && canImport(Vision)
-import Vision
-#endif
-
 struct ConfirmScanView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ConfirmScanViewModel
@@ -44,6 +40,27 @@ struct ConfirmScanView: View {
                     } message: { error in
                         Text(error.recoverySuggestion ?? "")
                     }
+                
+                if let duplicates = viewModel.titleDuplicates, !duplicates.isEmpty {
+                    Section {
+                        HStack(spacing: 12) {
+                            Image(systemName: "square.on.square")
+                                .font(.callout)
+                                .accessibilityHidden(true)
+                            
+                            VStack(alignment: .leading) {
+                                Text("You own \(edition.title?.name ?? "this title") on another copy")
+                                    .font(.subheadline.weight(.semibold))
+                                    .accessibilityIdentifier("page.confirm.ownedOther.title")
+                                
+                                Text("\(!viewModel.titleDuplicateOwnedFormats.isEmpty ? "\(viewModel.titleDuplicateOwnedFormats.joined(separator: " + ")). " : "")This is a different edition, so it's added as another copy.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("page.confirm.ownedOther.formats")
+                            }
+                        }
+                    }
+                }
                 
                 Section {
                     Picker("Format You Own", selection: $viewModel.discFormat) {
@@ -86,18 +103,21 @@ struct ConfirmScanView: View {
                     isTitleSearchPresented = false
                 }
             }
+            .navigationDestination(item: $viewModel.duplicateItem) { item in
+                DuplicateView(barcode: item.upc ?? item.ean, isSaving: viewModel.isSaving, onDismiss: { dismiss() }) {
+                    viewModel.saveToLibrary(isRetry: true)
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 VStack {
-                    Button("Add to Library") {
-                        viewModel.saveToLibrary()
-                    }
-                    .disabled(viewModel.discFormat == nil || viewModel.isSaving)
-                    .padding()
-                    .fontWeight(.heavy)
-                    .buttonSizing(.flexible)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("page.confirm.add")
+                    primaryButton
+                        .disabled(viewModel.discFormat == nil || viewModel.isSaving)
+                        .padding()
+                        .fontWeight(.heavy)
+                        .buttonSizing(.flexible)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .accessibilityIdentifier("page.confirm.add")
                     
                     if edition.title != nil {
                         Button("Not this title? Search instead") {
@@ -142,10 +162,31 @@ struct ConfirmScanView: View {
         self.viewModel = ConfirmScanViewModel(edition: edition)
         self.onSuccess = onSuccess
     }
+    
+    @ViewBuilder
+    private var primaryButton: some View {
+        if let duplicates = viewModel.titleDuplicates, !duplicates.isEmpty, !viewModel.hasBarcodeMatch {
+            Button("Add as Another Copy") {
+                viewModel.saveToLibrary(isRetry: true)
+            }
+        } else {
+            Button("Add to Library") {
+                viewModel.saveToLibrary()
+            }
+        }
+    }
 }
 
-#if DEBUG && canImport(Vision)
+#if DEBUG
 #Preview {
+    let edition: Edition = Edition.hoppers
+    
+    ConfirmScanView(edition: edition) { _, _ in }
+}
+#endif
+
+#if DEBUG
+#Preview("Duplicate Title", traits: .modifier(PreviewLibraryItems())) {
     let edition: Edition = Edition.hoppers
     
     ConfirmScanView(edition: edition) { _, _ in }

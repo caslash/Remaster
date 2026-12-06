@@ -11,6 +11,7 @@ import Observation
 
 @Observable
 public class ConfirmScanViewModel {
+    @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     public var edition: Edition
     
     public var discFormat: DiscFormat? {
@@ -31,16 +32,23 @@ public class ConfirmScanViewModel {
     
     public var libraryError: LibraryError?
     public var isDuplicate: Bool = false
+    public var duplicateItem: LibraryItem? = nil
     public var error: any Error?
     public var isSaving: Bool = false
     public var savedItem: LibraryItem?
     public var updatedItem: LibraryItem?
     
-    @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
+    public var hasBarcodeMatch: Bool = false
+    public var titleDuplicates: [LibraryItem]?
+    public var titleDuplicateOwnedFormats: [DiscFormat.RawValue] {
+        let formats = self.titleDuplicates?.map { $0.ownedFormats }.flatMap { $0 ?? [] } ?? []
+        return DiscFormat.sortList(formats.unique())
+    }
     
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
+        self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
     }
     
     public func saveToLibrary(isRetry: Bool = false) {
@@ -63,7 +71,11 @@ public class ConfirmScanViewModel {
             
             if let libraryFailure = failure as? LibraryError {
                 self.libraryError = libraryFailure
-                self.isDuplicate = true
+                if libraryFailure == .duplicate {
+                    self.duplicateItem = item
+                } else {
+                    self.isDuplicate = true
+                }
             } else if let failure {
                 self.error = failure
             }
@@ -102,6 +114,22 @@ public class ConfirmScanViewModel {
     
     public func updateEditionTitle(_ title: Title) {
         self.edition.title = title
+        self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
+    }
+    
+    private func fetchCopiesWithMatchingTitle(kind: String?, tmdbId: String?) {
+        self.hasBarcodeMatch = false
+        let titleMatches = try? self.libraryService.findCopiesByTitle(kind: kind, tmdbId: tmdbId)
+        let scannedBarcodes = [self.edition.barcodes.upc, self.edition.barcodes.ean].compactMap { $0 }
+
+        self.titleDuplicates = titleMatches?.filter { copy in
+            let copyBarcodes = [copy.upc, copy.ean].compactMap { $0 }
+            if copyBarcodes.contains(where: scannedBarcodes.contains) {
+                self.hasBarcodeMatch = true
+                return false
+            }
+            return true
+        }
     }
     
     private func buildLibraryItem() -> LibraryItem {

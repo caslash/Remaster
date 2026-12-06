@@ -3,7 +3,9 @@
 //  RemasterUITests
 //
 //  Saving from the confirm sheet (RMSTR-14): the "Added to Library" banner, the
-//  owned formats it names, and the duplicate check before a second copy.
+//  owned formats it names, and the duplicate check before a second copy. The
+//  same disc again opens the "Already in your library" page (RMSTR-73, see
+//  AlreadyOwnedUITests); adding a format to the copy still asks in a dialog.
 //
 //  The app launches with SIMULATED_SERVICES, which also swaps in an in-memory
 //  library store, so every test starts with an empty library. Each test opens
@@ -132,32 +134,18 @@ final class AddToLibraryUITests: XCTestCase {
 
     // MARK: Duplicates
 
+    // The same disc again opens the "Already in your library" page (RMSTR-73),
+    // covered in detail in AlreadyOwnedUITests.
     func testSameDiscAgainAsksBeforeAdding() {
         addThenDismissBanner("786936900378")
         openConfirm("786936900378")
 
         app.buttons["page.confirm.add"].tap()
 
-        XCTAssertTrue(addAnotherCopy.waitForExistence(timeout: 5), "No duplicate warning for the same disc")
-        XCTAssertTrue(app.staticTexts["Already in your library"].exists, "Duplicate warning doesn't say Already in your library")
-        XCTAssertTrue(app.staticTexts["Own a second copy? Add it so your library count stays right."].exists, "Duplicate warning is missing its message")
+        XCTAssertTrue(addAnotherCopy.waitForExistence(timeout: 5), "No Already in your library page for the same disc")
+        XCTAssertTrue(app.staticTexts["Already in your library"].exists, "The page doesn't say Already in your library")
+        XCTAssertTrue(app.staticTexts[sameDiscFooter].exists, "The page is missing its explanation")
         XCTAssertFalse(banner.exists, "Banner shown for a copy that wasn't saved")
-    }
-
-    func testCancellingTheDuplicateWarningKeepsTheSheet() {
-        addThenDismissBanner("786936900378")
-        openConfirm("786936900378")
-        app.buttons["page.confirm.add"].tap()
-        XCTAssertTrue(addAnotherCopy.waitForExistence(timeout: 5), "No duplicate warning for the same disc")
-
-        // On iPhone the dialog is a popover with no Cancel button; tapping outside
-        // it is the cancel.
-        tapOutsidePopover()
-
-        XCTAssertTrue(addAnotherCopy.waitForNonExistence(timeout: 5), "Duplicate warning stayed up after Cancel")
-        XCTAssertTrue(app.staticTexts["page.confirm.title"].exists, "Confirm sheet closed after Cancel")
-        XCTAssertFalse(banner.exists, "Banner shown after cancelling")
-        XCTAssertTrue(app.buttons["page.confirm.add"].isEnabled, "Add to Library stayed disabled after Cancel")
     }
 
     func testAddAnotherCopySavesAndShowsTheBanner() {
@@ -220,7 +208,7 @@ final class AddToLibraryUITests: XCTestCase {
         openConfirm("043396648654")
         app.buttons["page.confirm.add"].tap()
 
-        XCTAssertTrue(app.staticTexts["Own a second copy? Add it so your library count stays right."].waitForExistence(timeout: 5), "Rescan after the update isn't a plain duplicate")
+        XCTAssertTrue(app.staticTexts[sameDiscFooter].waitForExistence(timeout: 5), "Rescan after the update isn't a plain duplicate")
         XCTAssertFalse(addToYourCopy.exists, "Still offering to add a format the copy now has")
     }
 
@@ -266,22 +254,6 @@ final class AddToLibraryUITests: XCTestCase {
         }
     }
 
-    /// Dismisses the duplicate warning popover by tapping outside it. Not through
-    /// `PopoverDismissRegion`: the sheet and the popover each add one, and on iPhone
-    /// Duo `firstMatch` isn't the popover's, so the tap does nothing.
-    private func tapOutsidePopover() {
-        let window = app.windows.firstMatch.frame
-        let popover = app.popovers.firstMatch.frame
-        let x = window.midX
-        // Tap halfway into whichever gap, above or below the popover, is larger.
-        let y = (popover.minY - window.minY) > (window.maxY - popover.maxY)
-            ? (window.minY + popover.minY) / 2
-            : (popover.maxY + window.maxY) / 2
-        app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: x - window.minX, dy: y - window.minY))
-            .tap()
-    }
-
     private var banner: XCUIElement {
         app.descendants(matching: .any)["banner.added"].firstMatch
     }
@@ -289,6 +261,9 @@ final class AddToLibraryUITests: XCTestCase {
     private var addAnotherCopy: XCUIElement {
         app.buttons["Add Another Copy"].firstMatch
     }
+
+    /// The footer of the "Already in your library" page (RMSTR-73).
+    private let sameDiscFooter = "This is the same disc as a copy you already have. Bought a second one? Add it as another copy."
 
     private var manualEntryField: XCUIElement {
         app.textFields["page.scanning.manualEntry.field"]
