@@ -11,7 +11,7 @@ struct ManualEntryView: View {
     var error: (any Error)?
     @Binding var networkError: NetworkError?
     @Binding var isTitleSearchPresented: Bool
-    let onSuccess: (LibraryItem, SaveType) -> Void
+    let onSuccess: (Copy, SaveType) -> Void
     let onSubmit: (String, VNBarcodeSymbology?) -> Void
     
     private var errorTitle: String? {

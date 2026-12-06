@@ -21,8 +21,8 @@ public class ConfirmTitleSearchViewModel {
     public var isDuplicate: Bool = false
     public var error: any Error?
     public var isSaving: Bool = false
-    public var savedItem: LibraryItem?
-    public var updatedItem: LibraryItem?
+    public var savedCopy: Copy?
+    public var updatedCopy: Copy?
     
     public var completeSeries: Bool = false
     public var seasonNote: String = ""
@@ -42,7 +42,7 @@ public class ConfirmTitleSearchViewModel {
         Task {
             let trimmedSeasonNote = seasonNote.trimmingCharacters(in: .whitespacesAndNewlines)
             let finalSeasonNote = completeSeries ? "Complete Series" : trimmedSeasonNote.isEmpty ? nil : trimmedSeasonNote
-            let item = LibraryItem(title: title,
+            let copy = Copy(title: title,
                                    ownedFormats: self.ownedFormats.map { $0.rawValue },
                                    barcode: barcode,
                                    symbology: shape,
@@ -51,13 +51,13 @@ public class ConfirmTitleSearchViewModel {
             var failure: Error?
             
             do {
-                try await self.libraryService.addToLibrary(item, forceDuplicate: isRetry)
+                try await self.libraryService.addToLibrary(copy, forceDuplicate: isRetry)
             } catch {
                 failure = error
             }
             
             if failure == nil {
-                self.savedItem = item
+                self.savedCopy = copy
             }
             
             if let libraryFailure = failure as? LibraryError {

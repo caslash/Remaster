@@ -18,17 +18,17 @@ public class LibraryViewModel {
     
     init() { }
     
-    func deleteItem(_ item: LibraryItem) {
+    func deleteCopy(_ copy: Copy) {
         do {
-            try self.libraryService.deleteFromLibrary(item)
+            try self.libraryService.deleteFromLibrary(copy)
         } catch {
             self.error = error
         }
     }
     
-    func saveLibraryItem(_ item: LibraryItem, saveType: SaveType) async {
+    func saveCopy(_ copy: Copy, saveType: SaveType) async {
         do {
-            try await self.libraryService.addToLibrary(item, forceDuplicate: false)
+            try await self.libraryService.addToLibrary(copy, forceDuplicate: false)
         } catch {
             self.error = error
         }

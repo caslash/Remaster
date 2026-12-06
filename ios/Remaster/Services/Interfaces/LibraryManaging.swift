@@ -6,11 +6,11 @@
 //
 
 protocol LibraryManaging {
-    func addToLibrary(_ item: LibraryItem, forceDuplicate: Bool) async throws
-    func updateTitle(_ item: LibraryItem, title: Title) throws
-    func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]?
+    func addToLibrary(_ copy: Copy, forceDuplicate: Bool) async throws
+    func updateTitle(_ copy: Copy, title: Title) throws
+    func findCopiesWithBarcode(_ barcode: String?) throws -> [Copy]?
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int
-    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]?
-    func addFormatsToExistingCopy(_ item: LibraryItem) async throws -> LibraryItem
-    func deleteFromLibrary(_ item: LibraryItem) throws
+    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [Copy]?
+    func addFormatsToExistingCopy(_ copy: Copy) async throws -> Copy
+    func deleteFromLibrary(_ copy: Copy) throws
 }

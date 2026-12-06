@@ -12,7 +12,7 @@ import Vision
 struct ConfirmTitleSearchView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ConfirmTitleSearchViewModel
-    let onSuccess: (LibraryItem, SaveType) -> Void
+    let onSuccess: (Copy, SaveType) -> Void
     
     var body: some View {
         Form {
@@ -101,21 +101,21 @@ struct ConfirmTitleSearchView: View {
         .alert(error: $viewModel.error) {
             Button("OK") { }
         }
-        .onChange(of: viewModel.savedItem) { _, savedItem in
-            if let savedItem {
+        .onChange(of: viewModel.savedCopy) { _, savedCopy in
+            if let savedCopy {
                 dismiss()
-                onSuccess(savedItem, .new)
+                onSuccess(savedCopy, .new)
             }
         }
-        .onChange(of: viewModel.updatedItem) { _, updatedItem in
-            if let updatedItem {
+        .onChange(of: viewModel.updatedCopy) { _, updatedCopy in
+            if let updatedCopy {
                 dismiss()
-                onSuccess(updatedItem, .update)
+                onSuccess(updatedCopy, .update)
             }
         }
     }
     
-    init(title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
+    init(title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (Copy, SaveType) -> Void) {
         self.viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         self.onSuccess = onSuccess
     }

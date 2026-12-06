@@ -16,19 +16,19 @@ import Vision
 struct LibraryCardView: View {
     static let POSTER_WIDTH: CGFloat = 111
     
-    let item: LibraryItem?
+    let copy: Copy?
     
     @Environment(\.posterService) private var posterService: any PosterStore
     @State private var posterImage: UIImage?
     
     var body: some View {
-        if let item {
+        if let copy {
             VStack(alignment: .leading) {
-                Poster(title: item.tmdbId != nil ? item.displayTitle : nil, posterURL: item.posterURL, posterImage: posterImage)
+                Poster(title: copy.tmdbId != nil ? copy.displayTitle : nil, posterURL: copy.posterURL, posterImage: posterImage)
                     .frame(width: Self.POSTER_WIDTH, height: (Self.POSTER_WIDTH*3)/2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {
-                        if let formats = item.ownedFormats?.map({ DiscFormat(rawValue: $0) }) {
+                        if let formats = copy.ownedFormats?.map({ DiscFormat(rawValue: $0) }) {
                             ChipStackLayout(peek: 8) {
                                 ForEach(Array(formats.compactMap { $0 }.enumerated()), id: \.offset) { index, format in
                                     FormatChip(format: format)
@@ -39,28 +39,28 @@ struct LibraryCardView: View {
                         }
                     }
                 
-                if let displayTitle = item.displayTitle {
+                if let displayTitle = copy.displayTitle {
                     Text(displayTitle)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .bold()
                 }
                 
-                if let year = item.year {
+                if let year = copy.year {
                     Text(year.formatted(.number.grouping(.never)))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
             .frame(width: Self.POSTER_WIDTH)
-            .task(id: item.posterUpdatedAt) {
-                self.posterImage = await self.posterService.getPoster(persistentModelID: item.id)
+            .task(id: copy.posterUpdatedAt) {
+                self.posterImage = await self.posterService.getPoster(persistentModelID: copy.id)
             }
         }
     }
     
-    init(item: LibraryItem?) {
-        self.item = item
+    init(copy: Copy?) {
+        self.copy = copy
     }
     
     struct FormatChip: View {
@@ -147,10 +147,10 @@ extension DiscFormat {
 #Preview {
     let edition: Edition = Edition.hoppers
     
-    var item: LibraryItem? {
+    var copy: Copy? {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: [DiscFormat.uhd, DiscFormat.bluray, DiscFormat.dvd].map { $0.rawValue }, edition: edition)
     }
 
-    LibraryCardView(item: item)
+    LibraryCardView(copy: copy)
 }
 #endif

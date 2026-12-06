@@ -67,7 +67,7 @@ public nonisolated class PosterService: PosterStore {
         }
         
         try await MainActor.run {
-            var descriptor = FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
+            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
             descriptor.fetchLimit = 1
             let model = try self.modelContainer.mainContext.fetch(descriptor).first
             
@@ -105,11 +105,11 @@ public nonisolated class PosterService: PosterStore {
         let marker: Date?
         do {
             let context = ModelContext(modelContainer)
-            var descriptor = FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
+            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
             descriptor.fetchLimit = 1
-            let item = try context.fetch(descriptor).first
-            imageData = item?.imageData
-            marker = item?.posterUpdatedAt
+            let copy = try context.fetch(descriptor).first
+            imageData = copy?.imageData
+            marker = copy?.posterUpdatedAt
         } catch {
             Self.logger.error("Failed to fetch poster data: \(error.localizedDescription)")
             return nil
@@ -136,24 +136,24 @@ public nonisolated class PosterService: PosterStore {
     }
     
     private func performBackfill() async throws {
-        let descriptor = FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
+        let descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
 
-        let items = try await MainActor.run {
-            try self.modelContainer.mainContext.fetch(descriptor).compactMap { item in
-                item.posterURL.map { (id: item.persistentModelID, posterURL: $0) }
+        let copies = try await MainActor.run {
+            try self.modelContainer.mainContext.fetch(descriptor).compactMap { copy in
+                copy.posterURL.map { (id: copy.persistentModelID, posterURL: $0) }
             }
         }
 
         await withTaskGroup(of: Void.self) { group in
-            var remaining = items.makeIterator()
+            var remaining = copies.makeIterator()
 
             func addNext() -> Bool {
-                guard let item = remaining.next() else { return false }
+                guard let copy = remaining.next() else { return false }
                 group.addTask {
                     do {
-                        try await self.savePoster(persistentModelID: item.id, posterURL: item.posterURL)
+                        try await self.savePoster(persistentModelID: copy.id, posterURL: copy.posterURL)
                     } catch {
-                        Self.logger.error("Failed to backfill poster from \(item.posterURL): \(error)")
+                        Self.logger.error("Failed to backfill poster from \(copy.posterURL): \(error)")
                     }
                 }
                 return true
@@ -172,14 +172,14 @@ public nonisolated class PosterService: PosterStore {
     private func discardCorruptPoster(persistentModelID: PersistentIdentifier, expectedMarker: Date?) async {
         do {
             let context = ModelContext(modelContainer)
-            var descriptor = FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.persistentModelID == persistentModelID } )
+            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID } )
             descriptor.fetchLimit = 1
-            guard let item = try context.fetch(descriptor).first else { return }
+            guard let copy = try context.fetch(descriptor).first else { return }
             
-            guard item.posterUpdatedAt == expectedMarker else { return }
+            guard copy.posterUpdatedAt == expectedMarker else { return }
             
-            item.imageData = nil
-            item.posterUpdatedAt = nil
+            copy.imageData = nil
+            copy.posterUpdatedAt = nil
             try context.save()
         } catch {
             Self.logger.error("Failed to clear corrupt poster: \(error.localizedDescription)")

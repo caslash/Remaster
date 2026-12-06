@@ -49,7 +49,7 @@ final class LibraryServiceTests {
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
+        let container = try ModelContainer(for: Copy.self, configurations: configuration)
         self.container = container
 
         // A stand-in poster store, so saving never downloads a real poster
@@ -67,7 +67,7 @@ final class LibraryServiceTests {
         try await service.addToLibrary(item(upc: "786936900001", ean: "0786936900001", title: zootopia))
 
         // A separate context only sees what the main context actually saved.
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.count == 1)
         #expect(saved.first?.upc == "786936900001")
     }
@@ -79,14 +79,14 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(combo)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.ownedFormats == ["4K UHD", "Blu-ray", "DVD"])
     }
 
     @Test("A saved copy keeps the edition snapshot and the owned formats")
     func addKeepsSnapshot() async throws {
         let edition = try Fixtures.decode(Fixtures.comboPack)
-        try await service.addToLibrary(LibraryItem(
+        try await service.addToLibrary(Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,
@@ -95,7 +95,7 @@ final class LibraryServiceTests {
             edition: edition
         ))
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.ownedFormats == ["4K UHD", "Blu-ray"])
         #expect(saved.getEdition()?.upcTitle == "Zootopia 2 (4K Ultra HD + Blu-ray) SteelBook")
         #expect(saved.getEdition()?.hdr?.count == 2)
@@ -104,7 +104,7 @@ final class LibraryServiceTests {
     @Test("The fields the library grid shows are saved with the copy (RMSTR-18)")
     func addSavesGridFields() async throws {
         let edition = try Fixtures.decode(Fixtures.comboPack)
-        try await service.addToLibrary(LibraryItem(
+        try await service.addToLibrary(Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,
@@ -115,7 +115,7 @@ final class LibraryServiceTests {
 
         // Read back from a separate context, so this checks what was stored,
         // not the values still sitting on the inserted object.
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.displayTitle == "Zootopia 2")
         #expect(saved.posterURL == URL(string: "https://image.tmdb.org/t/p/w500/poster.jpg"))
         #expect(saved.year == 2025)
@@ -126,7 +126,7 @@ final class LibraryServiceTests {
     @Test("A saved copy with a poster URL has its poster stored")
     func saveRequestsPoster() async throws {
         let edition = try Fixtures.decode(Fixtures.comboPack)
-        try await service.addToLibrary(LibraryItem(
+        try await service.addToLibrary(Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,
@@ -135,7 +135,7 @@ final class LibraryServiceTests {
             edition: edition
         ))
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         let request = try #require(await posters.waitForSave(), "No poster was requested after saving")
         #expect(request.id == saved.persistentModelID, "The poster was requested for another item, or with a temporary ID")
         #expect(request.url == URL(string: "https://image.tmdb.org/t/p/w500/poster.jpg"))
@@ -155,7 +155,7 @@ final class LibraryServiceTests {
 
         // The copy is saved either way; the backfill retries the poster later.
         // Throwing here would tell the collector the save failed when it didn't.
-        try await service.addToLibrary(LibraryItem(
+        try await service.addToLibrary(Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,
@@ -164,7 +164,7 @@ final class LibraryServiceTests {
             edition: edition
         ))
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 1)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 1)
     }
 
     @Test("Saving doesn't wait for the poster to download")
@@ -175,7 +175,7 @@ final class LibraryServiceTests {
 
         // The Added to Library banner has to appear within 1 s of Add.
         let elapsed = try await clock.measure {
-            try await service.addToLibrary(LibraryItem(
+            try await service.addToLibrary(Copy(
                 upc: edition.barcodes.upc,
                 ean: edition.barcodes.ean,
                 kind: edition.title?.kind.rawValue,
@@ -200,7 +200,7 @@ final class LibraryServiceTests {
         try service.deleteFromLibrary(remove)
 
         // A separate context only sees what was actually saved.
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.count == 1, "The deleted copy is still in the store")
         #expect(saved.first?.upc == "786936900001", "The wrong copy was deleted")
     }
@@ -214,7 +214,7 @@ final class LibraryServiceTests {
 
         try service.deleteFromLibrary(first)
 
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.map(\.persistentModelID) == [second.persistentModelID])
     }
 
@@ -226,7 +226,7 @@ final class LibraryServiceTests {
         try service.deleteFromLibrary(owned)
 
         try await service.addToLibrary(item(upc: "786936900001", ean: nil, title: zootopia))
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 1)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 1)
     }
 
     // MARK: - Counting copies
@@ -345,7 +345,7 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(item(upc: "786936900001", ean: nil, title: zootopia), forceDuplicate: true)
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     @Test("Two different unmatched discs aren't duplicates of each other")
@@ -354,7 +354,7 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(item(upc: "043396648654", ean: nil, title: nil))
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     @Test("A rejected duplicate leaves nothing behind")
@@ -363,7 +363,7 @@ final class LibraryServiceTests {
 
         _ = try? await service.addToLibrary(item(upc: "786936900001", ean: nil, title: zootopia))
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 1)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 1)
     }
 
     // MARK: - Rescanning with a format the copy doesn't have (RMSTR-14)
@@ -470,7 +470,7 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     @Test("A barcode owned only as another title's copy still finds this title's other releases")
@@ -602,7 +602,7 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(manualItem(title: zootopia, formats: [.bluray, .uhd]))
 
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.tmdbId == "1084242" }))
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>(predicate: #Predicate { $0.tmdbId == "1084242" }))
         #expect(saved.count == 1)
         #expect(saved.first?.upc == nil)
         #expect(saved.first?.ean == nil)
@@ -616,7 +616,7 @@ final class LibraryServiceTests {
         let show = Title(tmdbId: "1084242", kind: .tv, name: "Not Zootopia")
         try await service.addToLibrary(manualItem(title: show, formats: [.bluray]))
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     @Test("Add Another Copy saves a title search add despite the duplicate")
@@ -625,7 +625,7 @@ final class LibraryServiceTests {
 
         try await service.addToLibrary(manualItem(title: zootopia, formats: [.bluray]), forceDuplicate: true)
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     // MARK: - Adding formats to the existing copy
@@ -641,7 +641,7 @@ final class LibraryServiceTests {
         let updated = try await service.addFormatsToExistingCopy(rescan)
 
         // A separate context only sees what the main context actually saved.
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.count == 1, "Adding a format saved another copy")
         #expect(Set(saved.first?.ownedFormats ?? []) == ["4K UHD", "Blu-ray"])
         #expect(Set(updated.ownedFormats ?? []) == ["4K UHD", "Blu-ray"], "The returned copy doesn't have the merged formats")
@@ -672,7 +672,7 @@ final class LibraryServiceTests {
         rescan.ownedFormats = [DiscFormat.uhd.rawValue]
         _ = try await service.addFormatsToExistingCopy(rescan)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.ownedFormats == ["4K UHD"])
     }
 
@@ -699,7 +699,7 @@ final class LibraryServiceTests {
         rescan.ownedFormats = [DiscFormat.uhd.rawValue]
         _ = try await service.addFormatsToExistingCopy(rescan)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.ownedFormats == ["4K UHD", "Blu-ray"])
     }
 
@@ -715,7 +715,7 @@ final class LibraryServiceTests {
         rescan.ownedFormats = [DiscFormat.uhd.rawValue]
         _ = try await service.addFormatsToExistingCopy(rescan)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.ownedFormats == ["Blu-ray", "4K UHD"], "A copy with nothing to add was rewritten")
     }
 
@@ -743,7 +743,7 @@ final class LibraryServiceTests {
         rescan.ownedFormats = [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue]
         _ = try await service.addFormatsToExistingCopy(rescan)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.editionData == snapshot, "Adding a format rewrote the saved edition")
     }
 
@@ -759,7 +759,7 @@ final class LibraryServiceTests {
         rescan.ownedFormats = [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue]
         _ = try await service.addFormatsToExistingCopy(rescan)
 
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.count == 2)
         #expect(saved.filter { $0.ownedFormats?.contains("Blu-ray") == true }.count == 1, "The format went to more or fewer than one copy")
     }
@@ -814,7 +814,7 @@ final class LibraryServiceTests {
         await #expect(throws: LibraryError.duplicateNotFound) {
             _ = try await self.service.addFormatsToExistingCopy(rescan)
         }
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).isEmpty, "A copy was saved when there was nothing to update")
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).isEmpty, "A copy was saved when there was nothing to update")
     }
 
     // MARK: - Finding by barcode
@@ -950,7 +950,7 @@ final class LibraryServiceTests {
         try service.updateTitle(disc, title: grinch)
 
         // A fresh context reads what was saved, as a relaunch would.
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.kind == "movie")
         #expect(saved.displayTitle == "How the Grinch Stole Christmas")
@@ -965,7 +965,7 @@ final class LibraryServiceTests {
 
         try service.updateTitle(disc, title: grinch)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         let edition = try #require(saved.getEdition(), "The saved edition no longer decodes")
         #expect(edition.title?.tmdbId == "8871")
         #expect(edition.title?.name == "How the Grinch Stole Christmas")
@@ -998,7 +998,7 @@ final class LibraryServiceTests {
 
         try service.updateTitle(disc, title: Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas"))
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.posterURL == retailCover, "The retail cover was dropped for a title with no poster")
         #expect(saved.year == 2000, "The year was dropped for a title with no year")
         #expect(saved.displayTitle == "How the Grinch Stole Christmas")
@@ -1018,7 +1018,7 @@ final class LibraryServiceTests {
 
         let copies = try #require(try service.findCopiesByTitle(kind: "movie", tmdbId: "8871"))
         #expect(copies.count == 2)
-        let all = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let all = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(all.count == 2, "The match merged or removed a copy")
         let other = try #require(all.first { $0.upc == "786936900001" })
         #expect(other.ownedFormats == [DiscFormat.bluray.rawValue], "The match changed the other copy")
@@ -1033,7 +1033,7 @@ final class LibraryServiceTests {
 
         try service.updateTitle(disc, title: grinch)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first { $0.upc == "786936900001" })
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first { $0.upc == "786936900001" })
         #expect(saved.tmdbId == "809")
         #expect(saved.getEdition()?.title?.name == "Shrek 2")
     }
@@ -1048,7 +1048,7 @@ final class LibraryServiceTests {
 
         try service.updateTitle(disc, title: grinch)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.displayTitle == "How the Grinch Stole Christmas")
         #expect(saved.editionData == unreadable, "The unreadable edition was overwritten: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
@@ -1058,12 +1058,12 @@ final class LibraryServiceTests {
     func matchWithoutEdition() throws {
         // A title search add has no edition; nothing in the UI matches one
         // today, but the copy must not start reading as a scanned disc.
-        let copy = LibraryItem(upc: nil, ean: nil, kind: nil, tmdbId: nil, ownedFormats: [DiscFormat.bluray.rawValue], edition: nil)
+        let copy = Copy(upc: nil, ean: nil, kind: nil, tmdbId: nil, ownedFormats: [DiscFormat.bluray.rawValue], edition: nil)
         try seed(copy)
 
         try service.updateTitle(copy, title: grinch)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.editionData == nil, "An edition was written for a copy that had none: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
     }
@@ -1072,7 +1072,7 @@ final class LibraryServiceTests {
 
     /// Saves straight into the container, so the lookup tests don't depend on
     /// addToLibrary's own duplicate checks.
-    private func seed(_ item: LibraryItem) throws {
+    private func seed(_ item: Copy) throws {
         container.mainContext.insert(item)
         try container.mainContext.save()
     }
@@ -1086,7 +1086,7 @@ final class LibraryServiceTests {
                                posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
     /// A scanned disc whose title wasn't matched, as the Grinch disc saves.
-    private func unmatchedDisc() throws -> LibraryItem {
+    private func unmatchedDisc() throws -> Copy {
         try item(upc: "0191329282809", ean: nil, title: nil)
     }
 
@@ -1095,7 +1095,7 @@ final class LibraryServiceTests {
 
     /// A scanned disc with the formats under test, added the given number of
     /// days ago (the tie-break between equally good copies is the newest).
-    private func disc(upc: String, title: Title, formats: [DiscFormat], addedDaysAgo: Int = 0) throws -> LibraryItem {
+    private func disc(upc: String, title: Title, formats: [DiscFormat], addedDaysAgo: Int = 0) throws -> Copy {
         let disc = try item(upc: upc, ean: nil, title: title)
         disc.ownedFormats = formats.map(\.rawValue)
         disc.dateAdded = Date.now.addingTimeInterval(TimeInterval(-addedDaysAgo * 86_400))
@@ -1104,8 +1104,8 @@ final class LibraryServiceTests {
 
     /// A copy added by title search (RMSTR-17): a title and formats, with no
     /// barcode and no edition.
-    private func manualItem(title: Title, formats: [DiscFormat]) -> LibraryItem {
-        LibraryItem(
+    private func manualItem(title: Title, formats: [DiscFormat]) -> Copy {
+        Copy(
             upc: nil,
             ean: nil,
             kind: title.kind.rawValue,
@@ -1117,9 +1117,9 @@ final class LibraryServiceTests {
 
     /// A library entry built the way ConfirmScanViewModel builds one, from an
     /// edition with just the barcodes and TMDB title under test.
-    private func item(upc: String?, ean: String?, title: Title?) throws -> LibraryItem {
+    private func item(upc: String?, ean: String?, title: Title?) throws -> Copy {
         let edition = try edition(upc: upc, ean: ean, title: title)
-        return LibraryItem(
+        return Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,

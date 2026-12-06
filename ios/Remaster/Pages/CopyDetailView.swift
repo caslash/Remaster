@@ -1,5 +1,5 @@
 //
-//  LibraryItemDetailView.swift
+//  CopyDetailView.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/23/26.
@@ -11,8 +11,8 @@ import SwiftUI
 import Vision
 #endif
 
-struct LibraryItemDetailView: View {
-    @State private var viewModel: LibraryItemDetailViewModel
+struct CopyDetailView: View {
+    @State private var viewModel: CopyDetailViewModel
     @State private var showDeleteConfirmation = false
     @State private var isTitleSearchPresented = false
     
@@ -21,7 +21,7 @@ struct LibraryItemDetailView: View {
     var body: some View {
         Form {
             HStack(alignment: .bottom) {
-                Poster(title: viewModel.libraryItem.tmdbId != nil ? viewModel.libraryItem.displayTitle : nil, posterURL: viewModel.libraryItem.posterURL, posterImage: viewModel.posterImage)
+                Poster(title: viewModel.copy.tmdbId != nil ? viewModel.copy.displayTitle : nil, posterURL: viewModel.copy.posterURL, posterImage: viewModel.posterImage)
                     .frame(width: 76, height: 114)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {
@@ -36,12 +36,12 @@ struct LibraryItemDetailView: View {
                     }
                 
                 VStack(alignment: .leading) {
-                    if let displayTitle = viewModel.libraryItem.displayTitle {
+                    if let displayTitle = viewModel.copy.displayTitle {
                         Text(displayTitle)
                             .font(.title.bold())
                             .multilineTextAlignment(.leading)
                             .truncationMode(.tail)
-                            .accessibilityIdentifier("page.libraryDetail.title")
+                            .accessibilityIdentifier("page.copyDetail.title")
                     }
                     
                     Text(getSubtitleText())
@@ -50,7 +50,7 @@ struct LibraryItemDetailView: View {
                 }
             }
             
-            if viewModel.libraryItem.tmdbId == nil {
+            if viewModel.copy.tmdbId == nil {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Title not confirmed", systemImage: "exclamationmark.triangle")
@@ -67,20 +67,20 @@ struct LibraryItemDetailView: View {
                         .fontWeight(.bold)
                         .buttonStyle(.bordered)
                         .controlSize(.large)
-                        .accessibilityIdentifier("page.libraryDetail.findTitle")
+                        .accessibilityIdentifier("page.copyDetail.findTitle")
                     }
                 }
             }
             
             Section {
-                if viewModel.kind == .tv, let seasons = viewModel.libraryItem.seasonNote {
+                if viewModel.kind == .tv, let seasons = viewModel.copy.seasonNote {
                     LabeledContent("Seasons", value: seasons)
-                        .accessibilityIdentifier("page.libraryDetail.seasons")
+                        .accessibilityIdentifier("page.copyDetail.seasons")
                 }
                 
-                if let ownedFormats = viewModel.libraryItem.ownedFormats {
+                if let ownedFormats = viewModel.copy.ownedFormats {
                     LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
-                        .accessibilityIdentifier("page.libraryDetail.formats")
+                        .accessibilityIdentifier("page.copyDetail.formats")
                 }
                 
                 if let hdrFormats = viewModel.edition?.hdr {
@@ -89,22 +89,22 @@ struct LibraryItemDetailView: View {
                 
                 if viewModel.wasAddedByTitleSearch {
                     LabeledContent("Edition", value: "Unknown")
-                        .accessibilityIdentifier("page.libraryDetail.edition")
+                        .accessibilityIdentifier("page.copyDetail.edition")
                 } else if let editionText = viewModel.edition?.editionText {
                     LabeledContent("Edition", value: editionText)
-                        .accessibilityIdentifier("page.libraryDetail.edition")
+                        .accessibilityIdentifier("page.copyDetail.edition")
                 }
                 
                 if viewModel.copies > 1 {
                     LabeledContent("Copies", value: viewModel.copies.formatted(.number))
-                        .accessibilityIdentifier("page.libraryDetail.copies")
+                        .accessibilityIdentifier("page.copyDetail.copies")
                 }
                 
-                LabeledContent("Added", value: viewModel.libraryItem.dateAdded.formatted(.dateTime))
+                LabeledContent("Added", value: viewModel.copy.dateAdded.formatted(.dateTime))
                 
-                if let upc = viewModel.libraryItem.upc ?? viewModel.libraryItem.ean {
+                if let upc = viewModel.copy.upc ?? viewModel.copy.ean {
                     LabeledContent("UPC", value: upc)
-                        .accessibilityIdentifier("page.libraryDetail.upc")
+                        .accessibilityIdentifier("page.copyDetail.upc")
                 }
             } header: {
                 Text("Your Copy")
@@ -122,28 +122,28 @@ struct LibraryItemDetailView: View {
                 Button("Delete from Library", role: .destructive) {
                     showDeleteConfirmation = true
                 }
-                .accessibilityIdentifier("page.libraryDetail.delete")
+                .accessibilityIdentifier("page.copyDetail.delete")
             } footer: {
                 Text("Your library is stored only on this iPhone")
             }
         }
-        .confirmationDialog("Delete item?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+        .confirmationDialog("Delete copy?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                viewModel.deleteItem(onComplete: {
+                viewModel.deleteCopy(onComplete: {
                     onDelete()
                 })
             }
-            .accessibilityIdentifier("page.libraryDetail.delete.confirm")
+            .accessibilityIdentifier("page.copyDetail.delete.confirm")
             
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("\(viewModel.libraryItem.displayTitle ?? viewModel.edition?.upcTitle ?? "This title") will be removed from your library on this iPhone")
+            Text("\(viewModel.copy.displayTitle ?? viewModel.edition?.upcTitle ?? "This title") will be removed from your library on this iPhone")
         }
         .alert(error: $viewModel.error) {
             Button("OK") { }
         }
         .navigationDestination(isPresented: $isTitleSearchPresented) {
-            TitleSearchView(searchType: .titleNotConfirmed(upc: viewModel.libraryItem.upc ?? viewModel.libraryItem.ean ?? "", prefillQuery: viewModel.edition?.upcTitle ?? "")) { title in
+            TitleSearchView(searchType: .titleNotConfirmed(upc: viewModel.copy.upc ?? viewModel.copy.ean ?? "", prefillQuery: viewModel.edition?.upcTitle ?? "")) { title in
                 viewModel.updateEditionTitle(title)
                 isTitleSearchPresented = false
             }
@@ -152,23 +152,23 @@ struct LibraryItemDetailView: View {
             viewModel.fetchPoster()
             await viewModel.observeLibraryChanges()
         }
-        .task(id: viewModel.libraryItem.posterUpdatedAt) {
+        .task(id: viewModel.copy.posterUpdatedAt) {
             viewModel.fetchPoster()
         }
     }
     
-    init(item: LibraryItem, onDelete: @escaping () -> Void) {
-        self.viewModel = LibraryItemDetailViewModel(libraryItem: item)
+    init(copy: Copy, onDelete: @escaping () -> Void) {
+        self.viewModel = CopyDetailViewModel(copy: copy)
         self.onDelete = onDelete
     }
     
     private func getSubtitleText() -> String {
         var entries: [String] = []
         
-        let itemKind = Kind(rawValue: viewModel.libraryItem.kind ?? "")
+        let copyKind = Kind(rawValue: viewModel.copy.kind ?? "")
         
-        if let kind = itemKind ?? viewModel.edition?.title?.kind ?? viewModel.edition?.kind { entries.append(kind.displayName) }
-        if let year = viewModel.libraryItem.year ?? viewModel.edition?.title?.year ?? viewModel.edition?.year { entries.append(year.formatted(.number.grouping(.never))) }
+        if let kind = copyKind ?? viewModel.edition?.title?.kind ?? viewModel.edition?.kind { entries.append(kind.displayName) }
+        if let year = viewModel.copy.year ?? viewModel.edition?.title?.year ?? viewModel.edition?.year { entries.append(year.formatted(.number.grouping(.never))) }
         if let distributor = viewModel.edition?.distributor { entries.append(distributor) }
         
         return entries.joined(separator: " · ")
@@ -179,12 +179,12 @@ struct LibraryItemDetailView: View {
 #Preview("Hoppers") {
     let edition: Edition = Edition.hoppers
     
-    var item: LibraryItem {
+    var copy: Copy {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
     }
     
     NavigationStack {
-        LibraryItemDetailView(item: item) { }
+        CopyDetailView(copy: copy) { }
     }
 }
 #endif
@@ -193,12 +193,12 @@ struct LibraryItemDetailView: View {
 #Preview("Grinch") {
     let edition: Edition = Edition.grinch
     
-    var item: LibraryItem {
+    var copy: Copy {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
     }
     
     NavigationStack {
-        LibraryItemDetailView(item: item) { }
+        CopyDetailView(copy: copy) { }
     }
 }
 #endif

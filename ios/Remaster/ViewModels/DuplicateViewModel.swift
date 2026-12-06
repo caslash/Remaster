@@ -16,7 +16,7 @@ public class DuplicateViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     @ObservationIgnored @Injected(\.posterService) private var posterService: any PosterStore
     
-    private(set) var copies: [LibraryItem] = []
+    private(set) var copies: [Copy] = []
     private(set) var edition: Edition?
     private(set) var posterImage: UIImage?
     public var ownedFormats: [DiscFormat.RawValue]? {

@@ -107,7 +107,7 @@ struct DuplicateView: View {
 }
 
 #if DEBUG
-#Preview(traits: .modifier(PreviewLibraryItems())) {
+#Preview(traits: .modifier(PreviewCopies())) {
     Color.clear
     .sheet(isPresented: .constant(true)) {
         NavigationStack {

@@ -28,7 +28,7 @@ final class DuplicateViewModelTests {
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
+        let container = try ModelContainer(for: Copy.self, configurations: configuration)
         self.container = container
 
         let posters = RecordingPosterStore()
@@ -98,14 +98,14 @@ final class DuplicateViewModelTests {
 
     // MARK: - Helpers
 
-    private func seed(_ item: LibraryItem) throws {
+    private func seed(_ item: Copy) throws {
         container.mainContext.insert(item)
         try container.mainContext.save()
     }
 
-    private func copy(upc: String?, ean: String? = nil, formats: [DiscFormat], daysAgo: Double) throws -> LibraryItem {
+    private func copy(upc: String?, ean: String? = nil, formats: [DiscFormat], daysAgo: Double) throws -> Copy {
         let edition = try Fixtures.decode(Fixtures.comboPack)
-        return LibraryItem(
+        return Copy(
             upc: upc,
             ean: ean,
             kind: edition.title?.kind.rawValue,

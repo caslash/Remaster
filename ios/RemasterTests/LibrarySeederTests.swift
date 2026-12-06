@@ -23,13 +23,13 @@ import Testing
 @Suite("LibrarySeeder")
 struct LibrarySeederTests {
     private let container: ModelContainer
-    private let items: [LibraryItem]
+    private let items: [Copy]
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
+        container = try ModelContainer(for: Copy.self, configurations: configuration)
         LibrarySeeder.seed(container)
-        items = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        items = try ModelContext(container).fetch(FetchDescriptor<Copy>())
     }
 
     @Test("Seeding saves 500 items")
@@ -41,13 +41,13 @@ struct LibrarySeederTests {
     func seedingIsIdempotent() throws {
         LibrarySeeder.seed(container)
 
-        #expect(try ModelContext(container).fetchCount(FetchDescriptor<LibraryItem>()) == 500)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Copy>()) == 500)
     }
 
     @Test("The backfill finds nothing to download in a seeded library")
     func backfillHasNothingToDo() throws {
         // The same query PosterService.backfillPosters uses.
-        let missing = FetchDescriptor<LibraryItem>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
+        let missing = FetchDescriptor<Copy>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
 
         #expect(try ModelContext(container).fetchCount(missing) == 0)
     }

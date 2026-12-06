@@ -1,8 +1,8 @@
 //
-//  LibraryItemTests.swift
+//  CopyTests.swift
 //  RemasterTests
 //
-//  The library grid (RMSTR-18) reads a few fields straight off LibraryItem
+//  The library grid (RMSTR-18) reads a few fields straight off Copy
 //  instead of decoding the saved edition for every card. These tests cover how
 //  init fills those fields from the edition, the fallbacks when there's no TMDB
 //  match, the owned formats being cleaned up, and the full edition still being
@@ -10,7 +10,7 @@
 //  from a Title instead, with no barcode and no edition, or with the barcode of
 //  a lookup that found nothing (RMSTR-48).
 //
-//  LibraryItem is built here without a container: init only sets properties.
+//  Copy is built here without a container: init only sets properties.
 //
 
 import Foundation
@@ -19,8 +19,8 @@ import Vision
 @testable import Remaster
 
 @MainActor
-@Suite("LibraryItem")
-struct LibraryItemTests {
+@Suite("Copy")
+struct CopyTests {
 
     // MARK: - Grid fields
 
@@ -85,7 +85,7 @@ struct LibraryItemTests {
 
     @Test("No edition at all leaves the grid fields empty")
     func noEdition() {
-        let item = LibraryItem(upc: "786936900004", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "786936900004", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
 
         #expect(item.displayTitle == nil)
         #expect(item.posterURL == nil)
@@ -133,7 +133,7 @@ struct LibraryItemTests {
 
     @Test("A copy added by title search takes its grid fields and title key from the Title")
     func titleSearchCopyUsesTitle() {
-        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue])
+        let item = Copy(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue])
 
         #expect(item.displayTitle == "Hoppers")
         #expect(item.posterURL == URL(string: "https://image.tmdb.org/t/p/w500/hoppers.jpg"))
@@ -144,7 +144,7 @@ struct LibraryItemTests {
 
     @Test("A copy added by title search has no barcode and no edition, so the edition reads as unknown")
     func titleSearchCopyHasNoEdition() {
-        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue])
+        let item = Copy(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue])
 
         #expect(item.upc == nil)
         #expect(item.ean == nil)
@@ -174,7 +174,7 @@ struct LibraryItemTests {
         BarcodeCase(barcode: "04252614", symbology: .upce, upc: "04252614", ean: nil),
     ])
     func titleSearchCopyKeepsBarcode(_ barcodeCase: BarcodeCase) {
-        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: barcodeCase.barcode, symbology: barcodeCase.symbology)
+        let item = Copy(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: barcodeCase.barcode, symbology: barcodeCase.symbology)
 
         #expect(item.upc == barcodeCase.upc)
         #expect(item.ean == barcodeCase.ean)
@@ -182,7 +182,7 @@ struct LibraryItemTests {
 
     @Test("A copy with a barcode that wasn't found still has no edition, and takes its title from the Title")
     func titleSearchCopyWithBarcodeHasNoEdition() {
-        let item = LibraryItem(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
+        let item = Copy(title: hoppers, ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
 
         #expect(item.editionData == nil)
         #expect(item.getEdition() == nil)
@@ -193,28 +193,28 @@ struct LibraryItemTests {
     @Test("A copy added by title search de-duplicates its formats and keeps them highest first")
     func titleSearchCopySortsFormats() {
         // The picker hands over a Set, so the order is whatever the Set gives.
-        let item = LibraryItem(title: hoppers, ownedFormats: ["DVD", "4K UHD", "Blu-ray", "DVD"])
+        let item = Copy(title: hoppers, ownedFormats: ["DVD", "4K UHD", "Blu-ray", "DVD"])
 
         #expect(item.ownedFormats == ["4K UHD", "Blu-ray", "DVD"])
     }
 
     @Test("A copy added by title search with no formats stays nil rather than becoming an empty list")
     func titleSearchCopyNoFormats() {
-        let item = LibraryItem(title: hoppers, ownedFormats: nil)
+        let item = Copy(title: hoppers, ownedFormats: nil)
 
         #expect(item.ownedFormats == nil)
     }
 
     @Test("A copy added by title search keeps its season note")
     func titleSearchCopyKeepsSeasonNote() {
-        let item = LibraryItem(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
+        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
 
         #expect(item.seasonNote == "Season 1")
     }
 
     @Test("A copy added without a season note has none")
     func titleSearchCopyWithoutSeasonNote() {
-        #expect(LibraryItem(title: hoppers, ownedFormats: nil).seasonNote == nil)
+        #expect(Copy(title: hoppers, ownedFormats: nil).seasonNote == nil)
     }
 
     @Test("A scanned copy has no season note")
@@ -224,7 +224,7 @@ struct LibraryItemTests {
 
     @Test("A title with no poster or year leaves those grid fields empty")
     func titleSearchCopyWithSparseTitle() {
-        let item = LibraryItem(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
+        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
 
         #expect(item.displayTitle == "WandaVision")
         #expect(item.posterURL == nil)
@@ -242,9 +242,9 @@ struct LibraryItemTests {
         posterURL: URL(string: "https://image.tmdb.org/t/p/w500/hoppers.jpg")
     )
 
-    private func item(from json: String, ownedFormats: [DiscFormat.RawValue]? = [DiscFormat.uhd.rawValue]) throws -> LibraryItem {
+    private func item(from json: String, ownedFormats: [DiscFormat.RawValue]? = [DiscFormat.uhd.rawValue]) throws -> Copy {
         let edition = try Fixtures.decode(json)
-        return LibraryItem(
+        return Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: edition.title?.kind.rawValue,

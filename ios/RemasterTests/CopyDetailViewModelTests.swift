@@ -1,5 +1,5 @@
 //
-//  LibraryItemDetailViewModelTests.swift
+//  CopyDetailViewModelTests.swift
 //  RemasterTests
 //
 //  The library item detail screen (RMSTR-18 AC 5 and 6): the saved edition it
@@ -25,13 +25,13 @@ import Testing
 @testable import Remaster
 
 @MainActor
-@Suite("LibraryItemDetailViewModel", .container)
-final class LibraryItemDetailViewModelTests {
+@Suite("CopyDetailViewModel", .container)
+final class CopyDetailViewModelTests {
     private let container: ModelContainer
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
+        let container = try ModelContainer(for: Copy.self, configurations: configuration)
         self.container = container
 
         let posters = RecordingPosterStore()
@@ -57,7 +57,7 @@ final class LibraryItemDetailViewModelTests {
 
     @Test("A copy saved without an edition has no edition to show")
     func noEdition() {
-        let item = LibraryItem(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
 
         let viewModel = makeViewModel(for: item)
 
@@ -68,7 +68,7 @@ final class LibraryItemDetailViewModelTests {
 
     @Test("A copy added by title search is marked as such, with no edition")
     func titleSearchCopy() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue])
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue])
 
         let viewModel = makeViewModel(for: item)
 
@@ -109,14 +109,14 @@ final class LibraryItemDetailViewModelTests {
     // added by title search after a failed lookup looks like.
     @Test("A copy with a barcode but no saved edition reads as edition unknown")
     func barcodeWithoutEditionIsEditionUnknown() {
-        let item = LibraryItem(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "786936900001", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
 
         #expect(makeViewModel(for: item).wasAddedByTitleSearch)
     }
 
     @Test("A copy added by title search after a failed lookup keeps its barcode for the footer")
     func titleSearchCopyWithBarcode() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
 
         let viewModel = makeViewModel(for: item)
 
@@ -127,14 +127,14 @@ final class LibraryItemDetailViewModelTests {
 
     @Test("The barcode falls back to the EAN when there's no UPC")
     func barcodeFallsBackToEAN() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil, barcode: "0043396648654")
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil, barcode: "0043396648654")
 
         #expect(makeViewModel(for: item).barcode == "0043396648654")
     }
 
     @Test("A copy added by title search with no barcode has none to show")
     func titleSearchCopyWithoutBarcode() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
 
         #expect(makeViewModel(for: item).barcode == nil)
     }
@@ -197,14 +197,14 @@ final class LibraryItemDetailViewModelTests {
 
     @Test("A copy added by title search badges its highest picked format")
     func badgeForTitleSearchCopy() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: ["DVD", "Blu-ray"])
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: ["DVD", "Blu-ray"])
 
         #expect(makeViewModel(for: item).highestFormat == .bluray)
     }
 
     @Test("A copy with no formats and no edition shows no badge")
     func noBadgeWithoutFormatsOrEdition() {
-        let item = LibraryItem(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
 
         #expect(makeViewModel(for: item).highestFormat == nil)
     }
@@ -267,11 +267,11 @@ final class LibraryItemDetailViewModelTests {
         let viewModel = makeViewModel(for: item)
         var completions = 0
 
-        viewModel.deleteItem { completions += 1 }
+        viewModel.deleteCopy { completions += 1 }
 
         #expect(completions == 1)
         #expect(viewModel.error == nil)
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).isEmpty, "The copy is still in the store")
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).isEmpty, "The copy is still in the store")
     }
 
     @Test("Delete leaves the user's other copies alone")
@@ -282,9 +282,9 @@ final class LibraryItemDetailViewModelTests {
         try seed(keep)
         let viewModel = makeViewModel(for: remove)
 
-        viewModel.deleteItem { }
+        viewModel.deleteCopy { }
 
-        let saved = try ModelContext(container).fetch(FetchDescriptor<LibraryItem>())
+        let saved = try ModelContext(container).fetch(FetchDescriptor<Copy>())
         #expect(saved.map(\.upc) == ["786936900001"])
     }
 
@@ -312,9 +312,9 @@ final class LibraryItemDetailViewModelTests {
 
         viewModel.updateEditionTitle(Self.grinch)
 
-        #expect(viewModel.libraryItem.displayTitle == "How the Grinch Stole Christmas")
-        #expect(viewModel.libraryItem.year == 2000)
-        #expect(viewModel.libraryItem.tmdbId == "8871")
+        #expect(viewModel.copy.displayTitle == "How the Grinch Stole Christmas")
+        #expect(viewModel.copy.year == 2000)
+        #expect(viewModel.copy.tmdbId == "8871")
         #expect(viewModel.kind == .movie)
     }
 
@@ -326,14 +326,14 @@ final class LibraryItemDetailViewModelTests {
 
         viewModel.updateEditionTitle(Self.grinch)
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.getEdition()?.title?.name == "How the Grinch Stole Christmas")
     }
 
     @Test("A pick of a title already owned keeps both copies, with no error")
     func pickOfOwnedTitle() throws {
-        let owned = LibraryItem(title: Self.grinch, ownedFormats: [DiscFormat.bluray.rawValue])
+        let owned = Copy(title: Self.grinch, ownedFormats: [DiscFormat.bluray.rawValue])
         try seed(owned)
         let item = try item(upc: "0191329282809", ean: nil)
         try seed(item)
@@ -342,7 +342,7 @@ final class LibraryItemDetailViewModelTests {
         viewModel.updateEditionTitle(Self.grinch)
 
         #expect(viewModel.error == nil)
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
     // MARK: - Helpers
@@ -351,16 +351,16 @@ final class LibraryItemDetailViewModelTests {
     private static let grinch = Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
                                       posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
-    private func makeViewModel(for item: LibraryItem) -> LibraryItemDetailViewModel {
-        LibraryItemDetailViewModel(libraryItem: item)
+    private func makeViewModel(for item: Copy) -> CopyDetailViewModel {
+        CopyDetailViewModel(copy: item)
     }
 
-    private func seed(_ item: LibraryItem) throws {
+    private func seed(_ item: Copy) throws {
         container.mainContext.insert(item)
         try container.mainContext.save()
     }
 
-    private func item(upc: String?, ean: String?, packaging: String = "{}", flags: String = "{}") throws -> LibraryItem {
+    private func item(upc: String?, ean: String?, packaging: String = "{}", flags: String = "{}") throws -> Copy {
         var barcodes: [String] = []
         if let upc { barcodes.append(#""upc": "\#(upc)""#) }
         if let ean { barcodes.append(#""ean": "\#(ean)""#) }
@@ -377,7 +377,7 @@ final class LibraryItemDetailViewModelTests {
         }
         """)
 
-        return LibraryItem(
+        return Copy(
             upc: edition.barcodes.upc,
             ean: edition.barcodes.ean,
             kind: nil,

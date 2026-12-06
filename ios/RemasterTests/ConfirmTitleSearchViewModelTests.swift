@@ -36,7 +36,7 @@ struct ConfirmTitleSearchViewModelTests {
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: LibraryItem.self, configurations: configuration)
+        let container = try ModelContainer(for: Copy.self, configurations: configuration)
         self.container = container
         let posters = RecordingPosterStore()
         Container.shared.modelContainer.register { container }
@@ -61,11 +61,11 @@ struct ConfirmTitleSearchViewModelTests {
         viewModel.ownedFormats = [.bluray, .uhd]
 
         viewModel.saveToLibrary()
-        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+        await waitUntil("the save to finish") { viewModel.savedCopy != nil || viewModel.error != nil || viewModel.isDuplicate }
         #expect(viewModel.error == nil, "Saving failed: \(String(describing: viewModel.error))")
         #expect(viewModel.libraryError == nil, "Saving reported a duplicate: \(String(describing: viewModel.libraryError))")
 
-        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "1061474")
         #expect(saved.kind == "movie")
         #expect(saved.upc == nil)
@@ -84,7 +84,7 @@ struct ConfirmTitleSearchViewModelTests {
         let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.bluray]
         first.saveToLibrary()
-        await waitUntil("the first save to finish") { first.savedItem != nil }
+        await waitUntil("the first save to finish") { first.savedCopy != nil }
 
         let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.bluray, .uhd]
@@ -92,9 +92,9 @@ struct ConfirmTitleSearchViewModelTests {
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
 
         #expect(second.libraryError == .duplicate)
-        #expect(second.savedItem == nil)
+        #expect(second.savedCopy == nil)
         #expect(!second.isSaving)
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 1)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 1)
     }
 
     @Test("A title owned only in other formats names them for the dialog")
@@ -102,7 +102,7 @@ struct ConfirmTitleSearchViewModelTests {
         let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.dvd]
         first.saveToLibrary()
-        await waitUntil("the first save to finish") { first.savedItem != nil }
+        await waitUntil("the first save to finish") { first.savedCopy != nil }
 
         let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.uhd]
@@ -110,7 +110,7 @@ struct ConfirmTitleSearchViewModelTests {
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
 
         #expect(second.libraryError == .ownedInOtherFormats(formats: ["DVD"]))
-        #expect(second.savedItem == nil)
+        #expect(second.savedCopy == nil)
     }
 
     @Test("Add Another Copy saves despite the duplicate")
@@ -118,7 +118,7 @@ struct ConfirmTitleSearchViewModelTests {
         let first = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         first.ownedFormats = [.bluray]
         first.saveToLibrary()
-        await waitUntil("the first save to finish") { first.savedItem != nil }
+        await waitUntil("the first save to finish") { first.savedCopy != nil }
 
         let second = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
         second.ownedFormats = [.bluray]
@@ -126,9 +126,9 @@ struct ConfirmTitleSearchViewModelTests {
         await waitUntil("the duplicate to be reported") { second.isDuplicate }
 
         second.saveToLibrary(isRetry: true)
-        await waitUntil("the retry to save") { second.savedItem != nil }
+        await waitUntil("the retry to save") { second.savedCopy != nil }
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).count == 2)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
     // MARK: - Season note (AC 4)
 
@@ -229,16 +229,16 @@ struct ConfirmTitleSearchViewModelTests {
 
     /// Picks Blu-ray, applies `configure`, saves with the given barcode, and
     /// returns the copy as stored.
-    private func save(_ title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, configure: (ConfirmTitleSearchViewModel) -> Void = { _ in }) async throws -> LibraryItem {
+    private func save(_ title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, configure: (ConfirmTitleSearchViewModel) -> Void = { _ in }) async throws -> Copy {
         let viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         viewModel.ownedFormats = [.bluray]
         configure(viewModel)
 
         viewModel.saveToLibrary()
-        await waitUntil("the save to finish") { viewModel.savedItem != nil || viewModel.error != nil || viewModel.isDuplicate }
+        await waitUntil("the save to finish") { viewModel.savedCopy != nil || viewModel.error != nil || viewModel.isDuplicate }
         #expect(viewModel.error == nil)
         #expect(viewModel.libraryError == nil)
 
-        return try #require(try ModelContext(container).fetch(FetchDescriptor<LibraryItem>()).first)
+        return try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
     }
 }

@@ -1,5 +1,5 @@
 //
-//  PreviewLibraryItems.swift
+//  PreviewCopies.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/23/26.
@@ -12,7 +12,7 @@ import SwiftData
 import SwiftUI
 import Vision
 
-struct PreviewLibraryItems: PreviewModifier {
+struct PreviewCopies: PreviewModifier {
     static func makeSharedContext() async throws -> ModelContainer {
         let modelContainer = Container.shared.modelContainer()
         
@@ -23,9 +23,9 @@ struct PreviewLibraryItems: PreviewModifier {
         let editions = [hoppers, grinch, wandavision]
         
         editions.forEach({ edition in
-            let item = LibraryItem(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
+            let copy = Copy(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
             
-            modelContainer.mainContext.insert(item)
+            modelContainer.mainContext.insert(copy)
         })
         
         return modelContainer

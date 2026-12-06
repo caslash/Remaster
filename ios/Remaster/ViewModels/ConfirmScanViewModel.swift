@@ -32,14 +32,14 @@ public class ConfirmScanViewModel {
     
     public var libraryError: LibraryError?
     public var isDuplicate: Bool = false
-    public var duplicateItem: LibraryItem? = nil
+    public var duplicateCopy: Copy? = nil
     public var error: any Error?
     public var isSaving: Bool = false
-    public var savedItem: LibraryItem?
-    public var updatedItem: LibraryItem?
+    public var savedCopy: Copy?
+    public var updatedCopy: Copy?
     
     public var hasBarcodeMatch: Bool = false
-    public var titleDuplicates: [LibraryItem]?
+    public var titleDuplicates: [Copy]?
     public var titleDuplicateOwnedFormats: [DiscFormat.RawValue] {
         let formats = self.titleDuplicates?.map { $0.ownedFormats }.flatMap { $0 ?? [] } ?? []
         return DiscFormat.sortList(formats.unique())
@@ -55,24 +55,24 @@ public class ConfirmScanViewModel {
         self.isSaving = true
         
         Task {
-            let item = buildLibraryItem()
+            let copy = buildCopy()
             
             var failure: Error?
             
             do {
-                try await self.libraryService.addToLibrary(item, forceDuplicate: isRetry)
+                try await self.libraryService.addToLibrary(copy, forceDuplicate: isRetry)
             } catch {
                 failure = error
             }
             
             if failure == nil {
-                self.savedItem = item
+                self.savedCopy = copy
             }
             
             if let libraryFailure = failure as? LibraryError {
                 self.libraryError = libraryFailure
                 if libraryFailure == .duplicate {
-                    self.duplicateItem = item
+                    self.duplicateCopy = copy
                 } else {
                     self.isDuplicate = true
                 }
@@ -88,20 +88,20 @@ public class ConfirmScanViewModel {
         self.isSaving = true
         
         Task {
-            let item = buildLibraryItem()
+            let copy = buildCopy()
             
             var failure: Error?
             
-            var updatedCopy: LibraryItem? = nil
+            var updatedCopy: Copy? = nil
             
             do {
-                updatedCopy = try await self.libraryService.addFormatsToExistingCopy(item)
+                updatedCopy = try await self.libraryService.addFormatsToExistingCopy(copy)
             } catch {
                 failure = error
             }
             
             if failure == nil {
-                self.updatedItem = updatedCopy
+                self.updatedCopy = updatedCopy
             }
             
             if let failure {
@@ -132,10 +132,10 @@ public class ConfirmScanViewModel {
         }
     }
     
-    private func buildLibraryItem() -> LibraryItem {
-        let item: LibraryItem = .init(upc: self.edition.barcodes.upc, ean: self.edition.barcodes.ean, kind: self.edition.title?.kind.rawValue, tmdbId: self.edition.title?.tmdbId, ownedFormats: self.ownedFormats.map { $0.rawValue }, edition: self.edition)
+    private func buildCopy() -> Copy {
+        let copy: Copy = .init(upc: self.edition.barcodes.upc, ean: self.edition.barcodes.ean, kind: self.edition.title?.kind.rawValue, tmdbId: self.edition.title?.tmdbId, ownedFormats: self.ownedFormats.map { $0.rawValue }, edition: self.edition)
         
-        return item
+        return copy
     }
     
     private func getEditionHDRText() -> String {

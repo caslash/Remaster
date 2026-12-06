@@ -16,7 +16,7 @@ nonisolated enum LibrarySeeder {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         
-        let existing = (try? context.fetchCount(FetchDescriptor<LibraryItem>())) ?? 0
+        let existing = (try? context.fetchCount(FetchDescriptor<Copy>())) ?? 0
         guard existing == 0 else { return }
         
         var rng = SeededGenerator(seed: 42)
@@ -25,34 +25,34 @@ nonisolated enum LibrarySeeder {
         let missingImageRate = 0.1
         
         for _ in 0..<count {
-            var randomItem = editions.randomElement(using: &rng)!
+            var randomCopy = editions.randomElement(using: &rng)!
             let addedAt = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970 - Double.random(in: 0...(86_400 * 365 * 5), using: &rng))
             let randomPosterData: Data? = Double.random(in: 0..<1, using: &rng) >= missingImageRate ? posters.randomElement(using: &rng)! : nil
             
             if randomPosterData == nil {
-                randomItem.title?.posterURL = nil
-                randomItem.coverImageURL = nil
+                randomCopy.title?.posterURL = nil
+                randomCopy.coverImageURL = nil
             }
             
-            let fallbackOwnedFormats = randomItem.format?.rawValue != nil ? [randomItem.format!.rawValue] : []
+            let fallbackOwnedFormats = randomCopy.format?.rawValue != nil ? [randomCopy.format!.rawValue] : []
             
-            let item = LibraryItem(
-                upc: randomItem.barcodes.upc,
-                ean: randomItem.barcodes.ean,
-                kind: randomItem.title?.kind.rawValue,
-                tmdbId: randomItem.title?.tmdbId,
-                ownedFormats: randomItem.discContents?.map { $0.format.rawValue } ?? fallbackOwnedFormats,
-                edition: randomItem,
+            let copy = Copy(
+                upc: randomCopy.barcodes.upc,
+                ean: randomCopy.barcodes.ean,
+                kind: randomCopy.title?.kind.rawValue,
+                tmdbId: randomCopy.title?.tmdbId,
+                ownedFormats: randomCopy.discContents?.map { $0.format.rawValue } ?? fallbackOwnedFormats,
+                edition: randomCopy,
                 dateAdded: addedAt,
                 imageData: randomPosterData,
                 posterUpdatedAt: addedAt
             )
             
             if Double.random(in: 0..<1, using: &rng) >= 0.7 {
-                item.displayTitle = ["Alien", "Heat", "Arrival", "Dune", "Jaws", "Se7en", "Up", "Tenet"].randomElement(using: &rng)
+                copy.displayTitle = ["Alien", "Heat", "Arrival", "Dune", "Jaws", "Se7en", "Up", "Tenet"].randomElement(using: &rng)
             }
             
-            context.insert(item)
+            context.insert(copy)
         }
         
         do {
