@@ -58,14 +58,15 @@ extension Container {
     }
     
     private func createModelContainer(isStoredInMemoryOnly: Bool) -> ModelContainer {
-        let schema = Schema([
-            Copy.self
-        ])
-        
+        let schema = Schema(versionedSchema: CopySchemaV1.self)
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly, cloudKitDatabase: .none)
         
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            return try ModelContainer(
+                for: schema,
+                migrationPlan: AppMigrationPlan.self,
+                configurations: [configuration]
+            )
         } catch {
             fatalError("Failed to create ModelContainer: \(error)")
         }
