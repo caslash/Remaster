@@ -10,7 +10,7 @@ import SwiftData
 
 public enum AppMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [CopySchemaV1.self]
+        [RemasterSchemaV1.self]
     }
     
     public static var stages: [MigrationStage] {

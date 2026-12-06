@@ -1,5 +1,5 @@
 //
-//  CopySchemaV1.swift
+//  RemasterSchemaV1.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 12/6/26.
@@ -10,7 +10,7 @@ import OSLog
 import SwiftData
 import Vision
 
-public enum CopySchemaV1: VersionedSchema {
+public enum RemasterSchemaV1: VersionedSchema {
     public static var versionIdentifier = Schema.Version(1, 0, 0)
     public static var models: [any PersistentModel.Type] { [Copy.self] }
     
@@ -112,4 +112,4 @@ public enum CopySchemaV1: VersionedSchema {
     }
 }
 
-public typealias Copy = CopySchemaV1.Copy
+public typealias Copy = RemasterSchemaV1.Copy
