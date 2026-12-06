@@ -45,20 +45,20 @@ struct PosterFallbackImage: View {
     }
 }
 
-#Preview("Without Item") {
+#Preview("Without Copy") {
     PosterFallbackImage()
         .frame(width: LibraryCardView.POSTER_WIDTH, height: (LibraryCardView.POSTER_WIDTH*3)/2)
 }
 
 #if DEBUG && canImport(Vision)
-#Preview("With Item") {
+#Preview("With Copy") {
     let edition: Edition = Edition.hoppers
     
-    var item: LibraryItem {
+    var copy: Copy {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
     }
 
-    PosterFallbackImage(title: item.displayTitle)
+    PosterFallbackImage(title: copy.displayTitle)
         .frame(width: LibraryCardView.POSTER_WIDTH, height: (LibraryCardView.POSTER_WIDTH*3)/2)
 }
 #endif

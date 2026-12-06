@@ -22,7 +22,7 @@ struct ScanningView: View {
     
     @State private var selectedTitle: Title? = nil
     
-    let onSuccess: (LibraryItem, SaveType) -> Void
+    let onSuccess: (Copy, SaveType) -> Void
     
     private var scanFeedback: ScanFeedback {
         if viewModel.isFetching { return .processing }
@@ -80,9 +80,9 @@ struct ScanningView: View {
                     selectedTitle = title
                 }
                 .navigationDestination(item: $selectedTitle) { title in
-                    ConfirmTitleSearchView(title: title, barcode: viewModel.previousBarcode, shape: viewModel.previousShape) { item, saveType in
+                    ConfirmTitleSearchView(title: title, barcode: viewModel.previousBarcode, shape: viewModel.previousShape) { copy, saveType in
                         isTitleSearchPresented = false
-                        onSuccess(item, saveType)
+                        onSuccess(copy, saveType)
                     }
                 }
             }

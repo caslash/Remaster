@@ -1,5 +1,5 @@
 //
-//  LibraryItemDetailViewModel.swift
+//  CopyDetailViewModel.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/23/26.
@@ -12,16 +12,16 @@ import SwiftData
 import UIKit
 
 @Observable
-public class LibraryItemDetailViewModel {
+public class CopyDetailViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     @ObservationIgnored @Injected(\.posterService) private var posterService: any PosterStore
     
-    public var libraryItem: LibraryItem
+    public var copy: Copy
     public var edition: Edition?
     public var posterImage: UIImage?
     
     public var kind: Kind? {
-        if let kindString = libraryItem.kind {
+        if let kindString = copy.kind {
             return Kind(rawValue: kindString)
         }
         
@@ -29,15 +29,15 @@ public class LibraryItemDetailViewModel {
     }
     
     public var barcode: String? {
-        libraryItem.upc ?? libraryItem.ean
+        copy.upc ?? copy.ean
     }
     
     public var wasAddedByTitleSearch: Bool {
-        libraryItem.editionData == nil
+        copy.editionData == nil
     }
     
     public var highestFormat: DiscFormat? {
-        guard let ownedFormats = libraryItem.ownedFormats, let highestFormatString = DiscFormat.sortList(ownedFormats).first else { return edition?.format }
+        guard let ownedFormats = copy.ownedFormats, let highestFormatString = DiscFormat.sortList(ownedFormats).first else { return edition?.format }
         
         return DiscFormat(rawValue: highestFormatString)
     }
@@ -46,19 +46,19 @@ public class LibraryItemDetailViewModel {
     
     public private(set) var copies: Int = 0
     
-    init(libraryItem: LibraryItem) {
-        self.libraryItem = libraryItem
-        self.edition = libraryItem.getEdition()
+    init(copy: Copy) {
+        self.copy = copy
+        self.edition = copy.getEdition()
     }
     
     public func fetchPoster() {
         Task {
-            self.posterImage = await self.posterService.getPoster(persistentModelID: libraryItem.persistentModelID)
+            self.posterImage = await self.posterService.getPoster(persistentModelID: copy.persistentModelID)
         }
     }
     
     public func refreshCopies() {
-        self.copies = (try? libraryService.findAmountOfCopiesWithBarcode(upc: libraryItem.upc, ean: libraryItem.ean)) ?? 0
+        self.copies = (try? libraryService.findAmountOfCopiesWithBarcode(upc: copy.upc, ean: copy.ean)) ?? 0
     }
 
     public func observeLibraryChanges() async {
@@ -70,16 +70,16 @@ public class LibraryItemDetailViewModel {
     
     public func updateEditionTitle(_ title: Title) {
         do {
-            try self.libraryService.updateTitle(self.libraryItem, title: title)
-            self.edition = self.libraryItem.getEdition()
+            try self.libraryService.updateTitle(self.copy, title: title)
+            self.edition = self.copy.getEdition()
         } catch {
             self.error = error
         }
     }
     
-    public func deleteItem(onComplete: @escaping () -> Void) {
+    public func deleteCopy(onComplete: @escaping () -> Void) {
         do {
-            try self.libraryService.deleteFromLibrary(libraryItem)
+            try self.libraryService.deleteFromLibrary(copy)
             onComplete()
         } catch {
             self.error = error

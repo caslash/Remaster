@@ -20,15 +20,15 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @State private var selection: RemasterTab = .library
     @State private var isScannerPresented = false
-    @State private var newestLibraryItem: LibraryItem?
-    @State private var newestLibraryItemType: SaveType
+    @State private var newestCopy: Copy?
+    @State private var newestCopySaveType: SaveType
 
     var body: some View {
         TabView(selection: $selection) {
             Tab("Library", systemImage: "books.vertical", value: .library) {
-                LibraryView() { item, saveType in
-                    self.newestLibraryItem = item
-                    self.newestLibraryItemType = saveType
+                LibraryView() { copy, saveType in
+                    self.newestCopy = copy
+                    self.newestCopySaveType = saveType
                 }
             }
             .accessibilityIdentifier("tab.library")
@@ -52,16 +52,16 @@ struct ContentView: View {
         .environment(\.openScanner, OpenScannerAction(isPresented: $isScannerPresented))
         .environment(\.closeScanner, CloseScannerAction(isPresented: $isScannerPresented))
         .sheet(isPresented: $isScannerPresented) {
-            ScanningView() { item, saveType in
+            ScanningView() { copy, saveType in
                 isScannerPresented = false
-                self.newestLibraryItem = item
-                self.newestLibraryItemType = saveType
+                self.newestCopy = copy
+                self.newestCopySaveType = saveType
             }
             .environment(\.openScanner, OpenScannerAction(isPresented: $isScannerPresented))
             .environment(\.closeScanner, CloseScannerAction(isPresented: $isScannerPresented))
         }
-        .popup(item: $newestLibraryItem) { item in
-            AddedToLibraryView(libraryItem: item, saveType: newestLibraryItemType)
+        .popup(item: $newestCopy) { copy in
+            AddedToLibraryView(copy: copy, saveType: newestCopySaveType)
         } customize: {
             $0
                 .becomesKeyWindow(false)
@@ -73,9 +73,9 @@ struct ContentView: View {
         }
     }
     
-    init(libraryItem: LibraryItem? = nil) {
-        self._newestLibraryItem = State(initialValue: libraryItem)
-        self._newestLibraryItemType = State(initialValue: .new)
+    init(copy: Copy? = nil) {
+        self._newestCopy = State(initialValue: copy)
+        self._newestCopySaveType = State(initialValue: .new)
     }
 }
 
@@ -83,13 +83,13 @@ struct ContentView: View {
 #Preview {
     @Previewable @State var edition: Edition?
     
-    var item: LibraryItem? {
+    var copy: Copy? {
         return .init(upc: edition?.barcodes.upc, ean: edition?.barcodes.ean, kind: edition?.title?.kind.rawValue, tmdbId: edition?.title?.tmdbId, ownedFormats: edition?.discContents?.map { $0.format.rawValue }, edition: edition)
     }
     
     Group {
         if edition != nil {
-            ContentView(libraryItem: item)
+            ContentView(copy: copy)
         } else {
             ProgressView("Loading preview data...")
         }

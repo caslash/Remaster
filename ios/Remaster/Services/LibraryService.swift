@@ -17,36 +17,36 @@ public class LibraryService: LibraryManaging {
     @Injected(\.modelContainer) private var modelContainer: ModelContainer
     @Injected(\.posterService) private var posterService: any PosterStore
 
-    func addToLibrary(_ item: LibraryItem, forceDuplicate: Bool = false) async throws {
+    func addToLibrary(_ copy: Copy, forceDuplicate: Bool = false) async throws {
         do {
-            try await self.checkForDuplicate(item: item, skipCheck: forceDuplicate)
+            try await self.checkForDuplicate(copy: copy, skipCheck: forceDuplicate)
             
-            if item.ownedFormats != nil {
-                item.ownedFormats = DiscFormat.sortList(item.ownedFormats!)
+            if copy.ownedFormats != nil {
+                copy.ownedFormats = DiscFormat.sortList(copy.ownedFormats!)
             }
             
-            self.modelContainer.mainContext.insert(item)
+            self.modelContainer.mainContext.insert(copy)
             try self.modelContainer.mainContext.save()
         } catch {
             self.modelContainer.mainContext.rollback()
             throw error
         }
         
-        self.savePoster(item: item)
+        self.savePoster(copy: copy)
     }
     
-    func updateTitle(_ item: LibraryItem, title: Title) throws {
+    func updateTitle(_ copy: Copy, title: Title) throws {
         do {
-            if var itemEdition = item.getEdition() {
-                itemEdition.title = title
-                item.editionData = try JSONEncoder().encode(itemEdition)
+            if var copyEdition = copy.getEdition() {
+                copyEdition.title = title
+                copy.editionData = try JSONEncoder().encode(copyEdition)
             }
             
-            item.posterURL = title.posterURL ?? item.posterURL
-            item.displayTitle = title.name
-            item.year = title.year ?? item.year
-            item.kind = title.kind.rawValue
-            item.tmdbId = title.tmdbId
+            copy.posterURL = title.posterURL ?? copy.posterURL
+            copy.displayTitle = title.name
+            copy.year = title.year ?? copy.year
+            copy.kind = title.kind.rawValue
+            copy.tmdbId = title.tmdbId
             
             try self.modelContainer.mainContext.save()
         } catch {
@@ -54,12 +54,12 @@ public class LibraryService: LibraryManaging {
             throw error
         }
         
-        self.savePoster(item: item)
+        self.savePoster(copy: copy)
     }
 
-    func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? {
+    func findCopiesWithBarcode(_ barcode: String?) throws -> [Copy]? {
         guard let barcode else { return nil }
-        let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.upc == barcode || $0.ean == barcode }, sortBy: [
+        let descriptor: FetchDescriptor<Copy> = .init(predicate: #Predicate { $0.upc == barcode || $0.ean == barcode }, sortBy: [
             SortDescriptor(\.dateAdded, order: .reverse)
         ])
         let copies = try self.modelContainer.mainContext.fetch(descriptor)
@@ -68,21 +68,21 @@ public class LibraryService: LibraryManaging {
     
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int {
         guard upc != nil || ean != nil else { return 0 }
-        let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate {
+        let descriptor: FetchDescriptor<Copy> = .init(predicate: #Predicate {
             ($0.upc != nil && $0.upc == upc) || ($0.ean != nil && $0.ean == ean)
         })
         return try self.modelContainer.mainContext.fetchCount(descriptor)
     }
 
-    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]? {
+    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [Copy]? {
         guard let kind, let tmdbId else { return nil }
-        let descriptor: FetchDescriptor<LibraryItem> = .init(predicate: #Predicate { $0.kind == kind && $0.tmdbId == tmdbId })
+        let descriptor: FetchDescriptor<Copy> = .init(predicate: #Predicate { $0.kind == kind && $0.tmdbId == tmdbId })
         let copies = try self.modelContainer.mainContext.fetch(descriptor)
         return copies.isEmpty ? nil : copies
     }
     
-    func addFormatsToExistingCopy(_ item: LibraryItem) async throws -> LibraryItem {
-        let dupeAndFormats = try findDuplicateAndExtraFormats(newItem: item)
+    func addFormatsToExistingCopy(_ copy: Copy) async throws -> Copy {
+        let dupeAndFormats = try findDuplicateAndExtraFormats(newCopy: copy)
         
         if let (match, extraFormats) = dupeAndFormats {
             if extraFormats.isEmpty { return match }
@@ -107,9 +107,9 @@ public class LibraryService: LibraryManaging {
         }
     }
     
-    func deleteFromLibrary(_ item: LibraryItem) throws {
+    func deleteFromLibrary(_ copy: Copy) throws {
         do {
-            self.modelContainer.mainContext.delete(item)
+            self.modelContainer.mainContext.delete(copy)
             try self.modelContainer.mainContext.save()
         } catch {
             self.modelContainer.mainContext.rollback()
@@ -117,11 +117,11 @@ public class LibraryService: LibraryManaging {
         }
     }
     
-    private func savePoster(item: LibraryItem) {
-        if let posterURL = item.posterURL {
+    private func savePoster(copy: Copy) {
+        if let posterURL = copy.posterURL {
             Task {
                 do {
-                    try await self.posterService.savePoster(persistentModelID: item.persistentModelID, posterURL: posterURL)
+                    try await self.posterService.savePoster(persistentModelID: copy.persistentModelID, posterURL: posterURL)
                 } catch {
                     Self.logger.error("Failed to save poster for \(posterURL): \(error.localizedDescription)")
                 }
@@ -129,29 +129,29 @@ public class LibraryService: LibraryManaging {
         }
     }
     
-    private func checkForDuplicate(item: LibraryItem, skipCheck: Bool) async throws {
+    private func checkForDuplicate(copy: Copy, skipCheck: Bool) async throws {
         guard !skipCheck else { return }
         
-        let duplicates: [LibraryItem]?
+        let duplicates: [Copy]?
         
-        if item.upc != nil || item.ean != nil {
-            if let (_, extraFormats) = try findDuplicateAndExtraFormats(newItem: item) {
+        if copy.upc != nil || copy.ean != nil {
+            if let (_, extraFormats) = try findDuplicateAndExtraFormats(newCopy: copy) {
                 if extraFormats.isEmpty { throw LibraryError.duplicate }
                 throw LibraryError.extraFormat(formats: extraFormats)
             }
             
-            if let titleDuplicates = try findCopiesByTitle(kind: item.kind, tmdbId: item.tmdbId) {
+            if let titleDuplicates = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
                 let formats = DiscFormat.sortList(titleDuplicates.flatMap({ $0.ownedFormats ?? [] }).unique())
                 throw LibraryError.ownedInOtherFormats(formats: formats)
             }
             
             return
         } else {
-            duplicates = try findCopiesByTitle(kind: item.kind, tmdbId: item.tmdbId)
+            duplicates = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId)
         }
         
         guard let matches = duplicates else { return }
-        guard let selectedFormats = item.ownedFormats else { return }
+        guard let selectedFormats = copy.ownedFormats else { return }
         
         let existingOwnedFormats = Set(matches.flatMap({ $0.ownedFormats ?? [] }))
         
@@ -162,20 +162,20 @@ public class LibraryService: LibraryManaging {
         throw LibraryError.duplicate
     }
     
-    private func findDuplicateAndExtraFormats(newItem: LibraryItem) throws -> (match: LibraryItem, extraFormats: [DiscFormat.RawValue])? {
-        let barcodeMatches: [LibraryItem]? = if let upcMatch = try findCopiesWithBarcode(newItem.upc) {
+    private func findDuplicateAndExtraFormats(newCopy: Copy) throws -> (match: Copy, extraFormats: [DiscFormat.RawValue])? {
+        let barcodeMatches: [Copy]? = if let upcMatch = try findCopiesWithBarcode(newCopy.upc) {
             upcMatch
         } else {
-            try findCopiesWithBarcode(newItem.ean)
+            try findCopiesWithBarcode(newCopy.ean)
         }
         
         guard let barcodeMatches else { return nil }
-        let newOwnedFormats = newItem.ownedFormats ?? []
+        let newOwnedFormats = newCopy.ownedFormats ?? []
         
-        let titleMatches = barcodeMatches.filter { ($0.kind, $0.tmdbId) == (newItem.kind, newItem.tmdbId) }
+        let titleMatches = barcodeMatches.filter { ($0.kind, $0.tmdbId) == (newCopy.kind, newCopy.tmdbId) }
         guard !titleMatches.isEmpty else { return nil }
         
-        let copies: [(match: LibraryItem, extraFormats: [DiscFormat.RawValue])] = titleMatches.map {
+        let copies: [(match: Copy, extraFormats: [DiscFormat.RawValue])] = titleMatches.map {
             guard let ownedFormats = $0.ownedFormats else { return ($0, newOwnedFormats) }
             let extraFormats = newOwnedFormats.filter { !ownedFormats.contains($0) }
             return (match: $0, extraFormats: extraFormats)

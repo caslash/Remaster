@@ -12,13 +12,13 @@ import Vision
 #endif
 
 struct AddedToLibraryView: View {
-    let libraryItem: LibraryItem
+    let copy: Copy
     let saveType: SaveType
     
     var detail: String? {
-        guard let displayTitle = libraryItem.getEdition()?.upcTitle ?? libraryItem.displayTitle else { return nil }
+        guard let displayTitle = copy.getEdition()?.upcTitle ?? copy.displayTitle else { return nil }
         
-        let ownedFormats = libraryItem.ownedFormats ?? []
+        let ownedFormats = copy.ownedFormats ?? []
         
         return "\(displayTitle)\(ownedFormats.isEmpty ? "" : " · " + ownedFormats.joined(separator: " + "))"
     }
@@ -62,10 +62,10 @@ struct AddedToLibraryView: View {
 #Preview {
     let edition: Edition = Edition.hoppers
     
-    var item: LibraryItem {
+    var copy: Copy {
         return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
     }
 
-    AddedToLibraryView(libraryItem: item, saveType: .new)
+    AddedToLibraryView(copy: copy, saveType: .new)
 }
 #endif

@@ -23,7 +23,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     @ViewBuilder let manualEntry: () -> ManualEntry
     
     @State private var selectedTitle: Title?
-    let onSuccess: (LibraryItem, SaveType) -> Void
+    let onSuccess: (Copy, SaveType) -> Void
     
     @State private var flashlight = Flashlight()
     @State private var resumeFlashlight = false
@@ -52,7 +52,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
         isScanningSupported: Bool,
         feedback: ScanFeedback = .idle,
         onScanned: @escaping (String, VNBarcodeSymbology?) -> Void,
-        onSuccess: @escaping (LibraryItem, SaveType) -> Void,
+        onSuccess: @escaping (Copy, SaveType) -> Void,
         @ViewBuilder manualEntry: @escaping () -> ManualEntry
     ) {
         self.symbologies = symbologies
@@ -107,9 +107,9 @@ struct BarcodeScanner<ManualEntry: View>: View {
                                     selectedTitle = title
                                 }
                                 .navigationDestination(item: $selectedTitle) { title in
-                                    ConfirmTitleSearchView(title: title) { item, saveType in
+                                    ConfirmTitleSearchView(title: title) { copy, saveType in
                                         dismiss()
-                                        onSuccess(item, saveType)
+                                        onSuccess(copy, saveType)
                                     }
                                 }
                             } label: {

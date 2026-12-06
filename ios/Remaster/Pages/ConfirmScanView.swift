@@ -12,7 +12,7 @@ struct ConfirmScanView: View {
     @State private var viewModel: ConfirmScanViewModel
     @State private var isTitleSearchPresented = false
     
-    let onSuccess: (LibraryItem, SaveType) -> Void
+    let onSuccess: (Copy, SaveType) -> Void
     var edition: Edition {
         viewModel.edition
     }
@@ -103,8 +103,8 @@ struct ConfirmScanView: View {
                     isTitleSearchPresented = false
                 }
             }
-            .navigationDestination(item: $viewModel.duplicateItem) { item in
-                DuplicateView(barcode: item.upc ?? item.ean, isSaving: viewModel.isSaving, onDismiss: { dismiss() }) {
+            .navigationDestination(item: $viewModel.duplicateCopy) { copy in
+                DuplicateView(barcode: copy.upc ?? copy.ean, isSaving: viewModel.isSaving, onDismiss: { dismiss() }) {
                     viewModel.saveToLibrary(isRetry: true)
                 }
             }
@@ -143,22 +143,22 @@ struct ConfirmScanView: View {
             .alert(error: $viewModel.error) {
                 Button("OK") { }
             }
-            .onChange(of: viewModel.savedItem) { _, savedItem in
-                if let savedItem {
+            .onChange(of: viewModel.savedCopy) { _, savedCopy in
+                if let savedCopy {
                     dismiss()
-                    onSuccess(savedItem, .new)
+                    onSuccess(savedCopy, .new)
                 }
             }
-            .onChange(of: viewModel.updatedItem) { _, updatedItem in
-                if let updatedItem {
+            .onChange(of: viewModel.updatedCopy) { _, updatedCopy in
+                if let updatedCopy {
                     dismiss()
-                    onSuccess(updatedItem, .update)
+                    onSuccess(updatedCopy, .update)
                 }
             }
         }
     }
     
-    init(edition: Edition, onSuccess: @escaping (LibraryItem, SaveType) -> Void) {
+    init(edition: Edition, onSuccess: @escaping (Copy, SaveType) -> Void) {
         self.viewModel = ConfirmScanViewModel(edition: edition)
         self.onSuccess = onSuccess
     }
@@ -186,7 +186,7 @@ struct ConfirmScanView: View {
 #endif
 
 #if DEBUG
-#Preview("Duplicate Title", traits: .modifier(PreviewLibraryItems())) {
+#Preview("Duplicate Title", traits: .modifier(PreviewCopies())) {
     let edition: Edition = Edition.hoppers
     
     ConfirmScanView(edition: edition) { _, _ in }

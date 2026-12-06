@@ -39,8 +39,8 @@ nonisolated public class SimulatedBarcodeService: BarcodeServicing {
             for url in jsonURLs {
                 do {
                     let data = try Data(contentsOf: url)
-                    let item = try decoder.decode(Edition.self, from: data)
-                    editions.append(item)
+                    let edition = try decoder.decode(Edition.self, from: data)
+                    editions.append(edition)
                 } catch {
                     throw NetworkError.decodingError(error)
                 }

@@ -1,5 +1,5 @@
 //
-//  LibraryItem.swift
+//  Copy.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 11/21/26.
@@ -11,8 +11,8 @@ import OSLog
 import Vision
 
 @Model
-public final class LibraryItem {
-    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "LibraryItem")
+public final class Copy {
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "Copy")
     
     var upc: String?
     var ean: String?
@@ -52,8 +52,8 @@ public final class LibraryItem {
             do {
                 self.editionData = try encoder.encode(edition)
             } catch {
-                Self.logger.error("Failed to encode LibraryItem's edition: \(error)")
-                assertionFailure("Failed to encode LibraryItem's edition: \(error)")
+                Self.logger.error("Failed to encode Copy's edition: \(error)")
+                assertionFailure("Failed to encode Copy's edition: \(error)")
             }
         }
     }
@@ -101,7 +101,7 @@ public final class LibraryItem {
         do {
             return try decoder.decode(Edition.self, from: data)
         } catch {
-            Self.logger.error("Failed to decode saved LibraryItem's edition: \(error)")
+            Self.logger.error("Failed to decode saved Copy's edition: \(error)")
             return nil
         }
     }

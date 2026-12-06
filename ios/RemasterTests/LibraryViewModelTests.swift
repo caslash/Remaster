@@ -28,10 +28,10 @@ final class LibraryViewModelTests {
 
     @Test("Deleting from the card menu deletes that copy through the library service")
     func deleteGoesThroughTheService() {
-        let item = LibraryItem(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
         let viewModel = LibraryViewModel()
 
-        viewModel.deleteItem(item)
+        viewModel.deleteCopy(item)
 
         #expect(library.deleted.count == 1)
         #expect(library.deleted.first === item, "A different copy was deleted")
@@ -41,10 +41,10 @@ final class LibraryViewModelTests {
     @Test("A delete that fails is reported, not swallowed")
     func failedDeleteIsReported() {
         library.deleteError = LibraryError.duplicateNotFound
-        let item = LibraryItem(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
         let viewModel = LibraryViewModel()
 
-        viewModel.deleteItem(item)
+        viewModel.deleteCopy(item)
 
         #expect(viewModel.error != nil, "The failed delete wasn't reported")
         #expect((viewModel.error as? LibraryError) == .duplicateNotFound)
@@ -52,14 +52,14 @@ final class LibraryViewModelTests {
 
     @Test("A successful delete after a failed one doesn't leave the old error showing")
     func successAfterFailure() {
-        let item = LibraryItem(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
+        let item = Copy(upc: "043396648654", ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
         let viewModel = LibraryViewModel()
         library.deleteError = LibraryError.duplicateNotFound
-        viewModel.deleteItem(item)
+        viewModel.deleteCopy(item)
         viewModel.error = nil   // the alert's OK clears its binding
 
         library.deleteError = nil
-        viewModel.deleteItem(item)
+        viewModel.deleteCopy(item)
 
         #expect(viewModel.error == nil)
     }
@@ -68,18 +68,18 @@ final class LibraryViewModelTests {
 /// A LibraryManaging that records deletes and can be told to fail them. The
 /// other requirements aren't used by LibraryViewModel.
 final class RecordingLibrary: LibraryManaging {
-    var deleted: [LibraryItem] = []
+    var deleted: [Copy] = []
     var deleteError: Error?
 
-    func deleteFromLibrary(_ item: LibraryItem) throws {
+    func deleteFromLibrary(_ item: Copy) throws {
         if let deleteError { throw deleteError }
         deleted.append(item)
     }
 
-    nonisolated func addToLibrary(_ item: LibraryItem, forceDuplicate: Bool) async throws { }
-    func updateTitle(_ item: LibraryItem, title: Title) throws { }
-    func findCopiesWithBarcode(_ barcode: String?) throws -> [LibraryItem]? { nil }
+    nonisolated func addToLibrary(_ item: Copy, forceDuplicate: Bool) async throws { }
+    func updateTitle(_ item: Copy, title: Title) throws { }
+    func findCopiesWithBarcode(_ barcode: String?) throws -> [Copy]? { nil }
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int { 0 }
-    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [LibraryItem]? { nil }
-    nonisolated func addFormatsToExistingCopy(_ item: LibraryItem) async throws -> LibraryItem { item }
+    func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [Copy]? { nil }
+    nonisolated func addFormatsToExistingCopy(_ item: Copy) async throws -> Copy { item }
 }

@@ -59,7 +59,7 @@ extension Container {
     
     private func createModelContainer(isStoredInMemoryOnly: Bool) -> ModelContainer {
         let schema = Schema([
-            LibraryItem.self
+            Copy.self
         ])
         
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly, cloudKitDatabase: .none)
