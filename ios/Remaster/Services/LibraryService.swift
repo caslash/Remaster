@@ -50,7 +50,6 @@ public class LibraryService: LibraryManaging {
             }
             
             copy.posterURL = title.posterURL ?? copy.posterURL
-            copy.displayTitle = title.name
             copy.year = title.year ?? copy.year
             copy.kind = title.kind.rawValue
             copy.tmdbId = title.tmdbId
@@ -155,7 +154,7 @@ public class LibraryService: LibraryManaging {
     
     private func createTitleFromCopy(_ copy: Copy) throws -> Title? {
         return Title(
-            displayTitle: copy.displayTitle ?? "Unknown",
+            displayTitle: copy.getEdition()?.title?.name ?? copy.displayTitle ?? "Unknown",
             year: copy.year,
             posterURL: copy.posterURL,
             kind: copy.kind,

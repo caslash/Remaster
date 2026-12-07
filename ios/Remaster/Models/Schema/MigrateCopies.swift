@@ -36,12 +36,17 @@ public nonisolated enum MigrateCopies {
                 )
                 for copy in copies {
                     copy.title = title
+                    if let upcTitle = copy.getEdition()?.upcTitle {
+                        copy.displayTitle = upcTitle
+                    }
                 }
             } else {
                 for copy in copies {
+                    let edition = copy.getEdition()
                     let poster = legacy(for: copy)
+                    
                     copy.title = .init(
-                        displayTitle: copy.displayTitle ?? "Unknown",
+                        displayTitle: edition?.upcTitle ?? copy.displayTitle ?? "Unknown",
                         year: copy.year,
                         posterURL: poster?.posterURL ?? copy.posterURL,
                         kind: copy.kind,
@@ -50,6 +55,9 @@ public nonisolated enum MigrateCopies {
                         updatedAt: copy.dateAdded,
                         imageData: poster?.imageData
                     )
+                    if let upcTitle = edition?.upcTitle {
+                        copy.displayTitle = upcTitle
+                    }
                 }
             }
         }

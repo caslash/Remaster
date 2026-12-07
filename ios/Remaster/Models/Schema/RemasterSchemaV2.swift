@@ -38,7 +38,7 @@ public enum RemasterSchemaV2: VersionedSchema {
             self.ean = ean
             self.kind = kind
             self.tmdbId = tmdbId
-            self.displayTitle = edition?.title?.name ?? edition?.upcTitle
+            self.displayTitle = edition?.upcTitle
             self.posterURL = edition?.title?.posterURL ?? edition?.coverImageURL
             self.year = edition?.title?.year ?? edition?.year
             self.dateAdded = dateAdded

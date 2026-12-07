@@ -89,7 +89,7 @@ struct TitleDetailView: View {
             
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("\(viewModel.title.displayTitle) along with ^[\(viewModel.copies.count) copy](inflect: true) will be removed from your library on this iPhone")
+            Text("\(viewModel.title.displayTitle) along with ^[\(viewModel.copies.count) copy](inflect: true) will be removed from your library on this iPhone.")
         }
         .alert(error: $viewModel.error) {
             Button("OK") { }

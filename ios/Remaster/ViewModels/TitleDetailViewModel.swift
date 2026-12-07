@@ -49,7 +49,7 @@ public class TitleDetailViewModel {
     }
     
     public func refreshCopies() {
-        self.copies = (try? self.libraryService.findCopiesByTitle(kind: self.title.kind, tmdbId: self.title.tmdbId)) ?? title.copies
+        self.copies = self.title.copies
     }
     
     public func observeLibraryChanges() async {
