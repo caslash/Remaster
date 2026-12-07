@@ -30,7 +30,7 @@ public enum AppMigrationPlan: SchemaMigrationPlan {
                 )
             )
             
-            MigrateCopies.migrate(copies: &copies)
+            MigrateCopies.migrate(copies: copies)
             
             try context.save()
         }

@@ -57,7 +57,9 @@ nonisolated enum LibrarySeeder {
             copies.append(copy)
         }
         
-        MigrateCopies.migrate(copies: &copies)
+        MigrateCopies.migrate(copies: copies.sorted { lhs, rhs in
+            lhs.dateAdded > rhs.dateAdded
+        })
         
         for copy in copies {
             context.insert(copy)

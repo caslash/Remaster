@@ -5,8 +5,8 @@
 //  Created by Cameron Slash on 12/6/26.
 //
 
-public nonisolated struct MigrateCopies {
-    public static func migrate(copies: inout [Copy]) {
+public nonisolated enum MigrateCopies {
+    public static func migrate(copies: [RemasterSchemaV2.Copy]) {
         let groupedCopies = Dictionary(grouping: copies) { copy in
             TitleGroupKey(kind: copy.kind, tmdbId: copy.tmdbId)
         }
@@ -15,7 +15,7 @@ public nonisolated struct MigrateCopies {
             if group.tmdbId != nil {
                 let newestCopy = copies.first
                 let newestCopyTMDBTitle = newestCopy?.getEdition()?.title
-                let title: Title = .init(
+                let title: RemasterSchemaV2.Title = .init(
                     displayTitle: newestCopyTMDBTitle?.name ?? newestCopy?.displayTitle ?? "Unknown",
                     year: newestCopyTMDBTitle?.year ?? newestCopy?.year,
                     posterURL: newestCopyTMDBTitle?.posterURL ?? newestCopy?.posterURL,
