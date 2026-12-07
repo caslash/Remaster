@@ -10,9 +10,11 @@ import SwiftUI
 struct TitleDetailView: View {
     @State private var viewModel: TitleDetailViewModel
     @State private var showDeleteConfirmation = false
+    @State private var isTitleSearchPresented = false
     @State private var editingCopy: Copy?
     
     let onDelete: () -> Void
+    let onTitleChange: (Title) -> Void
     
     var body: some View {
         Form {
@@ -44,15 +46,41 @@ struct TitleDetailView: View {
                 }
             }
             
+            if viewModel.title.tmdbId == nil {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Title not confirmed", systemImage: "exclamationmark.triangle")
+                            .font(.headline)
+                            .foregroundStyle(.orange)
+                        
+                        Text("We couldn't tell which movie or show this disc is. Find it to get the poster and year, and so upgrades can be checked.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        
+                        Button("Find This Title") {
+                            isTitleSearchPresented = true
+                        }
+                        .fontWeight(.bold)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .accessibilityIdentifier("page.titleDetail.findTitle")
+                    }
+                }
+            }
+            
             ForEach(viewModel.copies) { copy in
                 Section {
                     CopySectionView(copy: copy)
                 } header: {
                     HStack {
-                        if let displayTitle = copy.displayTitle {
+                        if viewModel.copies.count > 1, let displayTitle = copy.displayTitle {
                             Text(displayTitle)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .textCase(.uppercase)
+                                .font(.footnote)
+                        } else {
+                            Text("Your Copy")
                                 .textCase(.uppercase)
                                 .font(.footnote)
                         }
@@ -68,10 +96,12 @@ struct TitleDetailView: View {
             }
             
             Section {
-                Button("Delete from Library", role: .destructive) {
-                    showDeleteConfirmation = true
+                if viewModel.copies.count == 1 {
+                    Button("Delete from Library", role: .destructive) {
+                        showDeleteConfirmation = true
+                    }
+                    .accessibilityIdentifier("page.titleDetail.delete")
                 }
-                .accessibilityIdentifier("page.copyDetail.delete")
             } footer: {
                 Text("Your library is stored only on this iPhone")
             }
@@ -94,6 +124,19 @@ struct TitleDetailView: View {
         .alert(error: $viewModel.error) {
             Button("OK") { }
         }
+        .navigationDestination(isPresented: $isTitleSearchPresented) {
+            if let copy = viewModel.copy {
+                TitleSearchView(searchType: .titleNotConfirmed(
+                    upc: copy.upc ?? copy.ean ?? "",
+                    prefillQuery: viewModel.copyUPCTitle ?? ""
+                )) { title in
+                    viewModel.updateTitle(title) { newTitle in
+                        onTitleChange(newTitle)
+                    }
+                    isTitleSearchPresented = false
+                }
+            }
+        }
         .task {
             viewModel.fetchPoster()
             await viewModel.observeLibraryChanges()
@@ -103,9 +146,10 @@ struct TitleDetailView: View {
         }
     }
     
-    init(title: Title, onDelete: @escaping () -> Void) {
+    init(title: Title, onDelete: @escaping () -> Void, onTitleChange: @escaping (Title) -> Void) {
         self.viewModel = TitleDetailViewModel(title: title)
         self.onDelete = onDelete
+        self.onTitleChange = onTitleChange
     }
     
     func getSubtitleText() -> String {
@@ -119,8 +163,10 @@ struct TitleDetailView: View {
             entries.append(year.formatted(.number.grouping(.never)))
         }
         
-        if viewModel.copies.count > 0 {
+        if viewModel.copies.count > 1 {
             entries.append(String(AttributedString(localized: "^[\(viewModel.copies.count) copy](inflect: true)").characters))
+        } else {
+            if let distributor = viewModel.distributor { entries.append(distributor) }
         }
         
         return entries.joined(separator: " · ")
@@ -128,5 +174,5 @@ struct TitleDetailView: View {
 }
 
 #Preview {
-    TitleDetailView(title: Title.shrek, onDelete: { })
+    TitleDetailView(title: Title.shrek, onDelete: { }, onTitleChange: { _ in })
 }

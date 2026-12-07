@@ -17,33 +17,33 @@ struct CopySectionView: View {
     var body: some View {
         if copy.kind == "tv", let seasons = copy.seasonNote {
             LabeledContent("Seasons", value: seasons)
-                .accessibilityIdentifier("page.copySection.seasons")
+                .accessibilityIdentifier("page.titleDetail.copySection.seasons")
         }
         
         if let ownedFormats = copy.ownedFormats {
             LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
-                .accessibilityIdentifier("page.copySection.formats")
+                .accessibilityIdentifier("page.titleDetail.copySection.formats")
         }
         
         if let hdrFormats = edition?.hdr, !hdrFormats.isEmpty {
             LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
-                .accessibilityIdentifier("page.copySection.hdr")
+                .accessibilityIdentifier("page.titleDetail.copySection.hdr")
         }
         
         if wasAddedByTitleSearch {
             LabeledContent("Edition", value: "Unknown")
-                .accessibilityIdentifier("page.copySection.edition")
+                .accessibilityIdentifier("page.titleDetail.copySection.edition")
         } else if let editionText = edition?.editionText {
             LabeledContent("Edition", value: editionText)
-                .accessibilityIdentifier("page.copySection.edition")
+                .accessibilityIdentifier("page.titleDetail.copySection.edition")
         }
         
         LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))
-            .accessibilityIdentifier("page.copySection.dateAdded")
+            .accessibilityIdentifier("page.titleDetail.copySection.dateAdded")
         
         if let upc = copy.upc ?? copy.ean {
             LabeledContent("UPC", value: upc)
-                .accessibilityIdentifier("page.copySection.upc")
+                .accessibilityIdentifier("page.titleDetail.copySection.upc")
         }
     }
     

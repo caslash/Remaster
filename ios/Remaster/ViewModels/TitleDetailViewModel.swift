@@ -37,6 +37,27 @@ public class TitleDetailViewModel {
         return DiscFormat(rawValue: highestFormatString)
     }
     
+    public var copy: Copy? {
+        if self.title.copies.count == 1 {
+            return self.title.copies.first
+        }
+        return nil
+    }
+    
+    public var copyUPCTitle: String? {
+        if let copy {
+            return copy.getEdition()?.upcTitle
+        }
+        return nil
+    }
+    
+    public var distributor: String? {
+        if let copy {
+            return copy.getEdition()?.distributor
+        }
+        return nil
+    }
+    
     init(title: Title) {
         self.title = title
         self.copies = title.copies
@@ -56,6 +77,18 @@ public class TitleDetailViewModel {
         self.refreshCopies()
         for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave) {
             self.refreshCopies()
+        }
+    }
+    
+    public func updateTitle(_ tmdbTitle: TMDBTitle, onComplete: @escaping (Title) -> Void) {
+        guard let copy else { return }
+        do {
+            try self.libraryService.updateTitle(copy, title: tmdbTitle)
+            if let newTitle = copy.title {
+                onComplete(newTitle)
+            }
+        } catch {
+            self.error = error
         }
     }
     

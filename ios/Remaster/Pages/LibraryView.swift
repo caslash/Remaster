@@ -104,6 +104,8 @@ struct LibraryView: View {
                     NavigationStack {
                         TitleDetailView(title: selection) {
                             self.selection = nil
+                        } onTitleChange: { newTitle in
+                            self.selection = newTitle
                         }
                     }
                     .id(selection.persistentModelID)
@@ -117,10 +119,13 @@ struct LibraryView: View {
                     .background(Color(.secondarySystemBackground))
                     .navigationTitle("Library")
                     .navigationSubtitle(!titles.isEmpty ? "^[\(filteredTitles.count) title](inflect: true)" : "")
-                    .navigationDestination(item: $selection) { title in
-                        TitleDetailView(title: title) {
+                    .navigationDestination(item: $selection) { selection in
+                        TitleDetailView(title: selection) {
                             self.selection = nil
+                        } onTitleChange: { newTitle in
+                            self.selection = newTitle
                         }
+                        .id(selection.persistentModelID)
                     }
                     .safeAreaBar(edge: .top, spacing: 0) {
                         if !titles.isEmpty {
