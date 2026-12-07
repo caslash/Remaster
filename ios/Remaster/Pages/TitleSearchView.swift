@@ -12,7 +12,7 @@ struct TitleSearchView: View {
     @FocusState private var isSearchFocused
     
     let searchType: TitleSearchType
-    let onSelect: (Title) -> Void
+    let onSelect: (TMDBTitle) -> Void
     
     var body: some View {
         List {
@@ -100,7 +100,7 @@ struct TitleSearchView: View {
         }
     }
     
-    init(searchType: TitleSearchType, onSelect: @escaping (Title) -> Void) {
+    init(searchType: TitleSearchType, onSelect: @escaping (TMDBTitle) -> Void) {
         self.viewModel = TitleSearchViewModel(searchType: searchType)
         self.searchType = searchType
         self.onSelect = onSelect

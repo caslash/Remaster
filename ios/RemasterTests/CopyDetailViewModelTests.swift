@@ -68,7 +68,7 @@ final class CopyDetailViewModelTests {
 
     @Test("A copy added by title search is marked as such, with no edition")
     func titleSearchCopy() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue])
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue])
 
         let viewModel = makeViewModel(for: item)
 
@@ -116,7 +116,7 @@ final class CopyDetailViewModelTests {
 
     @Test("A copy added by title search after a failed lookup keeps its barcode for the footer")
     func titleSearchCopyWithBarcode() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: [DiscFormat.bluray.rawValue], barcode: "043396648654")
 
         let viewModel = makeViewModel(for: item)
 
@@ -127,14 +127,14 @@ final class CopyDetailViewModelTests {
 
     @Test("The barcode falls back to the EAN when there's no UPC")
     func barcodeFallsBackToEAN() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil, barcode: "0043396648654")
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil, barcode: "0043396648654")
 
         #expect(makeViewModel(for: item).barcode == "0043396648654")
     }
 
     @Test("A copy added by title search with no barcode has none to show")
     func titleSearchCopyWithoutBarcode() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
 
         #expect(makeViewModel(for: item).barcode == nil)
     }
@@ -197,14 +197,14 @@ final class CopyDetailViewModelTests {
 
     @Test("A copy added by title search badges its highest picked format")
     func badgeForTitleSearchCopy() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: ["DVD", "Blu-ray"])
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: ["DVD", "Blu-ray"])
 
         #expect(makeViewModel(for: item).highestFormat == .bluray)
     }
 
     @Test("A copy with no formats and no edition shows no badge")
     func noBadgeWithoutFormatsOrEdition() {
-        let item = Copy(title: Title(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
+        let item = Copy(title: TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers"), ownedFormats: nil)
 
         #expect(makeViewModel(for: item).highestFormat == nil)
     }
@@ -348,7 +348,7 @@ final class CopyDetailViewModelTests {
     // MARK: - Helpers
 
     /// The title the Grinch disc is matched to (RMSTR-74).
-    private static let grinch = Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
+    private static let grinch = TMDBTitle(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
                                       posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
     private func makeViewModel(for item: Copy) -> CopyDetailViewModel {

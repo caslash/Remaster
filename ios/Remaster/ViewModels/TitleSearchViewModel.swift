@@ -82,7 +82,7 @@ public class TitleSearchViewModel {
 }
 
 public enum TitleSearchState {
-    case idle, loading, waitingToRetry(until: Date, attempt: Int), results([Title]), noMatches, failed(TitleSearchError)
+    case idle, loading, waitingToRetry(until: Date, attempt: Int), results([TMDBTitle]), noMatches, failed(TitleSearchError)
 }
 
 public enum TitleSearchType {

@@ -18,7 +18,7 @@ struct LibraryView: View {
     @State private var viewModel: LibraryViewModel
     @State private var selection: Copy? = nil
     @State private var isTitleSearchPresented = false
-    @State private var selectedTitle: Title? = nil
+    @State private var selectedTitle: TMDBTitle? = nil
     
     @Query(sort: \Copy.dateAdded, order: .reverse) private var copies: [Copy]
     

@@ -68,7 +68,7 @@ public class CopyDetailViewModel {
         }
     }
     
-    public func updateEditionTitle(_ title: Title) {
+    public func updateEditionTitle(_ title: TMDBTitle) {
         do {
             try self.libraryService.updateTitle(self.copy, title: title)
             self.edition = self.copy.getEdition()

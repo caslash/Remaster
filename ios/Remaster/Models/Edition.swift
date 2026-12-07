@@ -30,7 +30,7 @@ public nonisolated struct Edition: Codable, Identifiable {
     var audio: String?
     var subtitles: [String]?
     var hasDigital: Bool?
-    var title: Title?
+    var title: TMDBTitle?
     var unmatchedTitle: Bool
     
     var editionText: String? { getEditionText() }

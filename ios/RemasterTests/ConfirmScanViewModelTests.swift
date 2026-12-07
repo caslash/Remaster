@@ -475,7 +475,7 @@ struct ConfirmScanViewModelTests {
     }
 
     /// The title `edition()` is matched to.
-    private static let testTitle = Title(tmdbId: "1", kind: .movie, name: "Test", year: nil, posterURL: nil)
+    private static let testTitle = TMDBTitle(tmdbId: "1", kind: .movie, name: "Test", year: nil, posterURL: nil)
 
     private func seed(_ item: Copy) throws {
         let context = Container.shared.modelContainer().mainContext
@@ -485,7 +485,7 @@ struct ConfirmScanViewModelTests {
 
     /// The search result the Grinch disc is matched to in the simulated
     /// search (ios/Mocks/Titles.bundle/grinch.json).
-    private static let grinch = Title(
+    private static let grinch = TMDBTitle(
         tmdbId: "8871",
         kind: .movie,
         name: "How the Grinch Stole Christmas",

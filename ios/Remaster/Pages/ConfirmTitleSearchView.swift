@@ -115,7 +115,7 @@ struct ConfirmTitleSearchView: View {
         }
     }
     
-    init(title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (Copy, SaveType) -> Void) {
+    init(title: TMDBTitle, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (Copy, SaveType) -> Void) {
         self.viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         self.onSuccess = onSuccess
     }

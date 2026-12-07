@@ -24,6 +24,8 @@ nonisolated enum LibrarySeeder {
         let posters: [Data] = (0..<12).map { _ in ArtworkGenerator().makeImageData(using: &rng) }
         let missingImageRate = 0.1
         
+        var copies = [Copy]()
+        
         for _ in 0..<count {
             var randomCopy = editions.randomElement(using: &rng)!
             let addedAt = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970 - Double.random(in: 0...(86_400 * 365 * 5), using: &rng))
@@ -52,6 +54,12 @@ nonisolated enum LibrarySeeder {
                 copy.displayTitle = ["Alien", "Heat", "Arrival", "Dune", "Jaws", "Se7en", "Up", "Tenet"].randomElement(using: &rng)
             }
             
+            copies.append(copy)
+        }
+        
+        MigrateCopies.migrate(copies: &copies)
+        
+        for copy in copies {
             context.insert(copy)
         }
         

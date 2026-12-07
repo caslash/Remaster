@@ -31,8 +31,8 @@ import Vision
 struct ConfirmTitleSearchViewModelTests {
     private let container: ModelContainer
 
-    private let hoppers = Title(tmdbId: "1061474", kind: .movie, name: "Hoppers", year: 2026)
-    private let wandaVision = Title(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021)
+    private let hoppers = TMDBTitle(tmdbId: "1061474", kind: .movie, name: "Hoppers", year: 2026)
+    private let wandaVision = TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021)
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -229,7 +229,7 @@ struct ConfirmTitleSearchViewModelTests {
 
     /// Picks Blu-ray, applies `configure`, saves with the given barcode, and
     /// returns the copy as stored.
-    private func save(_ title: Title, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, configure: (ConfirmTitleSearchViewModel) -> Void = { _ in }) async throws -> Copy {
+    private func save(_ title: TMDBTitle, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, configure: (ConfirmTitleSearchViewModel) -> Void = { _ in }) async throws -> Copy {
         let viewModel = ConfirmTitleSearchViewModel(title: title, barcode: barcode, shape: shape)
         viewModel.ownedFormats = [.bluray]
         configure(viewModel)

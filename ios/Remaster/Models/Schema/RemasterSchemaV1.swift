@@ -62,7 +62,7 @@ public enum RemasterSchemaV1: VersionedSchema {
             }
         }
         
-        public init(title: Title, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
+        public init(title: TMDBTitle, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
             if let barcode {
                 if case .upce = symbology {
                     self.upc = barcode
@@ -111,5 +111,3 @@ public enum RemasterSchemaV1: VersionedSchema {
         }
     }
 }
-
-public typealias Copy = RemasterSchemaV1.Copy

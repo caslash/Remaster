@@ -24,6 +24,13 @@ struct PreviewCopies: PreviewModifier {
         
         editions.forEach({ edition in
             let copy = Copy(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
+            copy.title = Title(
+                displayTitle: copy.displayTitle ?? "Unknown",
+                year: copy.year,
+                posterURL: copy.posterURL,
+                kind: copy.kind,
+                tmdbId: copy.tmdbId
+            )
             
             modelContainer.mainContext.insert(copy)
         })

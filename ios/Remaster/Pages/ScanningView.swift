@@ -20,7 +20,7 @@ struct ScanningView: View {
     
     @State private var isResultRevealed = false
     
-    @State private var selectedTitle: Title? = nil
+    @State private var selectedTitle: TMDBTitle? = nil
     
     let onSuccess: (Copy, SaveType) -> Void
     

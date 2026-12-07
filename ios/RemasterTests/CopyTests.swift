@@ -207,7 +207,7 @@ struct CopyTests {
 
     @Test("A copy added by title search keeps its season note")
     func titleSearchCopyKeepsSeasonNote() {
-        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
+        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
 
         #expect(item.seasonNote == "Season 1")
     }
@@ -224,7 +224,7 @@ struct CopyTests {
 
     @Test("A title with no poster or year leaves those grid fields empty")
     func titleSearchCopyWithSparseTitle() {
-        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
+        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
 
         #expect(item.displayTitle == "WandaVision")
         #expect(item.posterURL == nil)
@@ -234,7 +234,7 @@ struct CopyTests {
 
     // MARK: - Helpers
 
-    private let hoppers = Title(
+    private let hoppers = TMDBTitle(
         tmdbId: "1061474",
         kind: .movie,
         name: "Hoppers",

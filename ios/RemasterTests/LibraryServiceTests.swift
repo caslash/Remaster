@@ -613,7 +613,7 @@ final class LibraryServiceTests {
     func manualOtherKindSaves() async throws {
         try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
 
-        let show = Title(tmdbId: "1084242", kind: .tv, name: "Not Zootopia")
+        let show = TMDBTitle(tmdbId: "1084242", kind: .tv, name: "Not Zootopia")
         try await service.addToLibrary(manualItem(title: show, formats: [.bluray]))
 
         #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
@@ -996,7 +996,7 @@ final class LibraryServiceTests {
         disc.year = 2000
         try seed(disc)
 
-        try service.updateTitle(disc, title: Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas"))
+        try service.updateTitle(disc, title: TMDBTitle(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas"))
 
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.posterURL == retailCover, "The retail cover was dropped for a title with no poster")
@@ -1077,12 +1077,12 @@ final class LibraryServiceTests {
         try container.mainContext.save()
     }
 
-    private var zootopia: Title {
+    private var zootopia: TMDBTitle {
         get throws { try Fixtures.decode(Fixtures.comboPack).title! }
     }
 
     /// The title the Grinch disc (0191329282809) is matched to in RMSTR-74.
-    private let grinch = Title(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
+    private let grinch = TMDBTitle(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000,
                                posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
     /// A scanned disc whose title wasn't matched, as the Grinch disc saves.
@@ -1091,11 +1091,11 @@ final class LibraryServiceTests {
     }
 
     /// A second title, for barcodes shared by several titles (a box set).
-    private let shrek2 = Title(tmdbId: "809", kind: .movie, name: "Shrek 2")
+    private let shrek2 = TMDBTitle(tmdbId: "809", kind: .movie, name: "Shrek 2")
 
     /// A scanned disc with the formats under test, added the given number of
     /// days ago (the tie-break between equally good copies is the newest).
-    private func disc(upc: String, title: Title, formats: [DiscFormat], addedDaysAgo: Int = 0) throws -> Copy {
+    private func disc(upc: String, title: TMDBTitle, formats: [DiscFormat], addedDaysAgo: Int = 0) throws -> Copy {
         let disc = try item(upc: upc, ean: nil, title: title)
         disc.ownedFormats = formats.map(\.rawValue)
         disc.dateAdded = Date.now.addingTimeInterval(TimeInterval(-addedDaysAgo * 86_400))
@@ -1104,7 +1104,7 @@ final class LibraryServiceTests {
 
     /// A copy added by title search (RMSTR-17): a title and formats, with no
     /// barcode and no edition.
-    private func manualItem(title: Title, formats: [DiscFormat]) -> Copy {
+    private func manualItem(title: TMDBTitle, formats: [DiscFormat]) -> Copy {
         Copy(
             upc: nil,
             ean: nil,
@@ -1117,7 +1117,7 @@ final class LibraryServiceTests {
 
     /// A library entry built the way ConfirmScanViewModel builds one, from an
     /// edition with just the barcodes and TMDB title under test.
-    private func item(upc: String?, ean: String?, title: Title?) throws -> Copy {
+    private func item(upc: String?, ean: String?, title: TMDBTitle?) throws -> Copy {
         let edition = try edition(upc: upc, ean: ean, title: title)
         return Copy(
             upc: edition.barcodes.upc,
@@ -1129,7 +1129,7 @@ final class LibraryServiceTests {
         )
     }
 
-    private func edition(upc: String?, ean: String?, title: Title?) throws -> Edition {
+    private func edition(upc: String?, ean: String?, title: TMDBTitle?) throws -> Edition {
         var barcodes: [String] = []
         if let upc { barcodes.append(#""upc": "\#(upc)""#) }
         if let ean { barcodes.append(#""ean": "\#(ean)""#) }

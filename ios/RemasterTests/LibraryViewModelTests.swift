@@ -77,9 +77,10 @@ final class RecordingLibrary: LibraryManaging {
     }
 
     nonisolated func addToLibrary(_ item: Copy, forceDuplicate: Bool) async throws { }
-    func updateTitle(_ item: Copy, title: Title) throws { }
+    func updateTitle(_ item: Copy, title: TMDBTitle) throws { }
     func findCopiesWithBarcode(_ barcode: String?) throws -> [Copy]? { nil }
     func findAmountOfCopiesWithBarcode(upc: String?, ean: String?) throws -> Int { 0 }
     func findCopiesByTitle(kind: String?, tmdbId: String?) throws -> [Copy]? { nil }
+    func findTitle(kind: Kind.RawValue?, tmdbId: String?) throws -> Title? { nil }
     nonisolated func addFormatsToExistingCopy(_ item: Copy) async throws -> Copy { item }
 }

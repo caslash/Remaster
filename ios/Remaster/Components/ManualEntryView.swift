@@ -5,7 +5,7 @@ struct ManualEntryView: View {
     @Environment(\.closeScanner) private var closeScanner
     @State private var upc: String = ""
     @FocusState private var isSearchFocused: Bool
-    @State private var selectedTitle: Title? = nil
+    @State private var selectedTitle: TMDBTitle? = nil
     
     var isFetching: Bool = false
     var error: (any Error)?

@@ -25,6 +25,12 @@ public class LibraryService: LibraryManaging {
                 copy.ownedFormats = DiscFormat.sortList(copy.ownedFormats!)
             }
             
+            if let title = try self.findTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
+                copy.title = title
+            } else {
+                copy.title = try self.createTitleFromCopy(copy)
+            }
+            
             self.modelContainer.mainContext.insert(copy)
             try self.modelContainer.mainContext.save()
         } catch {
@@ -35,7 +41,7 @@ public class LibraryService: LibraryManaging {
         self.savePoster(copy: copy)
     }
     
-    func updateTitle(_ copy: Copy, title: Title) throws {
+    func updateTitle(_ copy: Copy, title: TMDBTitle) throws {
         do {
             if var copyEdition = copy.getEdition() {
                 copyEdition.title = title
@@ -81,6 +87,12 @@ public class LibraryService: LibraryManaging {
         return copies.isEmpty ? nil : copies
     }
     
+    func findTitle(kind: Kind.RawValue?, tmdbId: String?) throws -> Title? {
+        guard let tmdbId else { return nil }
+        let descriptor: FetchDescriptor<Title> = .init(predicate: #Predicate { $0.kind == kind && $0.tmdbId == tmdbId })
+        return try self.modelContainer.mainContext.fetch(descriptor).first
+    }
+    
     func addFormatsToExistingCopy(_ copy: Copy) async throws -> Copy {
         let dupeAndFormats = try findDuplicateAndExtraFormats(newCopy: copy)
         
@@ -115,6 +127,16 @@ public class LibraryService: LibraryManaging {
             self.modelContainer.mainContext.rollback()
             throw error
         }
+    }
+    
+    private func createTitleFromCopy(_ copy: Copy) throws -> Title? {
+        return Title(
+            displayTitle: copy.displayTitle ?? "Unknown",
+            year: copy.year,
+            posterURL: copy.posterURL,
+            kind: copy.kind,
+            tmdbId: copy.tmdbId
+        )
     }
     
     private func savePoster(copy: Copy) {

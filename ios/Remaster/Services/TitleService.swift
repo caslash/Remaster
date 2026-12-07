@@ -15,14 +15,14 @@ nonisolated public final class TitleService: TitleServicing {
         self.remasterService = remasterService
     }
 
-    func searchTitle(_ query: String) async throws(TitleSearchError) -> [Title] {
+    func searchTitle(_ query: String) async throws(TitleSearchError) -> [TMDBTitle] {
         let queryItems: [URLQueryItem] = [
             URLQueryItem(name: "q", value: query)
         ]
         
         do {
             let data = try await self.remasterService.fetchRemaster("/search", httpMethod: "GET", queryItems: queryItems)
-            return try JSONDecoder().decode([Title].self, from: data)
+            return try JSONDecoder().decode([TMDBTitle].self, from: data)
         } catch let error as BackendError {
             switch error {
             case .generic, .invalidResponse, .invalidURL: throw TitleSearchError.unexpected
