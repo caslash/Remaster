@@ -265,7 +265,9 @@ struct LibraryView: View {
                         if let titleToDelete {
                             withAnimation {
                                 viewModel.deleteTitle(titleToDelete)
-                                selection = nil
+                                if selection == titleToDelete {
+                                    selection = nil
+                                }
                             }
                         }
                     }
@@ -275,7 +277,7 @@ struct LibraryView: View {
                     }
                 } message: {
                     if let titleToDelete {
-                        Text("\(titleToDelete.displayTitle) along with \(titleToDelete.copies.count) copies will be removed from your library on this iPhone")
+                        Text("\(titleToDelete.displayTitle) along with ^[\(titleToDelete.copies.count) copy](inflect: true) will be removed from your library on this iPhone")
                     }
                 }
         }
