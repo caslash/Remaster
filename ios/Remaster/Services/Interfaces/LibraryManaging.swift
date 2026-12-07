@@ -14,4 +14,5 @@ protocol LibraryManaging {
     func findTitle(kind: Kind.RawValue?, tmdbId: String?) throws -> Title?
     func addFormatsToExistingCopy(_ copy: Copy) async throws -> Copy
     func deleteFromLibrary(_ copy: Copy) throws
+    func deleteFromLibrary(_ title: Title) throws
 }

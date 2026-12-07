@@ -26,6 +26,7 @@ public class LibraryService: LibraryManaging {
             }
             
             if let title = try self.findTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
+                title.updatedAt = .now
                 copy.title = title
             } else {
                 copy.title = try self.createTitleFromCopy(copy)
@@ -53,6 +54,19 @@ public class LibraryService: LibraryManaging {
             copy.year = title.year ?? copy.year
             copy.kind = title.kind.rawValue
             copy.tmdbId = title.tmdbId
+            
+            let oldTitle = copy.title
+            
+            if let newTitle = try findTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId) {
+                newTitle.updatedAt = .now
+                copy.title = newTitle
+            } else {
+                copy.title = try self.createTitleFromCopy(copy)
+            }
+            
+            if let oldTitle, oldTitle.copies.isEmpty {
+                self.modelContainer.mainContext.delete(oldTitle)
+            }
             
             try self.modelContainer.mainContext.save()
         } catch {
@@ -129,6 +143,16 @@ public class LibraryService: LibraryManaging {
         }
     }
     
+    func deleteFromLibrary(_ title: Title) throws {
+        do {
+            self.modelContainer.mainContext.delete(title)
+            try self.modelContainer.mainContext.save()
+        } catch {
+            self.modelContainer.mainContext.rollback()
+            throw error
+        }
+    }
+    
     private func createTitleFromCopy(_ copy: Copy) throws -> Title? {
         return Title(
             displayTitle: copy.displayTitle ?? "Unknown",
@@ -140,10 +164,10 @@ public class LibraryService: LibraryManaging {
     }
     
     private func savePoster(copy: Copy) {
-        if let posterURL = copy.posterURL {
+        if let title = copy.title, let posterURL = title.posterURL {
             Task {
                 do {
-                    try await self.posterService.savePoster(persistentModelID: copy.persistentModelID, posterURL: posterURL)
+                    try await self.posterService.savePoster(persistentModelID: title.persistentModelID, posterURL: posterURL)
                 } catch {
                     Self.logger.error("Failed to save poster for \(posterURL): \(error.localizedDescription)")
                 }

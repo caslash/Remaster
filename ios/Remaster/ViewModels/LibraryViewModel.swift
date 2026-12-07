@@ -18,9 +18,9 @@ public class LibraryViewModel {
     
     init() { }
     
-    func deleteCopy(_ copy: Copy) {
+    func deleteTitle(_ title: Title) {
         do {
-            try self.libraryService.deleteFromLibrary(copy)
+            try self.libraryService.deleteFromLibrary(title)
         } catch {
             self.error = error
         }

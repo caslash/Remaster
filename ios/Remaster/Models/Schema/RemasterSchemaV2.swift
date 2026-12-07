@@ -28,14 +28,10 @@ public enum RemasterSchemaV2: VersionedSchema {
         var displayTitle: String?
         var posterURL: URL?
         var year: Int?
-        var posterUpdatedAt: Date?
         var seasonNote: String?
         var title: Title?
         
-        @Attribute(.externalStorage)
-        var imageData: Data?
-        
-        public init(upc: String?, ean: String?, kind: Kind.RawValue?, tmdbId: String?, ownedFormats: [DiscFormat.RawValue]?, edition: Edition?, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil) {
+        public init(upc: String?, ean: String?, kind: Kind.RawValue?, tmdbId: String?, ownedFormats: [DiscFormat.RawValue]?, edition: Edition?, dateAdded: Date = Date.now) {
             let encoder = JSONEncoder()
             
             self.upc = upc
@@ -46,8 +42,6 @@ public enum RemasterSchemaV2: VersionedSchema {
             self.posterURL = edition?.title?.posterURL ?? edition?.coverImageURL
             self.year = edition?.title?.year ?? edition?.year
             self.dateAdded = dateAdded
-            self.posterUpdatedAt = posterUpdatedAt
-            self.imageData = imageData
             
             if let ownedFormats {
                 self.ownedFormats = DiscFormat.sortList(ownedFormats.unique())
@@ -63,7 +57,7 @@ public enum RemasterSchemaV2: VersionedSchema {
             }
         }
         
-        public init(title: TMDBTitle, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, imageData: Data? = nil, posterUpdatedAt: Date? = nil, seasonNote: String? = nil) {
+        public init(title: TMDBTitle, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, seasonNote: String? = nil) {
             if let barcode {
                 if case .upce = symbology {
                     self.upc = barcode
@@ -89,8 +83,6 @@ public enum RemasterSchemaV2: VersionedSchema {
             self.displayTitle = title.name
             self.posterURL = title.posterURL
             self.year = title.year
-            self.posterUpdatedAt = posterUpdatedAt
-            self.imageData = imageData
             self.seasonNote = seasonNote
             
             if let ownedFormats {
@@ -119,16 +111,36 @@ public enum RemasterSchemaV2: VersionedSchema {
         var posterURL: URL?
         var kind: Kind.RawValue?
         var tmdbId: String?
+        var posterUpdatedAt: Date?
+        var updatedAt: Date
+        
+        @Attribute(.externalStorage)
+        var imageData: Data?
         
         @Relationship(deleteRule: .cascade, inverse: \Copy.title)
         var copies: [Copy] = []
         
-        init(displayTitle: String, year: Int? = nil, posterURL: URL? = nil, kind: Kind.RawValue? = nil, tmdbId: String? = nil) {
+        init(displayTitle: String, year: Int? = nil, posterURL: URL? = nil, kind: Kind.RawValue? = nil, tmdbId: String? = nil, posterUpdatedAt: Date? = nil, updatedAt: Date = .now, imageData: Data? = nil) {
             self.displayTitle = displayTitle
             self.year = year
             self.posterURL = posterURL
             self.kind = kind
             self.tmdbId = tmdbId
+            self.posterUpdatedAt = posterUpdatedAt
+            self.updatedAt = updatedAt
+            self.imageData = imageData
+        }
+        
+        init(displayTitle: String, year: Int? = nil, posterURL: URL? = nil, kind: Kind.RawValue? = nil, tmdbId: String? = nil, posterUpdatedAt: Date? = nil, updatedAt: Date = .now, imageData: Data? = nil, copies: [Copy]) {
+            self.displayTitle = displayTitle
+            self.year = year
+            self.posterURL = posterURL
+            self.kind = kind
+            self.tmdbId = tmdbId
+            self.posterUpdatedAt = posterUpdatedAt
+            self.updatedAt = updatedAt
+            self.imageData = imageData
+            self.copies = copies
         }
     }
 }

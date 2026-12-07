@@ -1,0 +1,80 @@
+//
+//  CopySectionView.swift
+//  Remaster
+//
+//  Created by Cameron Slash on 12/7/26.
+//
+
+import SwiftUI
+
+struct CopySectionView: View {
+    let copy: Copy
+    let edition: Edition?
+    private var wasAddedByTitleSearch: Bool {
+        copy.editionData == nil
+    }
+    
+    var body: some View {
+        if copy.kind == "tv", let seasons = copy.seasonNote {
+            LabeledContent("Seasons", value: seasons)
+                .accessibilityIdentifier("page.copyDetail.seasons")
+        }
+        
+        if let ownedFormats = copy.ownedFormats {
+            LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
+                .accessibilityIdentifier("page.copyDetail.formats")
+        }
+        
+        if let hdrFormats = edition?.hdr {
+            LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
+        }
+        
+        if wasAddedByTitleSearch {
+            LabeledContent("Edition", value: "Unknown")
+                .accessibilityIdentifier("page.copyDetail.edition")
+        } else if let editionText = edition?.editionText {
+            LabeledContent("Edition", value: editionText)
+                .accessibilityIdentifier("page.copyDetail.edition")
+        }
+        
+        LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))
+        
+        if let upc = copy.upc ?? copy.ean {
+            LabeledContent("UPC", value: upc)
+                .accessibilityIdentifier("page.copyDetail.upc")
+        }
+    }
+    
+    init(copy: Copy) {
+        self.copy = copy
+        self.edition = copy.getEdition()
+    }
+}
+
+#Preview {
+    let edition: Edition = Edition.hoppers
+    
+    var copy: Copy {
+        return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
+    }
+    
+    Form {
+        Section {
+            CopySectionView(copy: copy)
+        } header: {
+            HStack {
+                if let displayTitle = copy.displayTitle {
+                    Text(displayTitle)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                }
+                
+                Spacer()
+                
+                Button("Edit") { }
+            }
+        }
+    }
+}

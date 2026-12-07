@@ -24,7 +24,7 @@ nonisolated enum LibrarySeeder {
         let posters: [Data] = (0..<12).map { _ in ArtworkGenerator().makeImageData(using: &rng) }
         let missingImageRate = 0.1
         
-        var copies = [Copy]()
+        var copies = [(Copy, Data?)]()
         
         for _ in 0..<count {
             var randomCopy = editions.randomElement(using: &rng)!
@@ -45,23 +45,32 @@ nonisolated enum LibrarySeeder {
                 tmdbId: randomCopy.title?.tmdbId,
                 ownedFormats: randomCopy.discContents?.map { $0.format.rawValue } ?? fallbackOwnedFormats,
                 edition: randomCopy,
-                dateAdded: addedAt,
-                imageData: randomPosterData,
-                posterUpdatedAt: addedAt
+                dateAdded: addedAt
             )
             
             if Double.random(in: 0..<1, using: &rng) >= 0.7 {
                 copy.displayTitle = ["Alien", "Heat", "Arrival", "Dune", "Jaws", "Se7en", "Up", "Tenet"].randomElement(using: &rng)
             }
             
-            copies.append(copy)
+            copies.append((copy, randomPosterData))
         }
         
-        MigrateCopies.migrate(copies: copies.sorted { lhs, rhs in
-            lhs.dateAdded > rhs.dateAdded
-        })
+        let posterStash = Dictionary(
+            copies.map {
+                let (copy, imageData) = $0
+                return (
+                    CopyKey(dateAdded: copy.dateAdded, upc: copy.upc, ean: copy.ean, tmdbId: copy.tmdbId),
+                    LegacyPoster(imageData: imageData, posterURL: copy.posterURL, posterUpdatedAt: copy.dateAdded)
+                )
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         
-        for copy in copies {
+        MigrateCopies.migrate(copies: copies.map(\.0).sorted { lhs, rhs in
+            lhs.dateAdded > rhs.dateAdded
+        }, legacyPosters: posterStash)
+        
+        for copy in copies.map(\.0) {
             context.insert(copy)
         }
         
