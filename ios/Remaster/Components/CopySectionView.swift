@@ -25,9 +25,17 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.formats")
         }
         
-        if let hdrFormats = edition?.hdr, !hdrFormats.isEmpty {
-            LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
-                .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+        if let formats = copy.ownedFormats, formats.contains("4K UHD") {
+            if let hdrFormats = edition?.hdr, !hdrFormats.isEmpty {
+                LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+            } else if edition?.hdr == nil {
+                LabeledContent("HDR", value: "Unknown")
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+            } else {
+                LabeledContent("HDR", value: "None (SDR)")
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+            }
         }
         
         if wasAddedByTitleSearch {
@@ -38,7 +46,10 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.edition")
         }
         
-        if let packagingText = edition?.packagingText {
+        if wasAddedByTitleSearch {
+            LabeledContent("Packaging", value: "Unknown")
+                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
+        } else if let packagingText = edition?.packagingText {
             LabeledContent("Packaging", value: packagingText)
                 .accessibilityIdentifier("page.titleDetail.copySection.packaging")
         }
