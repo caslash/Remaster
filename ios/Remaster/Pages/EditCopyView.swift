@@ -13,6 +13,12 @@ struct EditCopyView: View {
     
     @State private var isDeletePresented = false
     
+    private var deleteDialogTitle: String {
+        return viewModel.copy.title?.copies.count != 1 ?
+        "Delete \(viewModel.copy.title?.displayTitle ?? "this title")?" :
+        "Delete this copy?"
+    }
+    
     var body: some View {
         NavigationStack {
             Form {
@@ -28,21 +34,12 @@ struct EditCopyView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .confirmationDialog("Delete this copy?", isPresented: $isDeletePresented) {
-                    
-                } message: {
-                    if viewModel.copy.title?.copies.count != 1 {
-                        Text("Your \(viewModel.copy.displayTitle ?? "") copy will be removed from this iPhone. Your other copy of \(viewModel.copy.title?.displayTitle ?? "this title") stays in your library.")
-                    } else {
-                        Text("This is your only copy, so \(viewModel.copy.title?.displayTitle ?? "this title") will be removed from your library on this iPhone.")
-                    }
-                }
                 
                 Section {
                     Button("Delete This Copy", role: .destructive) {
                         isDeletePresented = true
                     }
-                    .buttonStyle(.bordered)
+                    .padding()
                     .buttonSizing(.flexible)
                     .controlSize(.large)
                     .listRowInsets(EdgeInsets())
@@ -60,6 +57,15 @@ struct EditCopyView: View {
             .toolbar {
                 ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", closeAction: { dismiss() })
             }
+            .confirmationDialog(deleteDialogTitle, isPresented: $isDeletePresented, titleVisibility: .visible) {
+                
+            } message: {
+                if viewModel.copy.title?.copies.count != 1 {
+                    Text("Your \(viewModel.copy.displayTitle ?? "") copy will be removed from this iPhone. Your other copy of \(viewModel.copy.title?.displayTitle ?? "this title") stays in your library.")
+                } else {
+                    Text("This is your only copy, so \(viewModel.copy.title?.displayTitle ?? "this title") will be removed from your library on this iPhone.")
+                }
+            }
         }
     }
     
@@ -70,12 +76,18 @@ struct EditCopyView: View {
     private func getSubtitleText() -> String {
         var entries: [String] = []
         
-        if let titleName = viewModel.copy.title?.displayTitle {
+        if viewModel.copy.editionData == nil {
+            entries.append("Added by title search")
+        } else if let titleName = viewModel.copy.title?.displayTitle {
             entries.append(titleName)
+        } else {
+            entries.append("Title not confirmed")
         }
         
         if let barcode = viewModel.copy.upc ?? viewModel.copy.ean {
             entries.append("UPC \(barcode)")
+        } else {
+            entries.append("No Barcode")
         }
         
         return entries.joined(separator: " · ")
@@ -89,8 +101,6 @@ struct EditCopyView: View {
         TitleDetailView(title: Title(displayTitle: "Shrek", copies: [Copy.shrek, Copy.shrekBoxSet]), onDelete: {}, onTitleChange: { _ in })
     }
     .sheet(isPresented: $isPresented) {
-        NavigationStack {
-            EditCopyView(Copy.shrek)
-        }
+        EditCopyView(Copy.shrek)
     }
 }
