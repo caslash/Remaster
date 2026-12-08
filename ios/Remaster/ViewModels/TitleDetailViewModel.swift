@@ -16,6 +16,9 @@ public class TitleDetailViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     @ObservationIgnored @Injected(\.posterService) private var posterService: any PosterStore
     
+    private let defaults = UserDefaults.standard
+    private let sortModeKey = "titleDetailSortMode"
+    
     public var title: Title
     public var posterImage: UIImage?
     public var error: Error?
@@ -25,10 +28,8 @@ public class TitleDetailViewModel {
     public var sortMode: TitleDetailSortMode {
         didSet {
             self.refreshCopies()
-            let encoder = JSONEncoder()
-            if let encoded = try? encoder.encode(sortMode) {
-                UserDefaults.standard.set(encoded, forKey: "titleDetailSortMode")
-            }
+            
+            defaults.set(sortMode.rawValue, forKey: sortModeKey)
         }
     }
     
@@ -71,14 +72,11 @@ public class TitleDetailViewModel {
     init(title: Title) {
         self.title = title
         self.copies = title.copies
-        self.sortMode = .bestFirst
         
-        if let sortMode = UserDefaults.standard.data(forKey: "titleDetailSortMode") {
-            let decoder = JSONDecoder()
-            if let decoded = try? decoder.decode(TitleDetailSortMode.self, from: sortMode) {
-                self.sortMode = decoded
-            }
-        }
+        let sortMode = UserDefaults.standard.string(forKey: self.sortModeKey) ?? TitleDetailSortMode.bestFirst.rawValue
+        self.sortMode = TitleDetailSortMode(rawValue: sortMode) ?? .bestFirst
+        
+        self.refreshCopies()
     }
     
     public func fetchPoster() {
