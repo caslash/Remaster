@@ -133,8 +133,13 @@ public class LibraryService: LibraryManaging {
     }
     
     func deleteFromLibrary(_ copy: Copy) throws {
+        let title = copy.title
+        
         do {
             self.modelContainer.mainContext.delete(copy)
+            
+            if let title, title.copies.filter({ $0 != copy }).isEmpty { self.modelContainer.mainContext.delete(title) }
+            
             try self.modelContainer.mainContext.save()
         } catch {
             self.modelContainer.mainContext.rollback()

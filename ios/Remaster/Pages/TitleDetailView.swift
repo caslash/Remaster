@@ -125,7 +125,10 @@ struct TitleDetailView: View {
             }
         }
         .sheet(item: $editingCopy) { copy in
-            EditCopyView(copy)
+            EditCopyView(copy) {
+                editingCopy = nil
+                onDelete()
+            }
         }
         .confirmationDialog("Delete title?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {

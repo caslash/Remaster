@@ -9,8 +9,10 @@ import SwiftUI
 
 struct EditCopyView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var viewModel: EditCopyViewModel
     
+    let onDelete: () -> Void
+    
+    @State private var viewModel: EditCopyViewModel
     @State private var isDeletePresented = false
     
     private var deleteDialogTitle: String {
@@ -18,6 +20,9 @@ struct EditCopyView: View {
         "Delete \(viewModel.copy.title?.displayTitle ?? "this title")?" :
         "Delete this copy?"
     }
+    
+    private var copiesCount: Int { viewModel.copy.title?.copies.count ?? 1 }
+    private var isLastCopy: Bool { copiesCount == 1 }
     
     var body: some View {
         NavigationStack {
@@ -45,10 +50,10 @@ struct EditCopyView: View {
                     .listRowInsets(EdgeInsets())
                     .accessibilityIdentifier("page.editCopy.delete")
                 } footer: {
-                    if viewModel.copy.title?.copies.count != 1 {
-                        Text("Removes only this copy. Your details are saved only on this iPhone and aren't shared.")
-                    } else {
+                    if isLastCopy {
                         Text("This is your only copy of this title. Your details are saved only on this iPhone and aren't shared.")
+                    } else {
+                        Text("Removes only this copy. Your details are saved only on this iPhone and aren't shared.")
                     }
                 }
             }
@@ -57,11 +62,28 @@ struct EditCopyView: View {
             .toolbar {
                 ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", closeAction: { dismiss() })
             }
+            .alert(error: $viewModel.error) {
+                Button("OK") { }
+            }
             .confirmationDialog(deleteDialogTitle, isPresented: $isDeletePresented, titleVisibility: .visible) {
+                Button(isLastCopy ? "Delete" : "Delete Copy", role: .destructive) {
+                    let isLastCopy = isLastCopy
+                    
+                    viewModel.deleteCopy() {
+                        if isLastCopy {
+                            onDelete()
+                        } else {
+                            dismiss()
+                        }
+                    }
+                }
+                .accessibilityIdentifier("page.editCopy.delete.confirm")
                 
+                Button("Cancel", role: .cancel) { }
+                    .accessibilityIdentifier("page.editCopy.delete.cancel")
             } message: {
-                if viewModel.copy.title?.copies.count != 1 {
-                    Text("Your \(viewModel.copy.displayTitle ?? "") copy will be removed from this iPhone. Your other copy of \(viewModel.copy.title?.displayTitle ?? "this title") stays in your library.")
+                if !isLastCopy {
+                    Text("Your \(viewModel.copy.displayTitle ?? "") copy will be removed from this iPhone. \(viewModel.copy.title?.displayTitle ?? "This title") stays in your library with your other ^[\(copiesCount - 1) copy](inflect: true).")
                 } else {
                     Text("This is your only copy, so \(viewModel.copy.title?.displayTitle ?? "this title") will be removed from your library on this iPhone.")
                 }
@@ -69,8 +91,9 @@ struct EditCopyView: View {
         }
     }
     
-    init(_ copy: Copy) {
+    init(_ copy: Copy, onDelete: @escaping () -> Void) {
         self.viewModel = EditCopyViewModel(copy)
+        self.onDelete = onDelete
     }
     
     private func getSubtitleText() -> String {
@@ -103,6 +126,6 @@ struct EditCopyView: View {
         TitleDetailView(title: Title(displayTitle: "Shrek", copies: [Copy.shrek, Copy.shrekBoxSet]), onDelete: {}, onTitleChange: { _ in })
     }
     .sheet(isPresented: $isPresented) {
-        EditCopyView(Copy.shrek)
+        EditCopyView(Copy.shrek) { }
     }
 }
