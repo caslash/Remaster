@@ -190,8 +190,20 @@ public nonisolated enum DiscFormat: String, Comparable, Codable, CaseIterable, I
     }
 }
 
-nonisolated enum HDRFormat: String, Codable {
+nonisolated enum HDRFormat: String, Comparable, Codable {
+    public static func < (lhs: HDRFormat, rhs: HDRFormat) -> Bool {
+        return lhs.upgradeOrder < rhs.upgradeOrder
+    }
+    
     case hdr10 = "HDR10", hdr10plus = "HDR10+", dolbyvision = "Dolby Vision"
+    
+    private var upgradeOrder: Int {
+        switch self {
+        case .hdr10: return 0
+        case .hdr10plus: return 1
+        case .dolbyvision: return 2
+        }
+    }
 }
 
 nonisolated enum Resolution: String, Codable {

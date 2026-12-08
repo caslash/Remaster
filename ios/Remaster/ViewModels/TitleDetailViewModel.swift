@@ -22,6 +22,12 @@ public class TitleDetailViewModel {
     
     public private(set) var copies: [Copy]
     
+    public var sortMode: TitleDetailSortMode = .bestFirst {
+        didSet {
+            self.refreshCopies()
+        }
+    }
+    
     public var kind: Kind? {
         if let kindString = self.title.kind {
             return Kind(rawValue: kindString)
@@ -69,10 +75,6 @@ public class TitleDetailViewModel {
         }
     }
     
-    public func refreshCopies() {
-        self.copies = self.title.copies
-    }
-    
     public func observeLibraryChanges() async {
         self.refreshCopies()
         for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave) {
@@ -98,6 +100,51 @@ public class TitleDetailViewModel {
             onComplete()
         } catch {
             self.error = error
+        }
+    }
+    
+    private func refreshCopies() {
+        self.copies = self.title.copies.sorted { lhs, rhs in
+            switch self.sortMode {
+            case .newestFirst: return lhs.dateAdded > rhs.dateAdded
+            case .bestFirst: return self.compareFormats(lhs, rhs)
+            }
+        }
+    }
+    
+    private func compareFormats(_ lhs: Copy, _ rhs: Copy) -> Bool {
+        let lFormat = lhs.ownedFormats?.first.flatMap(DiscFormat.init(rawValue:))
+        let rFormat = rhs.ownedFormats?.first.flatMap(DiscFormat.init(rawValue:))
+        if lFormat != rFormat {
+            return self.ranksAbove(lFormat, rFormat)
+        }
+
+        let lHDR = lhs.getEdition()?.hdr?.max()
+        let rHDR = rhs.getEdition()?.hdr?.max()
+        if lHDR != rHDR {
+            return self.ranksAbove(lHDR, rHDR)
+        }
+
+        return lhs.dateAdded > rhs.dateAdded
+    }
+
+    private func ranksAbove<T: Comparable>(_ lhs: T?, _ rhs: T?) -> Bool {
+        switch (lhs, rhs) {
+        case let (l?, r?): return l > r
+        case (_?, nil): return true
+        case (nil, _): return false
+        }
+    }
+}
+
+public enum TitleDetailSortMode: String, CaseIterable, Identifiable {
+    case newestFirst, bestFirst
+    
+    public var id: Self { self }
+    public var displayName: String {
+        switch self {
+        case .newestFirst: return "Newest First"
+        case .bestFirst: return "Best First"
         }
     }
 }

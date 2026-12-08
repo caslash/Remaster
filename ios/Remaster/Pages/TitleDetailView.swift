@@ -106,6 +106,23 @@ struct TitleDetailView: View {
                 Text("Your library is stored only on this iPhone")
             }
         }
+        .toolbar {
+            if viewModel.copies.count > 1 {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Picker("Sort By", selection: $viewModel.sortMode) {
+                            ForEach(TitleDetailSortMode.allCases) { mode in
+                                Text(mode.displayName)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .imageScale(.medium)
+                    }
+                    .accessibilityIdentifier("page.titleDetail.sort")
+                }
+            }
+        }
         .sheet(item: $editingCopy) { copy in
             Text(copy.displayTitle ?? "")
         }
@@ -174,5 +191,10 @@ struct TitleDetailView: View {
 }
 
 #Preview {
-    TitleDetailView(title: Title.shrek, onDelete: { }, onTitleChange: { _ in })
+    NavigationStack {
+        Color.clear
+            .navigationDestination(isPresented: .constant(true)) {
+                TitleDetailView(title: Title.shrek, onDelete: { }, onTitleChange: { _ in })
+            }
+    }
 }
