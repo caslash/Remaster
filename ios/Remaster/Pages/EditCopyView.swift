@@ -14,7 +14,7 @@ struct EditCopyView: View {
     @State private var isDeletePresented = false
     
     private var deleteDialogTitle: String {
-        return viewModel.copy.title?.copies.count != 1 ?
+        return viewModel.copy.title?.copies.count == 1 ?
         "Delete \(viewModel.copy.title?.displayTitle ?? "this title")?" :
         "Delete this copy?"
     }
@@ -78,16 +78,18 @@ struct EditCopyView: View {
         
         if viewModel.copy.editionData == nil {
             entries.append("Added by title search")
+        } else if viewModel.copy.title?.tmdbId == nil {
+            entries.append("Title not confirmed")
         } else if let titleName = viewModel.copy.title?.displayTitle {
             entries.append(titleName)
-        } else {
-            entries.append("Title not confirmed")
         }
         
-        if let barcode = viewModel.copy.upc ?? viewModel.copy.ean {
+        if let barcode = viewModel.copy.upc {
             entries.append("UPC \(barcode)")
+        } else if let barcode = viewModel.copy.ean {
+            entries.append("EAN \(barcode)")
         } else {
-            entries.append("No Barcode")
+            entries.append("no barcode")
         }
         
         return entries.joined(separator: " · ")
