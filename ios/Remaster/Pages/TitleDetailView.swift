@@ -91,6 +91,7 @@ struct TitleDetailView: View {
                             editingCopy = copy
                         }
                         .font(.subheadline)
+                        .accessibilityIdentifier("page.titleDetail.copySection.edit")
                     }
                 }
             }
@@ -124,7 +125,7 @@ struct TitleDetailView: View {
             }
         }
         .sheet(item: $editingCopy) { copy in
-            Text(copy.displayTitle ?? "")
+            EditCopyView(copy)
         }
         .confirmationDialog("Delete title?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
