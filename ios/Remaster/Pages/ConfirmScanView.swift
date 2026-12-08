@@ -91,6 +91,10 @@ struct ConfirmScanView: View {
                     if let editionText = edition.editionText {
                         LabeledContent("Edition", value: editionText)
                     }
+                    
+                    if let packagingText = edition.packagingText {
+                        LabeledContent("Packaging", value: packagingText)
+                    }
                 } footer: {
                     Text("Details come from the barcode. You can change them later.")
                 }

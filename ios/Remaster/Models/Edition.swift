@@ -34,18 +34,37 @@ public nonisolated struct Edition: Codable, Identifiable {
     var unmatchedTitle: Bool
     
     var editionText: String? { getEditionText() }
+    var packagingText: String? { getPackagingText() }
     
     private func getEditionText() -> String? {
-        if self.packaging?.steelbook == false && self.editionFlags.allFalse { return "Standard" }
+        var entries: [String] = []
+        
+        if self.editionFlags.allFalse { return "Standard" }
 
-        if self.packaging?.steelbook ?? false { return "Steelbook" }
-        if self.editionFlags.collector ?? false { return "Collector's" }
-        if self.editionFlags.limited ?? false { return "Limited" }
-        if self.editionFlags.boxset ?? false { return "Boxset" }
-        if self.editionFlags.special ?? false { return "Special" }
-        if self.editionFlags.anniversary ?? false { return "Anniversary" }
+        if self.editionFlags.collector == true { entries.append("Collector's") }
+        if self.editionFlags.limited == true { entries.append("Limited") }
+        if self.editionFlags.boxset == true { entries.append("Box set") }
+        if self.editionFlags.special == true { entries.append("Special") }
+        if self.editionFlags.anniversary == true { entries.append("Anniversary") }
             
-        return nil
+        return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
+    }
+    
+    private func getPackagingText() -> String? {
+        var entries: [String] = []
+        
+        if let packaging {
+            if packaging.allNil { return "Unknown" }
+            if packaging.allFalse { return "Standard case" }
+            
+            if packaging.steelbook == true { entries.append("Steelbook") }
+            if packaging.memorabilia == true { entries.append("Memorabilia") }
+            if packaging.slipcover == true { entries.append("Slipcover") }
+            
+            return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
+        }
+        
+        return "Unknown"
     }
 }
 
@@ -99,9 +118,13 @@ nonisolated struct Packaging: Codable {
     var memorabilia: Bool?
 }
 
-extension Packaging {
+nonisolated extension Packaging {
     var allNil: Bool {
         Mirror(reflecting: self).children.allSatisfy { ($0.value as? Bool) == nil }
+    }
+    
+    var allFalse: Bool {
+        Mirror(reflecting: self).children.allSatisfy { ($0.value as? Bool) == false }
     }
 }
 

@@ -38,6 +38,11 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.edition")
         }
         
+        if let packagingText = edition?.packagingText {
+            LabeledContent("Packaging", value: packagingText)
+                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
+        }
+        
         LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))
             .accessibilityIdentifier("page.titleDetail.copySection.dateAdded")
         
