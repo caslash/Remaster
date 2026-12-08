@@ -22,9 +22,13 @@ public class TitleDetailViewModel {
     
     public private(set) var copies: [Copy]
     
-    public var sortMode: TitleDetailSortMode = .bestFirst {
+    public var sortMode: TitleDetailSortMode {
         didSet {
             self.refreshCopies()
+            let encoder = JSONEncoder()
+            if let encoded = try? encoder.encode(sortMode) {
+                UserDefaults.standard.set(encoded, forKey: "titleDetailSortMode")
+            }
         }
     }
     
@@ -67,6 +71,14 @@ public class TitleDetailViewModel {
     init(title: Title) {
         self.title = title
         self.copies = title.copies
+        self.sortMode = .bestFirst
+        
+        if let sortMode = UserDefaults.standard.data(forKey: "titleDetailSortMode") {
+            let decoder = JSONDecoder()
+            if let decoded = try? decoder.decode(TitleDetailSortMode.self, from: sortMode) {
+                self.sortMode = decoded
+            }
+        }
     }
     
     public func fetchPoster() {
@@ -137,7 +149,7 @@ public class TitleDetailViewModel {
     }
 }
 
-public enum TitleDetailSortMode: String, CaseIterable, Identifiable {
+public enum TitleDetailSortMode: String, CaseIterable, Codable, Identifiable {
     case newestFirst, bestFirst
     
     public var id: Self { self }
