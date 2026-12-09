@@ -68,8 +68,8 @@ public class LibraryService: LibraryManaging {
             } else {
                 copy.title = Title(
                     displayTitle: title.name,
-                    year: title.year,
-                    posterURL: title.posterURL,
+                    year: copy.year,
+                    posterURL: copy.posterURL,
                     kind: title.kind.rawValue,
                     tmdbId: title.tmdbId
                 )
