@@ -29,7 +29,13 @@ public class LibraryService: LibraryManaging {
                 title.updatedAt = .now
                 copy.title = title
             } else {
-                copy.title = try self.createTitleFromCopy(copy)
+                copy.title = Title(
+                    displayTitle: copy.getEdition()?.title?.name ?? copy.displayTitle ?? "Unknown",
+                    year: copy.year,
+                    posterURL: copy.posterURL,
+                    kind: copy.kind,
+                    tmdbId: copy.tmdbId
+                )
             }
             
             self.modelContainer.mainContext.insert(copy)
@@ -60,7 +66,13 @@ public class LibraryService: LibraryManaging {
                 newTitle.updatedAt = .now
                 copy.title = newTitle
             } else {
-                copy.title = try self.createTitleFromCopy(copy)
+                copy.title = Title(
+                    displayTitle: title.name,
+                    year: title.year,
+                    posterURL: title.posterURL,
+                    kind: title.kind.rawValue,
+                    tmdbId: title.tmdbId
+                )
             }
             
             if let oldTitle, oldTitle.copies.isEmpty {
@@ -155,16 +167,6 @@ public class LibraryService: LibraryManaging {
             self.modelContainer.mainContext.rollback()
             throw error
         }
-    }
-    
-    private func createTitleFromCopy(_ copy: Copy) throws -> Title? {
-        return Title(
-            displayTitle: copy.getEdition()?.title?.name ?? copy.displayTitle ?? "Unknown",
-            year: copy.year,
-            posterURL: copy.posterURL,
-            kind: copy.kind,
-            tmdbId: copy.tmdbId
-        )
     }
     
     private func savePoster(copy: Copy) {
