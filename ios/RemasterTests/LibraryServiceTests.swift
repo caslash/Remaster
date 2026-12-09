@@ -20,7 +20,12 @@
 //
 //  Matching an unmatched copy to a title (RMSTR-74) sets the copy's title
 //  fields and the saved edition's title, keeps the edition's own fields, and
-//  leaves a title already owned as a separate copy (RMSTR-75 groups them).
+//  leaves a title already owned as a separate copy.
+//
+//  RMSTR-75: copies are saved under a Title (one per kind + TMDB ID, or one
+//  per unmatched disc), which owns the poster and is what the grid lists.
+//  Deleting a title's last copy deletes the title; deleting a title deletes its
+//  copies; a match moves the copy to the picked title and drops an emptied one.
 //
 //  The lookup tests seed the store directly; only the saving tests go through
 //  addToLibrary.
@@ -116,7 +121,9 @@ final class LibraryServiceTests {
         // Read back from a separate context, so this checks what was stored,
         // not the values still sitting on the inserted object.
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
-        #expect(saved.displayTitle == "Zootopia 2")
+        // RMSTR-75: the copy keeps its retail title; the card shows its Title's name.
+        #expect(saved.displayTitle == "Zootopia 2 (4K Ultra HD + Blu-ray) SteelBook")
+        #expect(saved.title?.displayTitle == "Zootopia 2")
         #expect(saved.posterURL == URL(string: "https://image.tmdb.org/t/p/w500/poster.jpg"))
         #expect(saved.year == 2025)
     }
@@ -137,7 +144,8 @@ final class LibraryServiceTests {
 
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         let request = try #require(await posters.waitForSave(), "No poster was requested after saving")
-        #expect(request.id == saved.persistentModelID, "The poster was requested for another item, or with a temporary ID")
+        // RMSTR-75: posters are stored on the title, shared by its copies.
+        #expect(request.id == saved.title?.persistentModelID, "The poster was requested for another item, or with a temporary ID")
         #expect(request.url == URL(string: "https://image.tmdb.org/t/p/w500/poster.jpg"))
     }
 
@@ -953,7 +961,9 @@ final class LibraryServiceTests {
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.kind == "movie")
-        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.displayTitle == "Test edition", "The match renamed the copy; it keeps its retail title (RMSTR-75)")
+        #expect(saved.title?.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.title?.tmdbId == "8871")
         #expect(saved.year == 2000)
         #expect(saved.posterURL == grinch.posterURL)
     }
@@ -984,7 +994,7 @@ final class LibraryServiceTests {
         try service.updateTitle(disc, title: grinch)
 
         let request = try #require(await posters.waitForSave(), "No poster was requested after the match")
-        #expect(request.id == disc.persistentModelID)
+        #expect(request.id == disc.title?.persistentModelID, "The poster wasn't requested for the copy's new title")
         #expect(request.url == grinch.posterURL)
     }
 
@@ -1001,7 +1011,8 @@ final class LibraryServiceTests {
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.posterURL == retailCover, "The retail cover was dropped for a title with no poster")
         #expect(saved.year == 2000, "The year was dropped for a title with no year")
-        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.title?.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.title?.posterURL == retailCover, "The new title has no poster to show")
     }
 
     @Test("Matching a disc to a title already owned keeps it as a separate copy, with no error")
@@ -1050,7 +1061,7 @@ final class LibraryServiceTests {
 
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
-        #expect(saved.displayTitle == "How the Grinch Stole Christmas")
+        #expect(saved.title?.displayTitle == "How the Grinch Stole Christmas")
         #expect(saved.editionData == unreadable, "The unreadable edition was overwritten: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
     }
 
@@ -1066,6 +1077,144 @@ final class LibraryServiceTests {
         let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
         #expect(saved.tmdbId == "8871")
         #expect(saved.editionData == nil, "An edition was written for a copy that had none: \(saved.editionData.map { String(decoding: $0, as: UTF8.self) } ?? "nil")")
+    }
+
+    // MARK: - Titles and their copies (RMSTR-75)
+
+    @Test("Two copies of one TMDB title are saved under one title")
+    func copiesShareATitle() async throws {
+        try await service.addToLibrary(disc(upc: "786936900001", title: grinch, formats: [.uhd]))
+        try await service.addToLibrary(disc(upc: "786936900002", title: grinch, formats: [.dvd]), forceDuplicate: true)
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 1, "One title became \(titles.count) cards")
+        let title = try #require(titles.first)
+        #expect(title.copies.count == 2)
+        #expect(title.tmdbId == "8871")
+        #expect(title.kind == Kind.movie.rawValue)
+        #expect(title.displayTitle == "How the Grinch Stole Christmas", "The title isn't named by its TMDB name")
+    }
+
+    @Test("A title search add joins the title its scanned copies are under")
+    func titleSearchAddJoinsTitle() async throws {
+        try await service.addToLibrary(disc(upc: "786936900001", title: grinch, formats: [.uhd]))
+        try await service.addToLibrary(manualItem(title: grinch, formats: [.dvd]), forceDuplicate: true)
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 1)
+        #expect(titles.first?.copies.count == 2)
+    }
+
+    @Test("The same TMDB ID under the other kind is a separate title")
+    func otherKindIsAnotherTitle() async throws {
+        try await service.addToLibrary(manualItem(title: TMDBTitle(tmdbId: "100", kind: .movie, name: "A Movie"), formats: [.dvd]))
+        try await service.addToLibrary(manualItem(title: TMDBTitle(tmdbId: "100", kind: .tv, name: "A Show"), formats: [.dvd]))
+
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Title>()).count == 2)
+    }
+
+    @Test("Unmatched discs each get a title of their own, named by their retail title")
+    func unmatchedDiscsAreSeparateTitles() async throws {
+        try await service.addToLibrary(item(upc: "0191329282809", ean: nil, title: nil))
+        try await service.addToLibrary(item(upc: "786936900009", ean: nil, title: nil))
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 2, "Two unmatched discs were grouped as one title")
+        #expect(titles.allSatisfy { $0.tmdbId == nil && $0.copies.count == 1 })
+        #expect(titles.allSatisfy { $0.displayTitle == "Test edition" })
+    }
+
+    @Test("Deleting one of two copies of a title keeps the title, with the other copy")
+    func deleteOneCopyKeepsTitle() async throws {
+        let first = try disc(upc: "786936900001", title: grinch, formats: [.uhd])
+        let second = try disc(upc: "786936900002", title: grinch, formats: [.dvd])
+        try await service.addToLibrary(first)
+        try await service.addToLibrary(second, forceDuplicate: true)
+
+        try service.deleteFromLibrary(first)
+
+        let context = ModelContext(container)
+        let titles = try context.fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 1, "The title went with one of its copies")
+        #expect(titles.first?.copies.map(\.upc) == ["786936900002"])
+        #expect(try context.fetch(FetchDescriptor<Copy>()).count == 1)
+    }
+
+    @Test("Deleting a title's last copy removes the title, so no empty card is left")
+    func deleteLastCopyRemovesTitle() async throws {
+        let first = try disc(upc: "786936900001", title: grinch, formats: [.uhd])
+        let second = try disc(upc: "786936900002", title: grinch, formats: [.dvd])
+        try await service.addToLibrary(first)
+        try await service.addToLibrary(second, forceDuplicate: true)
+
+        try service.deleteFromLibrary(first)
+        try service.deleteFromLibrary(second)
+
+        let context = ModelContext(container)
+        #expect(try context.fetch(FetchDescriptor<Title>()).isEmpty, "An empty title was left behind")
+        #expect(try context.fetch(FetchDescriptor<Copy>()).isEmpty)
+    }
+
+    @Test("Deleting a title's last copy leaves other titles alone")
+    func deleteLastCopyLeavesOtherTitles() async throws {
+        let grinchDisc = try disc(upc: "786936900001", title: grinch, formats: [.uhd])
+        try await service.addToLibrary(grinchDisc)
+        try await service.addToLibrary(disc(upc: "786936900003", title: shrek2, formats: [.bluray]))
+
+        try service.deleteFromLibrary(grinchDisc)
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.map(\.tmdbId) == ["809"])
+        #expect(titles.first?.copies.count == 1)
+    }
+
+    @Test("Deleting a title removes every copy of it")
+    func deleteTitleRemovesCopies() async throws {
+        try await service.addToLibrary(disc(upc: "786936900001", title: grinch, formats: [.uhd]))
+        try await service.addToLibrary(disc(upc: "786936900002", title: grinch, formats: [.dvd]), forceDuplicate: true)
+        try await service.addToLibrary(disc(upc: "786936900003", title: shrek2, formats: [.bluray]))
+        let title = try #require(try service.findTitle(kind: Kind.movie.rawValue, tmdbId: "8871"))
+
+        try service.deleteFromLibrary(title)
+
+        let context = ModelContext(container)
+        #expect(try context.fetch(FetchDescriptor<Title>()).map(\.tmdbId) == ["809"])
+        #expect(try context.fetch(FetchDescriptor<Copy>()).map(\.upc) == ["786936900003"], "A copy outlived its title")
+    }
+
+    @Test("Finds a title by kind and TMDB ID, and nothing for an unmatched key")
+    func findTitle() async throws {
+        try await service.addToLibrary(disc(upc: "786936900001", title: grinch, formats: [.uhd]))
+
+        #expect(try service.findTitle(kind: Kind.movie.rawValue, tmdbId: "8871")?.displayTitle == grinch.name)
+        #expect(try service.findTitle(kind: Kind.tv.rawValue, tmdbId: "8871") == nil)
+        #expect(try service.findTitle(kind: Kind.movie.rawValue, tmdbId: nil) == nil)
+    }
+
+    @Test("Matching an unmatched disc to a title already owned moves it under that title, and drops its old one")
+    func matchMovesCopyToOwnedTitle() async throws {
+        try await service.addToLibrary(disc(upc: "786936900001", title: grinch, formats: [.bluray]))
+        let unmatched = try unmatchedDisc()
+        try await service.addToLibrary(unmatched)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Title>()).count == 2, "The test needs the unmatched disc on its own card")
+
+        try service.updateTitle(unmatched, title: grinch)
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 1, "The unmatched disc's empty title was left behind as a card")
+        #expect(titles.first?.tmdbId == "8871")
+        #expect(titles.first?.copies.count == 2)
+    }
+
+    @Test("Matching an unmatched disc to a new title replaces its old title")
+    func matchToNewTitleReplacesOldTitle() async throws {
+        let unmatched = try unmatchedDisc()
+        try await service.addToLibrary(unmatched)
+
+        try service.updateTitle(unmatched, title: grinch)
+
+        let titles = try ModelContext(container).fetch(FetchDescriptor<Title>())
+        #expect(titles.map(\.tmdbId) == ["8871"], "Titles after the match: \(titles.map(\.displayTitle))")
     }
 
     // MARK: - Helpers

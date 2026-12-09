@@ -289,7 +289,9 @@ struct ConfirmScanViewModelTests {
         let item = try #require(viewModel.savedCopy, "Not saved: error \(String(describing: viewModel.error)), library error \(String(describing: viewModel.libraryError))")
         #expect(item.tmdbId == "8871")
         #expect(item.kind == Kind.movie.rawValue)
-        #expect(item.displayTitle == "How the Grinch Stole Christmas")
+        // RMSTR-75: the copy keeps the disc's retail title; its Title has the pick's name.
+        #expect(item.displayTitle == "Test Edition")
+        #expect(item.title?.displayTitle == "How the Grinch Stole Christmas")
         #expect(item.year == 2000)
         #expect(item.posterURL == Self.grinch.posterURL)
         #expect(item.upc == "000000000000")

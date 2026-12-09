@@ -269,15 +269,15 @@ final class MatchUnmatchedDiscUITests: XCTestCase {
     /// The detail page's Find This Title, by identifier or, failing that, by
     /// its label.
     private var libraryFindThisTitle: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "identifier == 'page.copyDetail.findTitle' OR label == 'Find This Title'")).firstMatch
+        app.buttons.matching(NSPredicate(format: "identifier == 'page.titleDetail.findTitle' OR label == 'Find This Title'")).firstMatch
     }
 
     private var detailTitle: XCUIElement {
-        app.staticTexts["page.copyDetail.title"]
+        app.staticTexts["page.titleDetail.title"]
     }
 
     private func detailRow(_ name: String) -> XCUIElement {
-        app.descendants(matching: .any)["page.copyDetail.\(name)"].firstMatch
+        app.descendants(matching: .any)["page.titleDetail.copySection.\(name)"].firstMatch
     }
 
     private func card(titled title: String) -> XCUIElement {
