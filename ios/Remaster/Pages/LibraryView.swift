@@ -276,6 +276,7 @@ struct LibraryView: View {
                             }
                         }
                     }
+                    .accessibilityIdentifier("page.library.delete.confirm")
                     
                     Button("Cancel", role: .cancel) {
                         titleToDelete = nil
