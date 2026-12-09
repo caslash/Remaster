@@ -9,7 +9,7 @@ This file is the shared context for agents working in this repo: how to build an
 
 ## Ground rule: agents never write app code
 
-The owner writes all of the app's code by hand. This rule overrides any other instruction, skill, or command. The one exception is tests (see below).
+The owner writes all of the app's code by hand. This rule overrides any other instruction, skill, or command. The one exception is tests and the files that support testing and profiling (see below).
 
 - **Never write, generate, or edit app code.** This covers Swift, TypeScript, and any other source, project files (`project.pbxproj`, entitlements, Info.plist, `package.json`, `tsconfig.json`, `nest-cli.json`), and build settings. Don't run code generators either (`nest new`, `nest generate`, …). Don't use `Edit`/`Write` or the Xcode write tools (`XcodeWrite`, `XcodeUpdate`, `XcodeInsertFile`, `AddEntitlement`, `AddInfoPlist`, `RunCodeSnippet`, …) on code.
 - **Never give code snippets,** including one-liners, pseudo-code that's really Swift, "here's roughly what it looks like" examples, and diffs.
@@ -19,13 +19,22 @@ The owner writes all of the app's code by hand. This rule overrides any other in
 
 If a request would need app code written, say so and offer guidance instead.
 
-### Exception: tests
+### Exception: tests and test support
 
-Agents may write and edit tests.
+Agents may write and edit tests, and the files in each app that exist only to support testing, previews, simulation or profiling (mocks, simulated services, seeders, sample data). Decided 2026-12-08; this replaces the narrower sample-editions allowance of 2026-11-08 (RMSTR-69).
 
-- **In scope:** test files only. On iOS that's `ios/RemasterTests/` (Swift Testing: `import Testing`, `@Test`, `#expect`) and `ios/RemasterUITests/` (XCTest UI tests). On the backend it's `*.spec.ts` files under `backend/src/` and e2e specs under `backend/test/` (Jest), plus fixtures that only tests use, such as the recorded UPCMDB responses in `backend/src/upc/mock/`.
-- **Also in scope: the sample editions in `ios/Mocks/Editions.bundle`,** but only to keep them in step with the backend's response contract (`backend/docs/edition-schema.md`), e.g. renamed or new fields. The app reads them (`SimulatedBarcodeService`, the `Remaster_Sim` scheme and the UI tests), so don't add, remove or repurpose editions or change the barcodes the UI tests rely on without the owner's say-so. Decided 2026-11-08 (RMSTR-69).
-- **Still off-limits:** the code under test, project and build files (including test target settings in `project.pbxproj`, `package.json`, and Jest config), and any other mock data the app itself reads. If something starts reading a fixture outside tests, it stops being in scope.
+- **Tests:** on iOS, `ios/RemasterTests/` (Swift Testing: `import Testing`, `@Test`, `#expect`) and `ios/RemasterUITests/` (XCTest UI tests). On the backend, `*.spec.ts` files under `backend/src/` and e2e specs under `backend/test/` (Jest).
+- **Test and profiling support, iOS:** files that are compiled out of release builds as a whole (wrapped in `#if DEBUG` or `#if DEBUG || PROFILING`) or excluded from device builds. Today that's:
+  - `ios/Mocks/Editions.bundle` and `ios/Mocks/Titles.bundle` (sample data for the simulated services)
+  - `ios/Remaster/Services/Simulation/` (`SimulatedBarcodeService`, `SimulatedTitleService`, `SimulatedPermissionService`)
+  - `ios/Remaster/Models/Preview/` (`LibrarySeeder`, `ArtworkGenerator`, `PreviewCopies`)
+  - the preview and mock data in `ios/Remaster/Models/Extensions/` (`Copy+Mocks`, `Title+Mocks`, `Editions+Mocks`)
+  - `ios/RemasterTests/Fixtures/`
+  
+  A new file of the same kind is in scope when it lives alongside these and is compiled out of release builds as a whole.
+- **Test and profiling support, backend:** the recorded responses in `backend/src/upc/mock/` and `backend/src/tmdb/mock/`, other fixtures and test helpers only tests use, and data seed scripts for local development or profiling if one is added (not TypeORM migrations, which are app code).
+- **Keep support files honest.** Sample data follows the real contracts (`backend/docs/edition-schema.md`, `backend/docs/search-endpoint.md`) and the SwiftData models; a simulated service behaves like the real one it stands in for. When a change alters behaviour that tests or this file rely on (a barcode, a query, a fake error, a `SIMULATED_CAMERA` value, the seeded library's size), update those tests and the descriptions here (iOS build, iOS tests) in the same change. Keep `SimulatedPermissionService`'s limits (never reports authorized, never shows a system prompt).
+- **Still off-limits:** the code under test and any code that ships in a release build; the wiring that chooses a simulated service or seeder (the registrations and launch-argument checks in `App+Injection.swift`, `RemasterApp.swift` and elsewhere); the `#if` conditions and compilation flags themselves (`PROFILING` and friends); schemes, project and build files (including test target settings in `project.pbxproj`, `package.json`, and Jest config); and TypeORM migrations. If a support file starts being used by release code, it stops being in scope. If a support change needs new wiring (e.g. a new launch argument or a new protocol method on the real service), describe what's needed and let the owner make that change.
 - **When a test fails because of the app code,** report the failure and the likely cause (`file:line`, what's wrong, which direction to fix it in) instead of changing the app code. Don't weaken, skip, or delete a test to make it pass.
 - **When the code is hard to test** (e.g. a hard-wired `URLSession` or a missing seam for injecting a dependency), explain what would make it testable and let the owner make that change.
 - Run the tests after writing them and report the results faithfully.
