@@ -247,6 +247,15 @@ final class LibraryFilterUITests: XCTestCase {
             XCTAssertTrue(menuDelete.waitForExistence(timeout: wait), "The card's context menu has no Delete, after two long presses", file: file, line: line)
         }
         menuDelete.tap()
+        confirmGridDelete(file: file, line: line)
+    }
+
+    /// The grid's "Delete title?" confirmation (RMSTR-75: the card menu deletes
+    /// the whole title, so it asks first). The dialog shows as a popover, so its
+    /// Delete is found by identifier through `firstMatch`.
+    private func confirmGridDelete(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts["Delete title?"].waitForExistence(timeout: wait), "Deleting from the card menu didn't ask first", file: file, line: line)
+        app.buttons["page.library.delete.confirm"].firstMatch.tap()
     }
 
     private var banner: XCUIElement {

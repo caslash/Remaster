@@ -10,7 +10,7 @@ allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git switch:*), Bash(g
 
 Ticket argument: `$ARGUMENTS`
 
-The owner writes all of the app's code. This skill does not change that: everything below is prose and pointers (`file:line`, type and API names, documentation links), never code, snippets or diffs. See the ground rule in `AGENTS.md`. The usual test exception applies, but write tests only when the owner asks.
+The owner writes all of the app's code. This skill does not change that: everything below is prose and pointers (`file:line`, type and API names, documentation links), never code, snippets or diffs. See the ground rule in `AGENTS.md`. The usual exception for tests and test support (mocks, simulated services, seeders, sample data) applies, but write them only when the owner asks.
 
 There are three phases: set up the branch, brief the story, then review loop. Run phases 1 and 2 straight through, then stop and wait for the owner.
 

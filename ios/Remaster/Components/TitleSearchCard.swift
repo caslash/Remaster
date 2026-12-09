@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct TitleSearchCard: View {
-    let title: Title
+    let title: TMDBTitle
     
     var body: some View {
         HStack(spacing: 12) {
@@ -47,5 +47,5 @@ struct TitleSearchCard: View {
 }
 
 #Preview {
-    TitleSearchCard(title: Title(tmdbId: "1327819", kind: .movie, name: "Hoppers", year: 2026, posterURL: URL(string: "https://image.tmdb.org/t/p/w500/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg")))
+    TitleSearchCard(title: TMDBTitle(tmdbId: "1327819", kind: .movie, name: "Hoppers", year: 2026, posterURL: URL(string: "https://image.tmdb.org/t/p/w500/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg")))
 }

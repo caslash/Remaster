@@ -14,7 +14,7 @@ import Vision
 public class ConfirmTitleSearchViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     
-    public var title: Title
+    public var title: TMDBTitle
     public var ownedFormats: Set<DiscFormat> = []
     
     public var libraryError: LibraryError?
@@ -30,7 +30,7 @@ public class ConfirmTitleSearchViewModel {
     public var barcode: String?
     private var shape: VNBarcodeSymbology?
     
-    init(title: Title, barcode: String?, shape: VNBarcodeSymbology?) {
+    init(title: TMDBTitle, barcode: String?, shape: VNBarcodeSymbology?) {
         self.title = title
         self.barcode = barcode
         self.shape = shape

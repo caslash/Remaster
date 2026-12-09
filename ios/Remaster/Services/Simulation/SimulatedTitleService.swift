@@ -13,7 +13,7 @@ nonisolated final public class SimulatedTitleService: TitleServicing {
     
     public required init() { print ("SIMULATING TITLESERVICE") }
     
-    func searchTitle(_ query: String) async throws(TitleSearchError) -> [Title] {
+    func searchTitle(_ query: String) async throws(TitleSearchError) -> [TMDBTitle] {
         do {
             try await Task.sleep(for: .milliseconds(200))
         } catch {
@@ -23,7 +23,7 @@ nonisolated final public class SimulatedTitleService: TitleServicing {
         let trimmedText = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         
         guard trimmedText.count > 1 else { return [] }
-        var titles: [Title] = []
+        var titles: [TMDBTitle] = []
         
         if (errorSearches.contains(trimmedText)) {
             switch (trimmedText) {
@@ -40,7 +40,7 @@ nonisolated final public class SimulatedTitleService: TitleServicing {
             let decoder = JSONDecoder()
             
             let data = try Data(contentsOf: url)
-            titles = try decoder.decode([Title].self, from: data)
+            titles = try decoder.decode([TMDBTitle].self, from: data)
         } catch {
             throw TitleSearchError.unexpected
         }

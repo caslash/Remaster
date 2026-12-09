@@ -220,7 +220,7 @@ struct TitleIdentityTests {
 
     @Test("The same kind and TMDB ID is the same title")
     func sameKindAndID() {
-        let again = Title(tmdbId: "438631", kind: .movie, name: "Dune (re-release)")
+        let again = TMDBTitle(tmdbId: "438631", kind: .movie, name: "Dune (re-release)")
         #expect(again.id == SampleTitles.dune.id)
     }
 }

@@ -16,22 +16,26 @@ struct LibraryView: View {
     @AppStorage("formatFilter") var selectedFormatFilter: DiscFormat = .all
     
     @State private var viewModel: LibraryViewModel
-    @State private var selection: Copy? = nil
+    @State private var selection: Title? = nil
     @State private var isTitleSearchPresented = false
-    @State private var selectedTitle: Title? = nil
+    @State private var showDeleteConfirmation = false
+    @State private var titleToDelete: Title? = nil
+    @State private var searchedTitle: TMDBTitle? = nil
     
-    @Query(sort: \Copy.dateAdded, order: .reverse) private var copies: [Copy]
+    @Query(sort: \Title.updatedAt, order: .reverse) private var titles: [Title]
     
-    var filteredCopies: [Copy] {
+    var filteredTitles: [Title] {
         if selectedFormatFilter != .all {
-            copies.filter { copy in
-                if let ownedFormats = copy.ownedFormats {
-                    return ownedFormats.contains(selectedFormatFilter.rawValue)
+            titles.filter { title in
+                return title.copies.contains { copy in
+                    if let ownedFormats = copy.ownedFormats {
+                        return ownedFormats.contains(selectedFormatFilter.rawValue)
+                    }
+                    return false
                 }
-                return false
             }
         } else {
-            copies
+            titles
         }
     }
     
@@ -42,12 +46,12 @@ struct LibraryView: View {
             NavigationSplitView {
                 libraryContent
                     .navigationTitle("Library")
-                    .navigationSubtitle(!copies.isEmpty ? "^[\(filteredCopies.count) title](inflect: true)" : "")
+                    .navigationSubtitle(!titles.isEmpty ? "^[\(filteredTitles.count) title](inflect: true)" : "")
                     .alert(error: self.$viewModel.error) {
                         Button("OK") { }
                     }
                     .safeAreaBar(edge: .top, spacing: 0) {
-                        if !copies.isEmpty {
+                        if !titles.isEmpty {
                             Picker("Filter by format", selection: $selectedFormatFilter) {
                                 ForEach(DiscFormat.allFilterCases) { format in
                                     Text(format.rawValue)
@@ -82,9 +86,9 @@ struct LibraryView: View {
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
                             TitleSearchView(searchType: .addTitle(upc: nil)) { title in
-                                selectedTitle = title
+                                searchedTitle = title
                             }
-                            .navigationDestination(item: $selectedTitle) { title in
+                            .navigationDestination(item: $searchedTitle) { title in
                                 ConfirmTitleSearchView(title: title) { copy, saveType in
                                     isTitleSearchPresented = false
                                     onSuccess(copy, saveType)
@@ -98,8 +102,10 @@ struct LibraryView: View {
             } detail: {
                 if let selection {
                     NavigationStack {
-                        CopyDetailView(copy: selection) {
+                        TitleDetailView(title: selection) {
                             self.selection = nil
+                        } onTitleChange: { newTitle in
+                            self.selection = newTitle
                         }
                     }
                     .id(selection.persistentModelID)
@@ -112,14 +118,17 @@ struct LibraryView: View {
                 libraryContent
                     .background(Color(.secondarySystemBackground))
                     .navigationTitle("Library")
-                    .navigationSubtitle(!copies.isEmpty ? "^[\(filteredCopies.count) title](inflect: true)" : "")
-                    .navigationDestination(item: $selection) { copy in
-                        CopyDetailView(copy: copy) {
+                    .navigationSubtitle(!titles.isEmpty ? "^[\(filteredTitles.count) title](inflect: true)" : "")
+                    .navigationDestination(item: $selection) { selection in
+                        TitleDetailView(title: selection) {
                             self.selection = nil
+                        } onTitleChange: { newTitle in
+                            self.selection = newTitle
                         }
+                        .id(selection.persistentModelID)
                     }
                     .safeAreaBar(edge: .top, spacing: 0) {
-                        if !copies.isEmpty {
+                        if !titles.isEmpty {
                             Picker("Filter by format", selection: $selectedFormatFilter) {
                                 ForEach(DiscFormat.allFilterCases) { format in
                                     Text(format.rawValue)
@@ -157,9 +166,9 @@ struct LibraryView: View {
                     .sheet(isPresented: $isTitleSearchPresented) {
                         NavigationStack {
                             TitleSearchView(searchType: .addTitle(upc: nil)) { title in
-                                selectedTitle = title
+                                searchedTitle = title
                             }
-                            .navigationDestination(item: $selectedTitle) { title in
+                            .navigationDestination(item: $searchedTitle) { title in
                                 ConfirmTitleSearchView(title: title) { copy, saveType in
                                     isTitleSearchPresented = false
                                     onSuccess(copy, saveType)
@@ -181,7 +190,7 @@ struct LibraryView: View {
     
     @ViewBuilder
     private var libraryContent: some View {
-        if copies.isEmpty {
+        if titles.isEmpty {
             VStack(spacing: 18) {
                 Image(systemName: "barcode.viewfinder")
                     .resizable()
@@ -232,7 +241,7 @@ struct LibraryView: View {
             }
             .padding(.horizontal, 40)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if filteredCopies.isEmpty {
+        } else if filteredTitles.isEmpty {
             VStack(spacing: 12) {
                 Image(systemName: "opticaldisc")
                     .font(.largeTitle)
@@ -255,31 +264,50 @@ struct LibraryView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            LibraryGrid(copies: filteredCopies, selection: $selection, onDelete: self.viewModel.deleteCopy)
+            LibraryGrid(titles: filteredTitles, selection: $selection, showDeleteConfirmation: $showDeleteConfirmation, titleToDelete: $titleToDelete)
+                .confirmationDialog("Delete title?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) {
+                        if let titleToDelete {
+                            withAnimation {
+                                viewModel.deleteTitle(titleToDelete)
+                                if selection == titleToDelete {
+                                    selection = nil
+                                }
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("page.library.delete.confirm")
+                    
+                    Button("Cancel", role: .cancel) {
+                        titleToDelete = nil
+                    }
+                } message: {
+                    if let titleToDelete {
+                        Text("\(titleToDelete.displayTitle) along with ^[\(titleToDelete.copies.count) copy](inflect: true) will be removed from your library on this iPhone.")
+                    }
+                }
         }
     }
     
     private struct LibraryGrid: View {
-        let copies: [Copy]
-        @Binding var selection: Copy?
-        var onDelete: (Copy) -> Void
-        
+        let titles: [Title]
+        @Binding var selection: Title?
+        @Binding var showDeleteConfirmation: Bool
+        @Binding var titleToDelete: Title?
         
         var body: some View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: LibraryCardView.POSTER_WIDTH), spacing: 16)], spacing: 16) {
-                    ForEach(copies, id: \.id) { copy in
-                        Button { self.selection = copy } label: {
-                            LibraryCardView(copy: copy)
+                    ForEach(titles, id: \.id) { title in
+                        Button { self.selection = title } label: {
+                            LibraryCardView(title: title)
                                 .padding(4)
                                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(.secondarySystemBackground)))
                                 .contentShape(RoundedRectangle(cornerRadius: 6))
                                 .contextMenu {
                                     Button(role: .destructive) {
-                                        withAnimation {
-                                            self.onDelete(copy)
-                                            self.selection = nil
-                                        }
+                                        titleToDelete = title
+                                        showDeleteConfirmation = true
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }

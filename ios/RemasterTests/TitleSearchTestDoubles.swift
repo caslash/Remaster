@@ -112,7 +112,7 @@ nonisolated final class ManualClock: Clock, Sendable {
 /// to no results, and records every query it was asked.
 nonisolated final class StubTitleService: TitleServicing, Sendable {
     private struct State {
-        var responses: [String: [Result<[Title], TitleSearchError>]] = [:]
+        var responses: [String: [Result<[TMDBTitle], TitleSearchError>]] = [:]
         var queries: [String] = []
         var isHolding = false
         var held: [CheckedContinuation<Void, Never>] = []
@@ -123,7 +123,7 @@ nonisolated final class StubTitleService: TitleServicing, Sendable {
     var queries: [String] { state.withLock { $0.queries } }
 
     /// Queues results for a query, used in order, one per search.
-    func respond(to query: String, with results: Result<[Title], TitleSearchError>...) {
+    func respond(to query: String, with results: Result<[TMDBTitle], TitleSearchError>...) {
         state.withLock { $0.responses[query, default: []].append(contentsOf: results) }
     }
 
@@ -142,7 +142,7 @@ nonisolated final class StubTitleService: TitleServicing, Sendable {
         for continuation in held { continuation.resume() }
     }
 
-    func searchTitle(_ query: String) async throws(TitleSearchError) -> [Title] {
+    func searchTitle(_ query: String) async throws(TitleSearchError) -> [TMDBTitle] {
         let mustWait = state.withLock { state in
             state.queries.append(query)
             return state.isHolding
@@ -159,7 +159,7 @@ nonisolated final class StubTitleService: TitleServicing, Sendable {
             }
         }
 
-        let result: Result<[Title], TitleSearchError> = state.withLock { state in
+        let result: Result<[TMDBTitle], TitleSearchError> = state.withLock { state in
             guard var queue = state.responses[query], !queue.isEmpty else { return .success([]) }
             let next = queue.removeFirst()
             state.responses[query] = queue
@@ -259,7 +259,7 @@ extension TitleSearchState {
         }
     }
 
-    var titles: [Title]? {
+    var titles: [TMDBTitle]? {
         if case .results(let titles) = self { return titles }
         return nil
     }
@@ -271,7 +271,7 @@ extension TitleSearchState {
 }
 
 enum SampleTitles {
-    static let dune = Title(tmdbId: "438631", kind: .movie, name: "Dune", year: 2021)
-    static let duneMiniseries = Title(tmdbId: "438631", kind: .tv, name: "Frank Herbert's Dune", year: 2000)
-    static let dunePartTwo = Title(tmdbId: "693134", kind: .movie, name: "Dune: Part Two", year: 2024)
+    static let dune = TMDBTitle(tmdbId: "438631", kind: .movie, name: "Dune", year: 2021)
+    static let duneMiniseries = TMDBTitle(tmdbId: "438631", kind: .tv, name: "Frank Herbert's Dune", year: 2000)
+    static let dunePartTwo = TMDBTitle(tmdbId: "693134", kind: .movie, name: "Dune: Part Two", year: 2024)
 }

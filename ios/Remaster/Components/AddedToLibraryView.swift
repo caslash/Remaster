@@ -16,7 +16,7 @@ struct AddedToLibraryView: View {
     let saveType: SaveType
     
     var detail: String? {
-        guard let displayTitle = copy.getEdition()?.upcTitle ?? copy.displayTitle else { return nil }
+        guard let displayTitle = copy.displayTitle else { return nil }
         
         let ownedFormats = copy.ownedFormats ?? []
         

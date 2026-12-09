@@ -25,6 +25,19 @@ public class LibraryService: LibraryManaging {
                 copy.ownedFormats = DiscFormat.sortList(copy.ownedFormats!)
             }
             
+            if let title = try self.findTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
+                title.updatedAt = .now
+                copy.title = title
+            } else {
+                copy.title = Title(
+                    displayTitle: copy.getEdition()?.title?.name ?? copy.displayTitle ?? "Unknown",
+                    year: copy.year,
+                    posterURL: copy.posterURL,
+                    kind: copy.kind,
+                    tmdbId: copy.tmdbId
+                )
+            }
+            
             self.modelContainer.mainContext.insert(copy)
             try self.modelContainer.mainContext.save()
         } catch {
@@ -35,7 +48,7 @@ public class LibraryService: LibraryManaging {
         self.savePoster(copy: copy)
     }
     
-    func updateTitle(_ copy: Copy, title: Title) throws {
+    func updateTitle(_ copy: Copy, title: TMDBTitle) throws {
         do {
             if var copyEdition = copy.getEdition() {
                 copyEdition.title = title
@@ -43,10 +56,28 @@ public class LibraryService: LibraryManaging {
             }
             
             copy.posterURL = title.posterURL ?? copy.posterURL
-            copy.displayTitle = title.name
             copy.year = title.year ?? copy.year
             copy.kind = title.kind.rawValue
             copy.tmdbId = title.tmdbId
+            
+            let oldTitle = copy.title
+            
+            if let newTitle = try findTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId) {
+                newTitle.updatedAt = .now
+                copy.title = newTitle
+            } else {
+                copy.title = Title(
+                    displayTitle: title.name,
+                    year: copy.year,
+                    posterURL: copy.posterURL,
+                    kind: title.kind.rawValue,
+                    tmdbId: title.tmdbId
+                )
+            }
+            
+            if let oldTitle, oldTitle.copies.isEmpty {
+                self.modelContainer.mainContext.delete(oldTitle)
+            }
             
             try self.modelContainer.mainContext.save()
         } catch {
@@ -81,6 +112,12 @@ public class LibraryService: LibraryManaging {
         return copies.isEmpty ? nil : copies
     }
     
+    func findTitle(kind: Kind.RawValue?, tmdbId: String?) throws -> Title? {
+        guard let tmdbId else { return nil }
+        let descriptor: FetchDescriptor<Title> = .init(predicate: #Predicate { $0.kind == kind && $0.tmdbId == tmdbId })
+        return try self.modelContainer.mainContext.fetch(descriptor).first
+    }
+    
     func addFormatsToExistingCopy(_ copy: Copy) async throws -> Copy {
         let dupeAndFormats = try findDuplicateAndExtraFormats(newCopy: copy)
         
@@ -108,8 +145,23 @@ public class LibraryService: LibraryManaging {
     }
     
     func deleteFromLibrary(_ copy: Copy) throws {
+        let title = copy.title
+        
         do {
             self.modelContainer.mainContext.delete(copy)
+            
+            if let title, title.copies.filter({ $0 != copy }).isEmpty { self.modelContainer.mainContext.delete(title) }
+            
+            try self.modelContainer.mainContext.save()
+        } catch {
+            self.modelContainer.mainContext.rollback()
+            throw error
+        }
+    }
+    
+    func deleteFromLibrary(_ title: Title) throws {
+        do {
+            self.modelContainer.mainContext.delete(title)
             try self.modelContainer.mainContext.save()
         } catch {
             self.modelContainer.mainContext.rollback()
@@ -118,10 +170,10 @@ public class LibraryService: LibraryManaging {
     }
     
     private func savePoster(copy: Copy) {
-        if let posterURL = copy.posterURL {
+        if let title = copy.title, let posterURL = title.posterURL {
             Task {
                 do {
-                    try await self.posterService.savePoster(persistentModelID: copy.persistentModelID, posterURL: posterURL)
+                    try await self.posterService.savePoster(persistentModelID: title.persistentModelID, posterURL: posterURL)
                 } catch {
                     Self.logger.error("Failed to save poster for \(posterURL): \(error.localizedDescription)")
                 }

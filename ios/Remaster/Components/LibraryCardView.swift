@@ -16,19 +16,26 @@ import Vision
 struct LibraryCardView: View {
     static let POSTER_WIDTH: CGFloat = 111
     
-    let copy: Copy?
+    let title: Title?
+    var titleFormats: [DiscFormat]? {
+        let formatStrings = DiscFormat.sortList(title?.copies.flatMap { $0.ownedFormats ?? [] } ?? [])
+        
+        return formatStrings.map({ format in
+            DiscFormat(rawValue: format)
+        }).filter { $0 != nil }.map { $0! }.unique()
+    }
     
     @Environment(\.posterService) private var posterService: any PosterStore
     @State private var posterImage: UIImage?
     
     var body: some View {
-        if let copy {
+        if let title {
             VStack(alignment: .leading) {
-                Poster(title: copy.tmdbId != nil ? copy.displayTitle : nil, posterURL: copy.posterURL, posterImage: posterImage)
+                Poster(title: title.tmdbId != nil ? title.displayTitle : nil, posterURL: title.posterURL, posterImage: posterImage)
                     .frame(width: Self.POSTER_WIDTH, height: (Self.POSTER_WIDTH*3)/2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomLeading) {
-                        if let formats = copy.ownedFormats?.map({ DiscFormat(rawValue: $0) }) {
+                        if let formats = titleFormats {
                             ChipStackLayout(peek: 8) {
                                 ForEach(Array(formats.compactMap { $0 }.enumerated()), id: \.offset) { index, format in
                                     FormatChip(format: format)
@@ -39,28 +46,26 @@ struct LibraryCardView: View {
                         }
                     }
                 
-                if let displayTitle = copy.displayTitle {
-                    Text(displayTitle)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .bold()
-                }
+                Text(title.displayTitle)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .bold()
                 
-                if let year = copy.year {
+                if let year = title.year {
                     Text(year.formatted(.number.grouping(.never)))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
             .frame(width: Self.POSTER_WIDTH)
-            .task(id: copy.posterUpdatedAt) {
-                self.posterImage = await self.posterService.getPoster(persistentModelID: copy.id)
+            .task(id: title.posterUpdatedAt) {
+                self.posterImage = await self.posterService.getPoster(persistentModelID: title.id)
             }
         }
     }
     
-    init(copy: Copy?) {
-        self.copy = copy
+    init(title: Title?) {
+        self.title = title
     }
     
     struct FormatChip: View {
@@ -145,12 +150,6 @@ extension DiscFormat {
 
 #if DEBUG && canImport(Vision)
 #Preview {
-    let edition: Edition = Edition.hoppers
-    
-    var copy: Copy? {
-        return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: [DiscFormat.uhd, DiscFormat.bluray, DiscFormat.dvd].map { $0.rawValue }, edition: edition)
-    }
-
-    LibraryCardView(copy: copy)
+    LibraryCardView(title: Title.shrek)
 }
 #endif

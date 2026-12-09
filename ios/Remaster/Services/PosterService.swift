@@ -67,7 +67,7 @@ public nonisolated class PosterService: PosterStore {
         }
         
         try await MainActor.run {
-            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
+            var descriptor = FetchDescriptor<Title>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
             descriptor.fetchLimit = 1
             let model = try self.modelContainer.mainContext.fetch(descriptor).first
             
@@ -105,11 +105,11 @@ public nonisolated class PosterService: PosterStore {
         let marker: Date?
         do {
             let context = ModelContext(modelContainer)
-            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
+            var descriptor = FetchDescriptor<Title>(predicate: #Predicate { $0.persistentModelID == persistentModelID })
             descriptor.fetchLimit = 1
-            let copy = try context.fetch(descriptor).first
-            imageData = copy?.imageData
-            marker = copy?.posterUpdatedAt
+            let title = try context.fetch(descriptor).first
+            imageData = title?.imageData
+            marker = title?.posterUpdatedAt
         } catch {
             Self.logger.error("Failed to fetch poster data: \(error.localizedDescription)")
             return nil
@@ -136,11 +136,11 @@ public nonisolated class PosterService: PosterStore {
     }
     
     private func performBackfill() async throws {
-        let descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
+        let descriptor = FetchDescriptor<Title>(predicate: #Predicate { $0.posterURL != nil && $0.imageData == nil })
 
         let copies = try await MainActor.run {
-            try self.modelContainer.mainContext.fetch(descriptor).compactMap { copy in
-                copy.posterURL.map { (id: copy.persistentModelID, posterURL: $0) }
+            try self.modelContainer.mainContext.fetch(descriptor).compactMap { title in
+                title.posterURL.map { (id: title.persistentModelID, posterURL: $0) }
             }
         }
 
@@ -172,14 +172,14 @@ public nonisolated class PosterService: PosterStore {
     private func discardCorruptPoster(persistentModelID: PersistentIdentifier, expectedMarker: Date?) async {
         do {
             let context = ModelContext(modelContainer)
-            var descriptor = FetchDescriptor<Copy>(predicate: #Predicate { $0.persistentModelID == persistentModelID } )
+            var descriptor = FetchDescriptor<Title>(predicate: #Predicate { $0.persistentModelID == persistentModelID } )
             descriptor.fetchLimit = 1
-            guard let copy = try context.fetch(descriptor).first else { return }
+            guard let title = try context.fetch(descriptor).first else { return }
             
-            guard copy.posterUpdatedAt == expectedMarker else { return }
+            guard title.posterUpdatedAt == expectedMarker else { return }
             
-            copy.imageData = nil
-            copy.posterUpdatedAt = nil
+            title.imageData = nil
+            title.posterUpdatedAt = nil
             try context.save()
         } catch {
             Self.logger.error("Failed to clear corrupt poster: \(error.localizedDescription)")

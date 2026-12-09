@@ -24,12 +24,13 @@ struct CopyTests {
 
     // MARK: - Grid fields
 
-    @Test("A matched edition shows its TMDB name, poster and year")
+    @Test("A matched edition is named by its retail title, with its TMDB poster and year")
     func matchedEditionUsesTMDB() throws {
         let item = try item(from: Fixtures.comboPack)
 
-        // The TMDB name, not the UPCMDB title with its format and packaging text.
-        #expect(item.displayTitle == "Zootopia 2")
+        // RMSTR-75: a copy is always named by its retail title, so copies of one
+        // title can be told apart; the TMDB name is the Title's.
+        #expect(item.displayTitle == "Zootopia 2 (4K Ultra HD + Blu-ray) SteelBook")
         #expect(item.posterURL == URL(string: "https://image.tmdb.org/t/p/w500/poster.jpg"))
         #expect(item.year == 2025)
     }
@@ -69,7 +70,7 @@ struct CopyTests {
         }
         """)
 
-        #expect(item.displayTitle == "Obscure Film")
+        #expect(item.displayTitle == "Obscure Film [DVD]", "A copy is named by its retail title (RMSTR-75)")
         #expect(item.posterURL == URL(string: "https://imagestorage.org/0786936900003.jpg"))
         #expect(item.year == 1987)
     }
@@ -207,7 +208,7 @@ struct CopyTests {
 
     @Test("A copy added by title search keeps its season note")
     func titleSearchCopyKeepsSeasonNote() {
-        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
+        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
 
         #expect(item.seasonNote == "Season 1")
     }
@@ -224,7 +225,7 @@ struct CopyTests {
 
     @Test("A title with no poster or year leaves those grid fields empty")
     func titleSearchCopyWithSparseTitle() {
-        let item = Copy(title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
+        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
 
         #expect(item.displayTitle == "WandaVision")
         #expect(item.posterURL == nil)
@@ -234,7 +235,7 @@ struct CopyTests {
 
     // MARK: - Helpers
 
-    private let hoppers = Title(
+    private let hoppers = TMDBTitle(
         tmdbId: "1061474",
         kind: .movie,
         name: "Hoppers",

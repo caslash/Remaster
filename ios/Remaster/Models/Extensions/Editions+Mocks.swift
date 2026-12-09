@@ -31,7 +31,7 @@ nonisolated extension Edition {
             coverImageURL: URL(string: "https://imagestorage.org/043396648654.jpg"),
             audio: "English: Dolby Atmos English: Dolby TrueHD 7.1 (48kHz, 24-bit) French (Canada): Dolby Digital Plus 7.1 Spanish: Dolby Digital Plus 7.1 Japanese: Dolby Digital Plus 7.1 ( more ) | Audio descriptive",
             subtitles: ["English SDH", "French", "Japanese", "Spanish"],
-            title: Title(
+            title: TMDBTitle(
                 tmdbId: "1327819",
                 kind: .movie,
                 name: "Hoppers",
@@ -82,7 +82,7 @@ nonisolated extension Edition {
             audio: "English: Dolby Atmos English: Dolby TrueHD 7.1 (48kHz, 24-bit) French (Canada): Dolby Digital 5.1 Spanish: Dolby Digital 5.1 (640 kbps) | Audio descriptive",
             subtitles: ["English SDH", "French", "Spanish"],
             hasDigital: false,
-            title: Title(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021, imdbId: "tt9140560", posterURL: nil),
+            title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision", year: 2021, imdbId: "tt9140560", posterURL: nil),
             unmatchedTitle: false
         )
     
@@ -140,7 +140,7 @@ nonisolated extension Edition {
             audio: "English: Dolby Atmos English: Dolby TrueHD 7.1 (48kHz, 24-bit) Spanish: DTS 5.1 French (Canada): DTS 5.1",
             subtitles: ["English SDH", "French", "Spanish"],
             hasDigital: true,
-            title: Title(
+            title: TMDBTitle(
                 tmdbId: "808",
                 kind: .movie,
                 name: "Shrek",

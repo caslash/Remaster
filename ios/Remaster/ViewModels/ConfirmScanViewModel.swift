@@ -112,7 +112,7 @@ public class ConfirmScanViewModel {
         }
     }
     
-    public func updateEditionTitle(_ title: Title) {
+    public func updateEditionTitle(_ title: TMDBTitle) {
         self.edition.title = title
         self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
     }

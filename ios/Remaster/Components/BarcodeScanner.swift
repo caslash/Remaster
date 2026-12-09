@@ -22,7 +22,7 @@ struct BarcodeScanner<ManualEntry: View>: View {
     let onScanned: (String, VNBarcodeSymbology?) -> Void
     @ViewBuilder let manualEntry: () -> ManualEntry
     
-    @State private var selectedTitle: Title?
+    @State private var selectedTitle: TMDBTitle?
     let onSuccess: (Copy, SaveType) -> Void
     
     @State private var flashlight = Flashlight()

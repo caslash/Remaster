@@ -146,7 +146,7 @@ final class FailedScanSearchUITests: XCTestCase {
     }
 
     private func detailRow(_ name: String) -> XCUIElement {
-        app.descendants(matching: .any)["page.copyDetail.\(name)"].firstMatch
+        app.descendants(matching: .any)["page.titleDetail.copySection.\(name)"].firstMatch
     }
 
     private func lookUp(_ barcode: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -197,7 +197,7 @@ final class FailedScanSearchUITests: XCTestCase {
         let card = app.buttons.matching(identifier: "page.library.card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No card for \(title)", file: file, line: line)
         card.tap()
-        XCTAssertTrue(app.staticTexts["page.copyDetail.title"].waitForExistence(timeout: 5), "The \(title) card didn't open its details", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["page.titleDetail.title"].waitForExistence(timeout: 5), "The \(title) card didn't open its details", file: file, line: line)
     }
 
     private func waitUntilEnabled(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {

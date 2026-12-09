@@ -60,7 +60,8 @@ final class AlreadyOwnedUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["UPC \(hoppers)"].firstMatch.exists, "The page doesn't show the scanned UPC")
         XCTAssertTrue(app.staticTexts["You own this edition"].exists, "The page doesn't say You own this edition")
         XCTAssertTrue(row("formats").label.contains("4K UHD + Blu-ray"), "Formats row: \(row("formats").label)")
-        XCTAssertTrue(row("edition").label.contains("Steelbook"), "Edition row: \(row("edition").label)")
+        // RMSTR-75 AC 9: a steelbook is packaging, in its own row.
+        XCTAssertTrue(row("packaging").label.contains("Steelbook"), "Packaging row: \(row("packaging").label)")
         XCTAssertTrue(row("dateAdded").exists, "The page doesn't show when the copy was added")
     }
 

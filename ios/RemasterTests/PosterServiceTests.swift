@@ -3,8 +3,9 @@
 //  RemasterTests
 //
 //  Posters stored on the device so the library grid works offline (RMSTR-18
-//  AC 3): savePoster downloads, downsamples and writes a poster to its library
-//  item; backfillPosters finds the items still missing one.
+//  AC 3): savePoster downloads, downsamples and writes a poster to its title
+//  (RMSTR-75: posters belong to the Title, shared by its copies);
+//  backfillPosters finds the titles still missing one.
 //
 //  PosterService uses URLSession.shared, so downloads are intercepted with
 //  PosterStubURLProtocol, which only answers requests to its own host and
@@ -43,7 +44,7 @@ final class PosterServiceTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         let configuration = ModelConfiguration(url: folder.appending(path: "Library.store"), cloudKitDatabase: .none)
-        let container = try ModelContainer(for: Copy.self, configurations: configuration)
+        let container = try ModelContainer(for: Copy.self, Title.self, configurations: configuration)
         self.container = container
 
         Container.shared.modelContainer.register { container }
@@ -123,7 +124,7 @@ final class PosterServiceTests {
 
         try await service.savePoster(persistentModelID: id, posterURL: url)
 
-        #expect(try ModelContext(container).fetch(FetchDescriptor<Remaster.Copy>()).isEmpty, "Saving the poster brought a deleted item back")
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Remaster.Title>()).isEmpty, "Saving the poster brought a deleted item back")
     }
 
     @Test("The poster request is a plain GET with no body, cookies or identifying headers")
@@ -316,9 +317,7 @@ final class PosterServiceTests {
     /// Saves an item straight into the store and returns its permanent ID
     /// (an unsaved model only has a temporary one).
     private func seed(posterURL: URL?, imageData: Data? = nil) throws -> PersistentIdentifier {
-        let item = Remaster.Copy(upc: nil, ean: nil, kind: nil, tmdbId: nil, ownedFormats: nil, edition: nil)
-        item.posterURL = posterURL
-        item.imageData = imageData
+        let item = Remaster.Title(displayTitle: "Poster Test", posterURL: posterURL, imageData: imageData)
         container.mainContext.insert(item)
         try container.mainContext.save()
         return item.persistentModelID
@@ -326,15 +325,15 @@ final class PosterServiceTests {
 
     private func delete(_ id: PersistentIdentifier) throws {
         let context = container.mainContext
-        let item = try #require(try context.fetch(FetchDescriptor<Remaster.Copy>(predicate: #Predicate { $0.persistentModelID == id })).first)
+        let item = try #require(try context.fetch(FetchDescriptor<Remaster.Title>(predicate: #Predicate { $0.persistentModelID == id })).first)
         context.delete(item)
         try context.save()
     }
 
     /// Reads the item back from a separate context, so this checks what was
     /// saved to the store rather than what's sitting in the main context.
-    private func stored(_ id: PersistentIdentifier) throws -> Remaster.Copy {
-        let descriptor = FetchDescriptor<Remaster.Copy>(predicate: #Predicate { $0.persistentModelID == id })
+    private func stored(_ id: PersistentIdentifier) throws -> Remaster.Title {
+        let descriptor = FetchDescriptor<Remaster.Title>(predicate: #Predicate { $0.persistentModelID == id })
         return try #require(try ModelContext(container).fetch(descriptor).first)
     }
 

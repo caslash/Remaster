@@ -32,8 +32,8 @@ public class DuplicateViewModel {
     
     public func fetchPoster() {
         Task {
-            if let copy = self.copies.first {
-                self.posterImage = await self.posterService.getPoster(persistentModelID: copy.persistentModelID)
+            if let copy = self.copies.first, let title = copy.title {
+                self.posterImage = await self.posterService.getPoster(persistentModelID: title.persistentModelID)
             }
         }
     }

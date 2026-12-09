@@ -2,9 +2,11 @@
 //  LibraryUITests.swift
 //  RemasterUITests
 //
-//  The Library tab (RMSTR-18): a card for each saved disc (AC 1), the detail
-//  screen a card opens (AC 5), and deleting from the detail screen or the
-//  card's context menu (AC 6).
+//  The Library tab (RMSTR-18): a card for each saved title (AC 1), the title
+//  page a card opens (AC 5), and deleting from the title page or the card's
+//  context menu (AC 6). RMSTR-75: the grid lists titles, one card however many
+//  copies are owned; the title page has a section per copy, with an Edit button
+//  that opens the copy's Edit Copy sheet, where the copy can be deleted.
 //
 //  The app launches with SIMULATED_SERVICES, so the library starts empty in an
 //  in-memory store and lookups come from ios/Mocks/Editions.bundle. Discs are
@@ -14,9 +16,11 @@
 //  - Hoppers (043396648654): matched, 4K UHD + Blu-ray, steelbook.
 //  - The Grinch (0191329282809): unmatched (no TMDB title or kind), anniversary.
 //
-//  On the detail screen each LabeledContent row is one accessibility element
+//  On the title page each LabeledContent row is one accessibility element
 //  whose label reads "<row>, <value>" (what VoiceOver says), so rows are found
-//  by their identifier and checked against that whole label.
+//  by their identifier and checked against that whole label. The page's
+//  subtitle (the distributor for one copy, "N copies" for several) has no
+//  identifier, so it's found by its text.
 //
 //  Whether a deleted copy stays deleted after relaunch can't be checked here
 //  (the simulated store is in memory); LibraryServiceTests covers the save.
@@ -78,29 +82,99 @@ final class LibraryUITests: XCTestCase {
 
         XCTAssertEqual(detailTitle.label, "WandaVision")
         XCTAssertEqual(detailRow("formats").label, "Formats, 4K UHD")
-        XCTAssertEqual(detailRow("edition").label, "Edition, Steelbook")
+        XCTAssertEqual(detailRow("hdr").label, "HDR, HDR10")
+        XCTAssertEqual(detailRow("edition").label, "Edition, Collector's")
+        XCTAssertEqual(detailRow("packaging").label, "Packaging, Steelbook, Memorabilia")
         XCTAssertEqual(detailRow("upc").label, "UPC, 786936900378")
-        XCTAssertTrue(detailDelete.exists, "No Delete on the detail screen")
+        XCTAssertTrue(detailDelete.exists, "No Delete from Library on a single copy's page")
     }
 
-    func testOneCopyDoesNotShowACopiesCount() {
+    // MARK: RMSTR-75: one card per title, a section per copy
+
+    func testOneCopyReadsAsYourCopyWithItsDistributor() {
         save("786936900378")
         openLibrary()
 
         openDetail(titled: "WandaVision")
 
-        XCTAssertFalse(detailRow("copies").exists, "A single copy shows a Copies row: \(detailRow("copies").label)")
+        XCTAssertTrue(yourCopyHeader.exists, "A single copy's section isn't headed Your Copy")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Disney / Buena Vista")).firstMatch.exists, "The subtitle doesn't show the distributor")
+        XCTAssertFalse(sortButton.exists, "The sort menu shows with only one copy")
     }
 
-    func testTwoCopiesShowACopiesCountOfTwo() {
+    func testTwoCopiesShareOneCardWithASectionEach() {
         save("786936900378")
         saveAnotherCopy("786936900378")
         openLibrary()
 
+        XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: wait), "No card for WandaVision. Cards: \(cardLabels)")
+        XCTAssertEqual(cards.count, 1, "Two copies of one title made \(cards.count) cards: \(cardLabels)")
+
         openDetail(titled: "WandaVision")
 
-        XCTAssertTrue(detailRow("copies").waitForExistence(timeout: wait), "No Copies row with two copies saved")
-        XCTAssertEqual(detailRow("copies").label, "Copies, 2")
+        XCTAssertTrue(copiesSubtitle(2).waitForExistence(timeout: wait), "The subtitle doesn't count the copies")
+        XCTAssertEqual(editButtons.count, 2, "Expected an Edit button per copy")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "page.titleDetail.copySection.formats").count, 2,
+                       "Expected a section per copy")
+        XCTAssertFalse(detailDelete.exists, "Delete from Library shows with several copies; each copy is deleted from its own sheet")
+        XCTAssertTrue(sortButton.exists, "No sort menu with two copies")
+    }
+
+    // MARK: RMSTR-75 AC 11: Edit opens the copy's Edit Copy sheet
+
+    func testEditOpensTheCopysSheetAndCloseDismissesIt() {
+        save("786936900378")
+        openLibrary()
+        openDetail(titled: "WandaVision")
+
+        openEditSheet()
+        XCTAssertTrue(app.staticTexts["WandaVision: The Complete Series"].exists, "The sheet doesn't name the copy")
+
+        editSheetClose.tap()
+
+        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "Close didn't dismiss the Edit Copy sheet")
+        XCTAssertTrue(detailTitle.exists, "Closing the sheet left the title page")
+    }
+
+    // MARK: RMSTR-75 AC 12: deleting a copy
+
+    func testDeletingOneOfTwoCopiesKeepsTheTitle() {
+        save("786936900378")
+        saveAnotherCopy("786936900378")
+        openLibrary()
+        openDetail(titled: "WandaVision")
+        XCTAssertTrue(copiesSubtitle(2).waitForExistence(timeout: wait), "The test needs two copies")
+
+        openEditSheet()
+        editSheetDelete.tap()
+        XCTAssertTrue(app.staticTexts["Delete this copy?"].waitForExistence(timeout: wait), "The dialog doesn't say only this copy goes")
+        XCTAssertTrue(confirmCopyDelete.waitForExistence(timeout: wait), "No Delete Copy in the dialog")
+        XCTAssertEqual(confirmCopyDelete.label, "Delete Copy")
+        confirmCopyDelete.tap()
+
+        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
+        XCTAssertTrue(detailTitle.exists, "Deleting one of two copies left the title page")
+        XCTAssertTrue(copiesSubtitle(2).waitForNonExistence(timeout: wait), "The page still counts two copies")
+        XCTAssertTrue(yourCopyHeader.waitForExistence(timeout: wait), "The page didn't fall back to the single-copy layout")
+        goBack()
+        XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: wait), "The title's card went with one of its copies")
+    }
+
+    func testDeletingTheLastCopyFromItsSheetRemovesTheCard() {
+        save("786936900378")
+        openLibrary()
+        openDetail(titled: "WandaVision")
+
+        openEditSheet()
+        editSheetDelete.tap()
+        XCTAssertTrue(app.staticTexts["Delete WandaVision?"].waitForExistence(timeout: wait), "The dialog doesn't say the title goes too")
+        XCTAssertTrue(confirmCopyDelete.waitForExistence(timeout: wait), "No Delete in the dialog")
+        XCTAssertEqual(confirmCopyDelete.label, "Delete")
+        confirmCopyDelete.tap()
+
+        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
+        XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The title's card is still in the grid")
+        XCTAssertFalse(detailTitle.exists, "The deleted title's page is still showing")
     }
 
     // The Grinch has no TMDB match, so its copy has no kind: opening it used to
@@ -152,10 +226,10 @@ final class LibraryUITests: XCTestCase {
         confirmDelete.tap()
 
         XCTAssertTrue(detailTitle.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
-        XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The deleted copy's card is still in the grid")
+        XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The deleted title's card is still in the grid")
     }
 
-    func testDeletingOneCopyLeavesTheOthers() {
+    func testDeletingOneTitleLeavesTheOthers() {
         save("786936900378")
         save("043396648654")
         openLibrary()
@@ -177,6 +251,7 @@ final class LibraryUITests: XCTestCase {
 
         let menuDelete = openContextMenuDelete(on: card)
         menuDelete.tap()
+        confirmGridDelete()
 
         XCTAssertTrue(card.waitForNonExistence(timeout: wait), "The card is still in the grid after deleting from its menu")
     }
@@ -198,6 +273,14 @@ final class LibraryUITests: XCTestCase {
         return menuDelete
     }
 
+    /// The grid's "Delete title?" confirmation (RMSTR-75: the card menu deletes
+    /// the whole title, so it asks first). The dialog shows as a popover, so its
+    /// Delete is found by identifier through `firstMatch`.
+    private func confirmGridDelete(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts["Delete title?"].waitForExistence(timeout: wait), "Deleting from the card menu didn't ask first", file: file, line: line)
+        app.buttons["page.library.delete.confirm"].firstMatch.tap()
+    }
+
     private var cards: XCUIElementQuery {
         app.buttons.matching(identifier: "page.library.card")
     }
@@ -211,21 +294,62 @@ final class LibraryUITests: XCTestCase {
     }
 
     private var detailTitle: XCUIElement {
-        app.staticTexts["page.copyDetail.title"]
+        app.staticTexts["page.titleDetail.title"]
     }
 
     private func detailRow(_ name: String) -> XCUIElement {
-        app.descendants(matching: .any)["page.copyDetail.\(name)"].firstMatch
+        app.descendants(matching: .any)["page.titleDetail.copySection.\(name)"].firstMatch
     }
 
     private var detailDelete: XCUIElement {
-        app.buttons["page.copyDetail.delete"]
+        app.buttons["page.titleDetail.delete"]
+    }
+
+    /// The single copy's section header. It's drawn uppercased, so it's matched
+    /// without regard to case.
+    private var yourCopyHeader: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Your Copy")).firstMatch
+    }
+
+    /// The page's subtitle ("TV · 2021 · 2 copies"), when it counts copies.
+    private func copiesSubtitle(_ count: Int) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "\(count) copies")).firstMatch
+    }
+
+    private var sortButton: XCUIElement {
+        app.buttons["page.titleDetail.sort"].firstMatch
+    }
+
+    private var editButtons: XCUIElementQuery {
+        app.buttons.matching(identifier: "page.titleDetail.copySection.edit")
+    }
+
+    private var editSheetDelete: XCUIElement {
+        app.buttons["page.editCopy.delete"]
+    }
+
+    private var editSheetClose: XCUIElement {
+        app.buttons["page.editCopy.dismiss"].firstMatch
+    }
+
+    /// The Edit Copy dialog's Delete or Delete Copy. A dialog button with an
+    /// identifier shows up twice in the accessibility tree, hence firstMatch.
+    private var confirmCopyDelete: XCUIElement {
+        app.buttons["page.editCopy.delete.confirm"].firstMatch
+    }
+
+    /// Opens the first copy's Edit Copy sheet.
+    private func openEditSheet(file: StaticString = #filePath, line: UInt = #line) {
+        let edit = editButtons.firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: wait), "No Edit button on the title page", file: file, line: line)
+        edit.tap()
+        XCTAssertTrue(editSheetDelete.waitForExistence(timeout: wait), "Edit didn't open the Edit Copy sheet", file: file, line: line)
     }
 
     /// The confirmation dialog's Delete. A dialog button with an identifier
     /// shows up twice in the accessibility tree, hence firstMatch.
     private var confirmDelete: XCUIElement {
-        app.buttons["page.copyDetail.delete.confirm"].firstMatch
+        app.buttons["page.titleDetail.delete.confirm"].firstMatch
     }
 
     /// On iPhone the confirmation is an action sheet with a Cancel button; as a

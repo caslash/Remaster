@@ -58,6 +58,11 @@ struct DuplicateView: View {
                         .accessibilityIdentifier("page.duplicate.edition")
                 }
                 
+                if let packagingText = viewModel.edition?.packagingText {
+                    LabeledContent("Packaging", value: packagingText)
+                        .accessibilityIdentifier("page.duplicate.packaging")
+                }
+                
                 if let dateAdded = viewModel.dateAdded {
                     LabeledContent("Added", value: dateAdded.formatted(.dateTime))
                         .accessibilityIdentifier("page.duplicate.dateAdded")
