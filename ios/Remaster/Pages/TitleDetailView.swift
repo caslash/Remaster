@@ -93,6 +93,14 @@ struct TitleDetailView: View {
                         .font(.subheadline)
                         .accessibilityIdentifier("page.titleDetail.copySection.edit")
                     }
+                } footer: {
+                    if copy.wasAddedByTitleSearch {
+                        if copy.hasBarcode {
+                            Text("We don't know this barcode's edition yet, so there are no edition details.")
+                        } else {
+                            Text("Added by title search, so there's no barcode or edition details.")
+                        }
+                    }
                 }
             }
             

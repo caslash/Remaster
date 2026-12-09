@@ -10,9 +10,6 @@ import SwiftUI
 struct CopySectionView: View {
     let copy: Copy
     let edition: Edition?
-    private var wasAddedByTitleSearch: Bool {
-        copy.editionData == nil
-    }
     
     var body: some View {
         if copy.kind == "tv", let seasons = copy.seasonNote {
@@ -38,7 +35,7 @@ struct CopySectionView: View {
             }
         }
         
-        if wasAddedByTitleSearch {
+        if copy.wasAddedByTitleSearch {
             LabeledContent("Edition", value: "Unknown")
                 .accessibilityIdentifier("page.titleDetail.copySection.edition")
         } else if let editionText = edition?.editionText {
@@ -46,7 +43,7 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.edition")
         }
         
-        if wasAddedByTitleSearch {
+        if copy.wasAddedByTitleSearch {
             LabeledContent("Packaging", value: "Unknown")
                 .accessibilityIdentifier("page.titleDetail.copySection.packaging")
         } else if let packagingText = edition?.packagingText {
