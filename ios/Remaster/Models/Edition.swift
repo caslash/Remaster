@@ -112,10 +112,39 @@ nonisolated struct DiscContent: Codable {
     }
 }
 
-nonisolated struct Packaging: Codable {
+public nonisolated struct Packaging: Codable, Equatable, Hashable, FlagToggleable {
     var steelbook: Bool?
     var slipcover: Bool?
     var memorabilia: Bool?
+    
+    public init() {}
+    public init(steelbook: Bool? = nil, slipcover: Bool? = nil, memorabilia: Bool? = nil) {
+        self.steelbook = steelbook
+        self.slipcover = slipcover
+        self.memorabilia = memorabilia
+    }
+}
+
+nonisolated extension Packaging {
+    public enum Flag: String, ToggleFlag {
+        case steelbook, slipcover, memorabilia
+        
+        public var keyPath: WritableKeyPath<Packaging, Bool?> {
+            switch self {
+            case .steelbook: \.steelbook
+            case .slipcover: \.slipcover
+            case .memorabilia: \.memorabilia
+            }
+        }
+        
+        public var title: String {
+            switch self {
+            case .steelbook: "Steelbook"
+            case .slipcover: "Slipcover"
+            case .memorabilia: "Memorabilia or collector's box"
+            }
+        }
+    }
 }
 
 nonisolated extension Packaging {
@@ -213,12 +242,14 @@ public nonisolated enum DiscFormat: String, Comparable, Codable, CaseIterable, I
     }
 }
 
-nonisolated enum HDRFormat: String, Comparable, Codable {
+nonisolated public enum HDRFormat: String, Identifiable, CaseIterable, Comparable, Codable {
     public static func < (lhs: HDRFormat, rhs: HDRFormat) -> Bool {
         return lhs.upgradeOrder < rhs.upgradeOrder
     }
     
     case hdr10 = "HDR10", hdr10plus = "HDR10+", dolbyvision = "Dolby Vision"
+    
+    public var id: Self { self }
     
     private var upgradeOrder: Int {
         switch self {

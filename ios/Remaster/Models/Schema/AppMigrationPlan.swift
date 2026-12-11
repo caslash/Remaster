@@ -11,11 +11,11 @@ import Synchronization
 
 public enum AppMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [RemasterSchemaV1.self, RemasterSchemaV2.self]
+        [RemasterSchemaV1.self, RemasterSchemaV2.self, RemasterSchemaV3.self]
     }
     
     public static var stages: [MigrationStage] {
-        [migrateV1toV2]
+        [migrateV1toV2, migrateV2toV3]
     }
     
     private static let legacyPosters = Mutex<[CopyKey: LegacyPoster]>([:])
@@ -57,4 +57,6 @@ public enum AppMigrationPlan: SchemaMigrationPlan {
             try context.save()
         }
     )
+    
+    static let migrateV2toV3 = MigrationStage.lightweight(fromVersion: RemasterSchemaV2.self, toVersion: RemasterSchemaV3.self)
 }

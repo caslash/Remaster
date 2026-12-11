@@ -169,6 +169,15 @@ public class LibraryService: LibraryManaging {
         }
     }
     
+    func save() throws {
+        do {
+            try self.modelContainer.mainContext.save()
+        } catch {
+            self.modelContainer.mainContext.rollback()
+            throw error
+        }
+    }
+    
     private func savePoster(copy: Copy) {
         if let title = copy.title, let posterURL = title.posterURL {
             Task {

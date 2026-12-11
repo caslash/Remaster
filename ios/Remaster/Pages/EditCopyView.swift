@@ -5,6 +5,7 @@
 //  Created by Cameron Slash on 12/8/26.
 //
 
+import MultiPicker
 import SwiftUI
 
 struct EditCopyView: View {
@@ -41,6 +42,65 @@ struct EditCopyView: View {
                 }
                 
                 Section {
+                    MultiPicker("Formats", selection: $viewModel.formats) {
+                        ForEach(DiscFormat.allCases) { format in
+                            Text(format.rawValue)
+                                .mpTag(format)
+                        }
+                    }
+                } header: {
+                    Text("Formats In The Case")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                } footer: {
+                    Text("Pick every format in the case. A combo pack counts as both.")
+                }
+                
+                if viewModel.formats.contains(.uhd) {
+                    Section {
+                        MultiPicker("HDR Formats", selection: $viewModel.hdrFormats.withUnknownAndNone()) {
+                            Text("Unknown")
+                                .mpTag(UnknownOr<HDRFormat>.unknown)
+                            
+                            Text("None (SDR)")
+                                .mpTag(UnknownOr<HDRFormat>.none)
+                            
+                            ForEach(HDRFormat.allCases) { format in
+                                Text(format.rawValue)
+                                    .mpTag(UnknownOr<HDRFormat>.value(format))
+                            }
+                        }
+                    } header: {
+                        Text("HDR")
+                            .textCase(.uppercase)
+                            .font(.footnote)
+                    } footer: {
+                        Text("Pick every HDR format on the disc, or Unknown if you’re not sure.")
+                    }
+                }
+                
+                Section {
+                    MultiPicker("Packaging", selection: $viewModel.packaging.withUnknownAndNone()) {
+                        Text("Unknown")
+                            .mpTag(UnknownOr<Packaging.Flag>.unknown)
+                        
+                        Text("Standard case")
+                            .mpTag(UnknownOr<Packaging.Flag>.none)
+                        
+                        ForEach(Packaging.Flag.allCases) { flag in
+                            Text(flag.title)
+                                .mpTag(UnknownOr<Packaging.Flag>.value(flag))
+                        }
+                    }
+                } header: {
+                    Text("Packaging")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                } footer: {
+                    Text("Entered by you. From the scan: Unknown.")
+                }
+                
+                Section {
                     Button("Delete This Copy", role: .destructive) {
                         isDeletePresented = true
                     }
@@ -60,7 +120,17 @@ struct EditCopyView: View {
             .navigationTitle("Edit Copy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", closeAction: { dismiss() })
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", systemImage: "checkmark") {
+                        viewModel.saveCopy {
+                            dismiss()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(viewModel.formats.isEmpty)
+                }
+                
+                ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", hasPrimaryAction: true, closeAction: { dismiss() })
             }
             .alert(error: $viewModel.error) {
                 Button("OK") { }

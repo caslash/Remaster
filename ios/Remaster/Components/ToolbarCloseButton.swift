@@ -9,11 +9,12 @@ import SwiftUI
 
 struct ToolbarCloseButton: ToolbarContent {
     var accessibilityIdentifier: String
+    let hasPrimaryAction: Bool
     var closeAction: () -> Void
     
     var body: some ToolbarContent {
         if #available(anyAppleOS 27.1, *) {
-            ToolbarItem(placement: .automatic) {
+            ToolbarItem(placement: hasPrimaryAction ? .cancellationAction : .automatic) {
                 Button(role: .close) {
                     closeAction()
                 }
@@ -21,13 +22,19 @@ struct ToolbarCloseButton: ToolbarContent {
             }
             .axisBehavior(.verticalPreferred)
         } else {
-            ToolbarItem(placement: .automatic) {
+            ToolbarItem(placement: hasPrimaryAction ? .cancellationAction : .automatic) {
                 Button(role: .close) {
                     closeAction()
                 }
                 .accessibilityIdentifier(accessibilityIdentifier)
             }
         }
+    }
+    
+    init(accessibilityIdentifier: String, hasPrimaryAction: Bool = false, closeAction: @escaping () -> Void) {
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.hasPrimaryAction = hasPrimaryAction
+        self.closeAction = closeAction
     }
 }
 
