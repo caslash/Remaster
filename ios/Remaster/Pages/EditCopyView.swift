@@ -33,11 +33,13 @@ struct EditCopyView: View {
                         if let displayTitle = viewModel.copy.displayTitle {
                             Text(displayTitle)
                                 .font(.headline)
+                                .accessibilityIdentifier("page.editCopy.title")
                         }
                         
                         Text(getSubtitleText())
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("page.editCopy.subtitle")
                     }
                 }
                 
@@ -55,6 +57,7 @@ struct EditCopyView: View {
                 } footer: {
                     Text("Pick every format in the case. A combo pack counts as both.")
                 }
+                .accessibilityIdentifier("page.editCopy.formats")
                 
                 if viewModel.formats.contains(.uhd) {
                     Section {
@@ -77,6 +80,7 @@ struct EditCopyView: View {
                     } footer: {
                         Text("Pick every HDR format on the disc, or Unknown if you’re not sure.")
                     }
+                    .accessibilityIdentifier("page.editCopy.hdr")
                 }
                 
                 Section {
@@ -99,6 +103,7 @@ struct EditCopyView: View {
                 } footer: {
                     Text("Entered by you. From the scan: Unknown.")
                 }
+                .accessibilityIdentifier("page.editCopy.packaging")
                 
                 Section {
                     Button("Delete This Copy", role: .destructive) {
@@ -128,6 +133,7 @@ struct EditCopyView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(viewModel.formats.isEmpty)
+                    .accessibilityIdentifier("page.editCopy.save")
                 }
                 
                 ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", hasPrimaryAction: true, closeAction: { dismiss() })

@@ -22,19 +22,6 @@ public class EditCopyViewModel {
     
     private let edition: Edition?
     
-//    init(_ copy: Copy) {
-//        self.copy = copy
-//        
-//        let edition = copy.getEdition()
-//        let editableFields = copy.getEditableFields()
-//        
-//        self.edition = edition
-//        
-//        self.formats = editableFields?.formats?.userFormats.map(Set.init) ?? Set(copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
-//        self.hdrFormats = editableFields?.hdrFormats?.userHDRFormats.map(Set.init) ?? edition?.hdr.map(Set.init)
-//        self.packaging = editableFields?.packaging?.userPackaging ?? edition?.packaging
-//    }
-    
     init(_ copy: Copy) {
         self.copy = copy
         

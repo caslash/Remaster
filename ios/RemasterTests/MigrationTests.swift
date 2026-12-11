@@ -9,7 +9,8 @@
 //  poster moved to its title.
 //
 //  The store is on disk in a temporary folder, written by a V1 container that's
-//  released before the V2 container opens it, as an app update would.
+//  released before the current schema's container opens it, as an app update
+//  would. Since RMSTR-63 that's V3, so the store goes through V1 → V2 → V3.
 //
 
 import Foundation
@@ -171,11 +172,11 @@ final class MigrationTests {
         try context.save()
     }
 
-    /// Opens the store as the app does (App+Injection.swift): schema V2 through
+    /// Opens the store as the app does (App+Injection.swift): schema V3 through
     /// AppMigrationPlan. Returns a context on that container; the container is
     /// kept alive by the returned context.
     private func openMigrated() throws -> ModelContext {
-        let schema = Schema(versionedSchema: RemasterSchemaV2.self)
+        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
         migratedContainer = container

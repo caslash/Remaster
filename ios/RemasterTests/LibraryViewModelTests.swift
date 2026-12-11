@@ -67,13 +67,15 @@ final class LibraryViewModelTests {
     }
 }
 
-/// A LibraryManaging that records deletes (of copies and of titles) and can be
-/// told to fail them. The other requirements aren't used by the view models
-/// that delete (LibraryViewModel, EditCopyViewModel).
+/// A LibraryManaging that records deletes (of copies and of titles) and saves,
+/// and can be told to fail them. The other requirements aren't used by the view
+/// models that delete or save (LibraryViewModel, EditCopyViewModel).
 final class RecordingLibrary: LibraryManaging {
     var deletedCopies: [Copy] = []
     var deletedTitles: [Title] = []
     var deleteError: Error?
+    var saveCount = 0
+    var saveError: Error?
 
     func deleteFromLibrary(_ item: Copy) throws {
         if let deleteError { throw deleteError }
@@ -83,6 +85,11 @@ final class RecordingLibrary: LibraryManaging {
     func deleteFromLibrary(_ title: Title) throws {
         if let deleteError { throw deleteError }
         deletedTitles.append(title)
+    }
+
+    func save() throws {
+        if let saveError { throw saveError }
+        saveCount += 1
     }
 
     nonisolated func addToLibrary(_ item: Copy, forceDuplicate: Bool) async throws { }
