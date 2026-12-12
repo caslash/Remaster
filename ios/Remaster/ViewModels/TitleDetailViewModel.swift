@@ -129,8 +129,8 @@ public class TitleDetailViewModel {
             return self.ranksAbove(lFormat, rFormat)
         }
 
-        let lHDR = lhs.getEdition()?.hdr?.max()
-        let rHDR = rhs.getEdition()?.hdr?.max()
+        let lHDR = lhs.effectiveHDRFormats?.max()
+        let rHDR = rhs.effectiveHDRFormats?.max()
         if lHDR != rHDR {
             return self.ranksAbove(lHDR, rHDR)
         }

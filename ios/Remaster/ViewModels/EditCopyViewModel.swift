@@ -22,10 +22,6 @@ public class EditCopyViewModel {
     
     public let edition: Edition?
     
-    public var didEditPackaging: Bool {
-        self.editedFields?.packaging != nil
-    }
-    
     private let editedFields: EditableCopyFields?
     
     init(_ copy: Copy) {

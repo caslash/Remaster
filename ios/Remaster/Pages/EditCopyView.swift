@@ -106,7 +106,7 @@ struct EditCopyView: View {
                         .font(.footnote)
                 } footer: {
                     if viewModel.edition != nil {
-                        Text("\(viewModel.didEditPackaging ? "Entered by you. " : "")From the scan: \(viewModel.copy.effectivePackaging?.getText() ?? "Unknown").")
+                        Text("\(viewModel.copy.wasPackagingEdited ? "Entered by you. " : "")From the scan: \(viewModel.edition?.packaging?.getText() ?? "Unknown").")
                     }
                 }
                 .accessibilityIdentifier("page.editCopy.packaging")
