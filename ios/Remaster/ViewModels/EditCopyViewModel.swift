@@ -22,15 +22,9 @@ public class EditCopyViewModel {
     
     public let edition: Edition?
     
-    private let editedFields: EditableCopyFields?
-    
     init(_ copy: Copy) {
         self.copy = copy
-        self.editedFields = copy.getEditableFields()
-        
-        let edition = copy.getEdition()
-        
-        self.edition = edition
+        self.edition = copy.getEdition()
 
         self.formats = copy.effectiveFormats.map(Set.init) ?? Set()
         self.hdrFormats = copy.effectiveHDRFormats.map(Set.init)
