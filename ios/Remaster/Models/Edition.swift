@@ -32,40 +32,6 @@ public nonisolated struct Edition: Codable, Identifiable {
     var hasDigital: Bool?
     var title: TMDBTitle?
     var unmatchedTitle: Bool
-    
-    var editionText: String? { getEditionText() }
-    var packagingText: String? { getPackagingText() }
-    
-    private func getEditionText() -> String? {
-        var entries: [String] = []
-        
-        if self.editionFlags.allFalse { return "Standard" }
-
-        if self.editionFlags.collector == true { entries.append("Collector's") }
-        if self.editionFlags.limited == true { entries.append("Limited") }
-        if self.editionFlags.boxset == true { entries.append("Box set") }
-        if self.editionFlags.special == true { entries.append("Special") }
-        if self.editionFlags.anniversary == true { entries.append("Anniversary") }
-            
-        return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
-    }
-    
-    private func getPackagingText() -> String? {
-        var entries: [String] = []
-        
-        if let packaging {
-            if packaging.allNil { return "Unknown" }
-            if packaging.allFalse { return "Standard case" }
-            
-            if packaging.steelbook == true { entries.append("Steelbook") }
-            if packaging.memorabilia == true { entries.append("Memorabilia") }
-            if packaging.slipcover == true { entries.append("Slipcover") }
-            
-            return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
-        }
-        
-        return "Unknown"
-    }
 }
 
 nonisolated struct Barcodes: Codable {
@@ -155,6 +121,19 @@ nonisolated extension Packaging {
     var allFalse: Bool {
         Mirror(reflecting: self).children.allSatisfy { ($0.value as? Bool) == false }
     }
+    
+    public func getText() -> String {
+        var entries: [String] = []
+        
+        if self.allNil { return "Unknown" }
+        if self.allFalse { return "Standard case" }
+        
+        if self.steelbook == true { entries.append("Steelbook") }
+        if self.memorabilia == true { entries.append("Memorabilia") }
+        if self.slipcover == true { entries.append("Slipcover") }
+        
+        return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
+    }
 }
 
 nonisolated struct EditionFlags: Codable {
@@ -168,6 +147,20 @@ nonisolated struct EditionFlags: Codable {
 nonisolated extension EditionFlags {
     var allFalse: Bool {
         Mirror(reflecting: self).children.allSatisfy { ($0.value as? Bool) == false }
+    }
+    
+    public func getText() -> String {
+        var entries: [String] = []
+        
+        if self.allFalse { return "Standard" }
+
+        if self.collector == true { entries.append("Collector's") }
+        if self.limited == true { entries.append("Limited") }
+        if self.boxset == true { entries.append("Box set") }
+        if self.special == true { entries.append("Special") }
+        if self.anniversary == true { entries.append("Anniversary") }
+            
+        return !entries.isEmpty ? entries.joined(separator: ", ") : "Unknown"
     }
 }
 

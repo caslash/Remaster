@@ -24,3 +24,9 @@ public nonisolated struct EditableHDRFormats: Codable {
 public nonisolated struct EditablePackaging: Codable {
     public var userPackaging: Packaging?
 }
+
+public nonisolated extension EditableCopyFields {
+    var hasSomethingFilledIn: Bool {
+        self.formats != nil || self.hdrFormats != nil || self.packaging != nil
+    }
+}

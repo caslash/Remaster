@@ -13,40 +13,32 @@ import Observation
 public class EditCopyViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
     
-    public var copy: Copy
+    public let copy: Copy
     public var error: Error?
     
     public var formats: Set<DiscFormat>
     public var hdrFormats: Set<HDRFormat>?
     public var packaging: Packaging?
     
-    private let edition: Edition?
+    public let edition: Edition?
+    
+    public var didEditPackaging: Bool {
+        self.editedFields?.packaging != nil
+    }
+    
+    private let editedFields: EditableCopyFields?
     
     init(_ copy: Copy) {
         self.copy = copy
+        self.editedFields = copy.getEditableFields()
         
         let edition = copy.getEdition()
-        let edits = copy.getEditableFields()
         
         self.edition = edition
-        
-        self.formats = if let userFormats = edits?.formats?.userFormats {
-            Set(userFormats)
-        } else {
-            Set(copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
-        }
-        
-        self.hdrFormats = if let hdrEdit = edits?.hdrFormats {
-            hdrEdit.userHDRFormats.map(Set.init)
-        } else {
-            edition?.hdr.map(Set.init)
-        }
-        
-        self.packaging = if let packagingEdit = edits?.packaging {
-            packagingEdit.userPackaging
-        } else {
-            edition?.packaging
-        }
+
+        self.formats = copy.effectiveFormats.map(Set.init) ?? Set()
+        self.hdrFormats = copy.effectiveHDRFormats.map(Set.init)
+        self.packaging = copy.effectivePackaging
     }
     
     public func saveCopy(onSuccess: @escaping () -> Void) {
@@ -54,7 +46,7 @@ public class EditCopyViewModel {
         
         let sourceFormats = Set(self.copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
         if self.formats != sourceFormats {
-            edits.formats = EditableFormats(userFormats: self.formats.sorted())
+            edits.formats = EditableFormats(userFormats: self.formats.sorted().reversed())
         }
         
         if self.formats.contains(.uhd), self.hdrFormats != self.edition?.hdr.map(Set.init) {

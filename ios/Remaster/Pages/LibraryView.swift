@@ -28,8 +28,8 @@ struct LibraryView: View {
         if selectedFormatFilter != .all {
             titles.filter { title in
                 return title.copies.contains { copy in
-                    if let ownedFormats = copy.ownedFormats {
-                        return ownedFormats.contains(selectedFormatFilter.rawValue)
+                    if let ownedFormats = copy.effectiveFormats {
+                        return ownedFormats.contains(selectedFormatFilter)
                     }
                     return false
                 }

@@ -17,39 +17,29 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.seasons")
         }
         
-        if let ownedFormats = copy.ownedFormats {
-            LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
+        if let ownedFormats = copy.effectiveFormats {
+            LabeledContent("Formats", value: ownedFormats.map({ $0.rawValue }).joined(separator: " + "))
                 .accessibilityIdentifier("page.titleDetail.copySection.formats")
         }
         
-        if let formats = copy.ownedFormats, formats.contains("4K UHD") {
-            if let hdrFormats = edition?.hdr, !hdrFormats.isEmpty {
-                LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
-            } else if edition?.hdr == nil {
+        if let formats = copy.effectiveFormats, formats.contains(.uhd) {
+            if let hdrFormats = copy.effectiveHDRFormats, !hdrFormats.isEmpty {
+                LabeledContent("HDR", value: hdrFormats.map({ $0.rawValue }).joined(separator: ", "))
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+            } else if copy.effectiveHDRFormats == nil {
                 LabeledContent("HDR", value: "Unknown")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
             } else {
                 LabeledContent("HDR", value: "None (SDR)")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
             }
         }
         
-        if copy.wasAddedByTitleSearch {
-            LabeledContent("Edition", value: "Unknown")
-                .accessibilityIdentifier("page.titleDetail.copySection.edition")
-        } else if let editionText = edition?.editionText {
-            LabeledContent("Edition", value: editionText)
-                .accessibilityIdentifier("page.titleDetail.copySection.edition")
-        }
+        LabeledContent("Edition", value: edition?.editionFlags.getText() ?? "Unknown")
+            .accessibilityIdentifier("page.titleDetail.copySection.edition")
         
-        if copy.wasAddedByTitleSearch {
-            LabeledContent("Packaging", value: "Unknown")
-                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
-        } else if let packagingText = edition?.packagingText {
-            LabeledContent("Packaging", value: packagingText)
-                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
-        }
+        LabeledContent("Packaging", value: copy.effectivePackaging?.getText() ?? "Unknown")
+            .accessibilityIdentifier("page.titleDetail.copySection.packaging")
         
         LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))
             .accessibilityIdentifier("page.titleDetail.copySection.dateAdded")

@@ -18,7 +18,9 @@ struct LibraryCardView: View {
     
     let title: Title?
     var titleFormats: [DiscFormat]? {
-        let formatStrings = DiscFormat.sortList(title?.copies.flatMap { $0.ownedFormats ?? [] } ?? [])
+        let formatStrings = DiscFormat.sortList(
+            title?.copies.flatMap({ $0.effectiveFormats ?? [] }).compactMap({ $0.rawValue }) ?? []
+        )
         
         return formatStrings.map({ format in
             DiscFormat(rawValue: format)

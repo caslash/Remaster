@@ -55,7 +55,11 @@ struct EditCopyView: View {
                         .textCase(.uppercase)
                         .font(.footnote)
                 } footer: {
-                    Text("Pick every format in the case. A combo pack counts as both.")
+                    if viewModel.edition == nil {
+                        Text("You picked these when you added this copy.")
+                    } else {
+                        Text("Pick every format in the case. A combo pack counts as both.")
+                    }
                 }
                 .accessibilityIdentifier("page.editCopy.formats")
                 
@@ -101,7 +105,9 @@ struct EditCopyView: View {
                         .textCase(.uppercase)
                         .font(.footnote)
                 } footer: {
-                    Text("Entered by you. From the scan: Unknown.")
+                    if viewModel.edition != nil {
+                        Text("\(viewModel.didEditPackaging ? "Entered by you. " : "")From the scan: \(viewModel.copy.effectivePackaging?.getText() ?? "Unknown").")
+                    }
                 }
                 .accessibilityIdentifier("page.editCopy.packaging")
                 

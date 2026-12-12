@@ -88,13 +88,9 @@ struct ConfirmScanView: View {
                     
                     LabeledContent("HDR", value: viewModel.hdrFormats)
                     
-                    if let editionText = edition.editionText {
-                        LabeledContent("Edition", value: editionText)
-                    }
+                    LabeledContent("Edition", value: edition.editionFlags.getText())
                     
-                    if let packagingText = edition.packagingText {
-                        LabeledContent("Packaging", value: packagingText)
-                    }
+                    LabeledContent("Packaging", value: edition.packaging?.getText() ?? "Unknown")
                 } footer: {
                     Text("Details come from the barcode. You can change them later.")
                 }
