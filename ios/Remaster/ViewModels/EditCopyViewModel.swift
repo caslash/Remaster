@@ -42,6 +42,18 @@ public class EditCopyViewModel {
         self.packaging = copy.effectivePackaging
     }
     
+    public func clearFormats() {
+        self.formats = Set(self.copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
+    }
+    
+    public func clearHDRFormats() {
+        self.hdrFormats = self.edition?.hdr.map(Set.init)
+    }
+    
+    public func clearPackaging() {
+        self.packaging = self.edition?.packaging
+    }
+    
     public func saveCopy(onSuccess: @escaping () -> Void) {
         var edits = EditableCopyFields()
         

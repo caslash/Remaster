@@ -50,6 +50,15 @@ struct EditCopyView: View {
                                 .mpTag(format)
                         }
                     }
+                    
+                    if viewModel.edition != nil, viewModel.changedFormats {
+                        Button {
+                            viewModel.clearFormats()
+                        } label: {
+                            Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("page.editCopy.formats.clear")
+                    }
                 } header: {
                     Text("Formats In The Case")
                         .textCase(.uppercase)
@@ -85,6 +94,15 @@ struct EditCopyView: View {
                                     .mpTag(UnknownOr<HDRFormat>.value(format))
                             }
                         }
+                        
+                        if viewModel.changedHDRFormats {
+                            Button {
+                                viewModel.clearHDRFormats()
+                            } label: {
+                                Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                            }
+                            .accessibilityIdentifier("page.editCopy.hdrFormats.clear")
+                        }
                     } header: {
                         Text("HDR")
                             .textCase(.uppercase)
@@ -116,6 +134,15 @@ struct EditCopyView: View {
                             Text(flag.title)
                                 .mpTag(UnknownOr<Packaging.Flag>.value(flag))
                         }
+                    }
+                    
+                    if viewModel.changedPackaging {
+                        Button {
+                            viewModel.clearPackaging()
+                        } label: {
+                            Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("page.editCopy.packaging.clear")
                     }
                 } header: {
                     Text("Packaging")
