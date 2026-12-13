@@ -55,10 +55,18 @@ struct EditCopyView: View {
                         .textCase(.uppercase)
                         .font(.footnote)
                 } footer: {
-                    if viewModel.edition == nil {
-                        Text("You picked these when you added this copy.")
+                    if viewModel.changedFormats {
+                        getEditedSectionFooterView(
+                            fromScanText: viewModel.copy.ownedFormats?.joined(separator: " + ") ?? "Unknown",
+                            fromTitleSearchText: "You picked these when you added it."
+                        )
+                        .accessibilityIdentifier("page.editCopy.formats.footer")
+                    } else if viewModel.edition == nil {
+                        Text("\(Image(systemName: "pencil")) Entered by you. You picked these when you added it.")
+                            .accessibilityIdentifier("page.editCopy.formats.footer")
                     } else {
                         Text("Pick every format in the case. A combo pack counts as both.")
+                            .accessibilityIdentifier("page.editCopy.formats.footer")
                     }
                 }
                 .accessibilityIdentifier("page.editCopy.formats")
@@ -82,9 +90,18 @@ struct EditCopyView: View {
                             .textCase(.uppercase)
                             .font(.footnote)
                     } footer: {
-                        Text("Pick every HDR format on the disc, or Unknown if you’re not sure.")
+                        if viewModel.changedHDRFormats {
+                            getEditedSectionFooterView(
+                                fromScanText: getHDRFromScanText(),
+                                fromTitleSearchText: "There's no scanned value, so clearing it goes back to Unknown."
+                            )
+                            .accessibilityIdentifier("page.editCopy.hdrFormats.footer")
+                        } else {
+                            Text("Pick every HDR format on the disc, or Unknown if you’re not sure.")
+                                .accessibilityIdentifier("page.editCopy.hdrFormats.footer")
+                        }
                     }
-                    .accessibilityIdentifier("page.editCopy.hdr")
+                    .accessibilityIdentifier("page.editCopy.hdrFormats")
                 }
                 
                 Section {
@@ -105,8 +122,15 @@ struct EditCopyView: View {
                         .textCase(.uppercase)
                         .font(.footnote)
                 } footer: {
-                    if viewModel.edition != nil {
-                        Text("\(viewModel.copy.wasPackagingEdited ? "Entered by you. " : "")From the scan: \(viewModel.edition?.packaging?.getText() ?? "Unknown").")
+                    if viewModel.changedPackaging {
+                        getEditedSectionFooterView(
+                            fromScanText: viewModel.edition?.packaging?.getText() ?? "Unknown",
+                            fromTitleSearchText: "There's no scanned value, so clearing it goes back to Unknown."
+                        )
+                        .accessibilityIdentifier("page.editCopy.packaging.footer")
+                    } else {
+                        Text("Standard case means no steelbook, slipcover or memorabilia. Pick Unknown if you're not sure. Packaging can be an upgrade on its own.")
+                            .accessibilityIdentifier("page.editCopy.packaging.footer")
                     }
                 }
                 .accessibilityIdentifier("page.editCopy.packaging")
@@ -198,6 +222,28 @@ struct EditCopyView: View {
         }
         
         return entries.joined(separator: " · ")
+    }
+    
+    @ViewBuilder
+    private func getEditedSectionFooterView(fromScanText: String, fromTitleSearchText: String) -> some View {
+        let enteredByYouLabel = Text("\(Image(systemName: "pencil")) Entered by you.")
+            .fontWeight(.semibold)
+            .foregroundStyle(.primary)
+        let text = viewModel.edition != nil ? Text("From the scan: \(fromScanText).") : Text(fromTitleSearchText)
+        
+        Text("\(enteredByYouLabel) \(text)")
+    }
+    
+    private func getHDRFromScanText() -> String {
+        if let fromScanHDR = viewModel.edition?.hdr {
+            if !fromScanHDR.isEmpty {
+                return fromScanHDR.map({ $0.rawValue }).joined(separator: ", ")
+            } else {
+                return "None (SDR)"
+            }
+        } else {
+            return "Unknown"
+        }
     }
 }
 

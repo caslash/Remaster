@@ -17,8 +17,19 @@ public class EditCopyViewModel {
     public var error: Error?
     
     public var formats: Set<DiscFormat>
+    public var changedFormats: Bool {
+        self.formats != Set(self.copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
+    }
+    
     public var hdrFormats: Set<HDRFormat>?
+    public var changedHDRFormats: Bool {
+        self.formats.contains(.uhd) && self.hdrFormats != self.edition?.hdr.map(Set.init)
+    }
+    
     public var packaging: Packaging?
+    public var changedPackaging: Bool {
+        Packaging.selection(of: self.packaging) != Packaging.selection(of: self.edition?.packaging)
+    }
     
     public let edition: Edition?
     
@@ -34,16 +45,15 @@ public class EditCopyViewModel {
     public func saveCopy(onSuccess: @escaping () -> Void) {
         var edits = EditableCopyFields()
         
-        let sourceFormats = Set(self.copy.ownedFormats?.compactMap(DiscFormat.init) ?? [])
-        if self.formats != sourceFormats {
+        if self.changedFormats {
             edits.formats = EditableFormats(userFormats: self.formats.sorted().reversed())
         }
         
-        if self.formats.contains(.uhd), self.hdrFormats != self.edition?.hdr.map(Set.init) {
+        if self.changedHDRFormats {
             edits.hdrFormats = EditableHDRFormats(userHDRFormats: self.hdrFormats?.sorted())
         }
         
-        if Packaging.selection(of: self.packaging) != Packaging.selection(of: self.edition?.packaging) {
+        if self.changedPackaging {
             edits.packaging = EditablePackaging(userPackaging: self.packaging)
         }
         

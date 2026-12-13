@@ -18,28 +18,64 @@ struct CopySectionView: View {
         }
         
         if let ownedFormats = copy.effectiveFormats {
-            LabeledContent("Formats", value: ownedFormats.map({ $0.rawValue }).joined(separator: " + "))
-                .accessibilityIdentifier("page.titleDetail.copySection.formats")
+            LabeledContent {
+                Text("\(ownedFormats.map({ $0.rawValue }).joined(separator: " + "))")
+                    .accessibilityIdentifier("page.titleDetail.copySection.formats")
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("Formats")
+                    
+                    if copy.wasFormatsEdited || copy.wasAddedByTitleSearch {
+                        Label("Entered by you", systemImage: "pencil")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("page.titleDetail.copySection.formats.enteredByYou")
+                    }
+                }
+            }
         }
         
         if let formats = copy.effectiveFormats, formats.contains(.uhd) {
-            if let hdrFormats = copy.effectiveHDRFormats, !hdrFormats.isEmpty {
-                LabeledContent("HDR", value: hdrFormats.map({ $0.rawValue }).joined(separator: ", "))
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
-            } else if copy.effectiveHDRFormats == nil {
-                LabeledContent("HDR", value: "Unknown")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
-            } else {
-                LabeledContent("HDR", value: "None (SDR)")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+            LabeledContent {
+                if let hdrFormats = copy.effectiveHDRFormats, !hdrFormats.isEmpty {
+                    Text(hdrFormats.map({ $0.rawValue }).joined(separator: ", "))
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                } else if copy.effectiveHDRFormats == nil {
+                    Text("Unknown")
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                } else {
+                    Text("None (SDR)")
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                }
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("HDR")
+                    
+                    if copy.wasHDRFormatsEdited {
+                        Label("Entered by you", systemImage: "pencil")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats.enteredByYou")
+                    }
+                }
             }
         }
         
         LabeledContent("Edition", value: edition?.editionFlags.getText() ?? "Unknown")
             .accessibilityIdentifier("page.titleDetail.copySection.edition")
-        
-        LabeledContent("Packaging", value: copy.effectivePackaging?.getText() ?? "Unknown")
-            .accessibilityIdentifier("page.titleDetail.copySection.packaging")
+
+        LabeledContent {
+            Text(copy.effectivePackaging?.getText() ?? "Unknown")
+                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
+        } label: {
+            VStack(alignment: .leading) {
+                Text("Packaging")
+                
+                if copy.wasPackagingEdited {
+                    Label("Entered by you", systemImage: "pencil")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("page.titleDetail.copySection.packaging.enteredByYou")
+                }
+            }
+        }
         
         LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))
             .accessibilityIdentifier("page.titleDetail.copySection.dateAdded")
