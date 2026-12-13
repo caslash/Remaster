@@ -13,8 +13,10 @@
 //  Each test edits a copy through EditCopyViewModel, then changes its source
 //  and checks the stored edits are byte for byte the same and still win.
 //
-//  A rescan onto a copy whose formats were edited isn't covered: whether the
-//  new format should also join the edit is still to be decided.
+//  Amended 2026-12-13: a rescan of the same barcode onto a copy whose formats
+//  were edited adds the new formats to the edit as well as to the source, and
+//  "new" means not already shown (the effective formats). A different barcode
+//  of the same title saves another copy and leaves the edited one alone.
 //
 //  The store is in memory; LibraryService is the real one. Each test gets its
 //  own Container.shared (FactoryTesting's .container trait).
@@ -90,6 +92,85 @@ final class EditSourceSeparationTests {
         #expect(saved.effectivePackaging?.getText() == "Standard case")
         #expect(saved.wasHDRFormatsEdited)
         #expect(saved.wasPackagingEdited)
+    }
+
+    // MARK: - A rescan onto edited formats (amended 2026-12-13)
+
+    @Test("A rescan of the same barcode adds the new format to my formats edit and to the source")
+    func rescanAddsToTheFormatsEdit() async throws {
+        let owned = try scannedCopy(upc: "786936900001", title: grinch)
+        owned.ownedFormats = [DiscFormat.uhd.rawValue]
+        try seed(owned)
+        try edit(owned) { viewModel in
+            viewModel.formats = [.uhd, .dvd]
+            viewModel.packaging = Packaging(steelbook: true)
+        }
+
+        let rescan = try scannedCopy(upc: "786936900001", title: grinch)
+        rescan.ownedFormats = [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue]
+        _ = try await service.addFormatsToExistingCopy(rescan)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
+        #expect(saved.effectiveFormats == [.uhd, .bluray, .dvd], "The rescanned format isn't shown, or the edit lost a format")
+        #expect(saved.wasFormatsEdited, "The formats edit was dropped")
+        #expect(saved.ownedFormats == [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue], "The source didn't gain the rescanned format")
+        #expect(saved.effectivePackaging?.getText() == "Steelbook", "The rescan dropped the packaging edit")
+    }
+
+    @Test("A format my edit removed comes back on a rescan, without being stored twice")
+    func rescanBringsBackARemovedFormat() async throws {
+        let owned = try scannedCopy(upc: "786936900001", title: grinch)
+        owned.ownedFormats = [DiscFormat.uhd.rawValue, DiscFormat.dvd.rawValue]
+        try seed(owned)
+        try edit(owned) { viewModel in
+            viewModel.formats = [.uhd]
+        }
+
+        let rescan = try scannedCopy(upc: "786936900001", title: grinch)
+        rescan.ownedFormats = [DiscFormat.dvd.rawValue]
+        _ = try await service.addFormatsToExistingCopy(rescan)
+
+        let saved = try #require(try ModelContext(container).fetch(FetchDescriptor<Copy>()).first)
+        #expect(saved.effectiveFormats == [.uhd, .dvd])
+        #expect(saved.ownedFormats == [DiscFormat.uhd.rawValue, DiscFormat.dvd.rawValue], "A format is stored twice in the source")
+    }
+
+    @Test("A format my edit already added isn't new on a rescan")
+    func rescanOfAnEditedInFormatIsADuplicate() async throws {
+        let owned = try scannedCopy(upc: "786936900001", title: grinch)
+        try seed(owned)
+        try edit(owned) { viewModel in
+            viewModel.formats = [.uhd, .bluray]
+        }
+        let editsBefore = try #require(owned.editableFieldsData)
+
+        let rescan = try scannedCopy(upc: "786936900001", title: grinch)
+        rescan.ownedFormats = [DiscFormat.bluray.rawValue]
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(rescan)
+        }
+        #expect(owned.editableFieldsData == editsBefore)
+    }
+
+    @Test("A different barcode of the same title is another copy, and the edited copy is left alone")
+    func differentBarcodeIsAnotherCopy() async throws {
+        let owned = try scannedCopy(upc: "786936900001", title: grinch)
+        try seed(owned)
+        try edit(owned) { viewModel in
+            viewModel.formats = [.uhd, .dvd]
+        }
+        let editsBefore = try #require(owned.editableFieldsData)
+
+        let other = try scannedCopy(upc: "786936900002", title: grinch)
+        other.ownedFormats = [DiscFormat.bluray.rawValue]
+        try await service.addToLibrary(other, forceDuplicate: true)
+
+        let copies = try ModelContext(container).fetch(FetchDescriptor<Copy>())
+        #expect(copies.count == 2, "The other barcode didn't save as another copy")
+        let saved = try #require(copies.first { $0.upc == "786936900001" })
+        #expect(saved.editableFieldsData == editsBefore, "Saving another copy changed the edited one")
+        #expect(saved.effectiveFormats == [.uhd, .dvd])
     }
 
     // MARK: - Helpers

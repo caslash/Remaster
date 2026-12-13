@@ -41,7 +41,7 @@ public class ConfirmScanViewModel {
     public var hasBarcodeMatch: Bool = false
     public var titleDuplicates: [Copy]?
     public var titleDuplicateOwnedFormats: [DiscFormat.RawValue] {
-        let formats = self.titleDuplicates?.map { $0.ownedFormats }.flatMap { $0 ?? [] } ?? []
+        let formats = self.titleDuplicates?.map { $0.effectiveFormats?.map({ $0.rawValue }) }.flatMap { $0 ?? [] } ?? []
         return DiscFormat.sortList(formats.unique())
     }
     

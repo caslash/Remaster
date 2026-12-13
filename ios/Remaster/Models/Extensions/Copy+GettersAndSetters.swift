@@ -1,5 +1,5 @@
 //
-//  Copy+Getters.swift
+//  Copy+GettersAndSetters.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 12/11/26.
@@ -71,6 +71,22 @@ nonisolated extension Copy {
         } catch {
             Self.logger.error("Failed to decode saved Copy's editable fields: \(error)")
             return nil
+        }
+    }
+    
+    public func setEditableFields(_ editableFields: EditableCopyFields?) throws {
+        guard editableFields != nil else {
+            self.editableFieldsData = nil
+            return
+        }
+        
+        let encoder = JSONEncoder()
+        
+        do {
+            self.editableFieldsData = try encoder.encode(editableFields)
+        } catch {
+            Self.logger.error("Failed to encode editable fields to Copy: \(error)")
+            throw error
         }
     }
 }

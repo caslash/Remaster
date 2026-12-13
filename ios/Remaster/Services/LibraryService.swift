@@ -130,7 +130,14 @@ public class LibraryService: LibraryManaging {
                 } else {
                     var formatsList = match.ownedFormats!
                     formatsList.append(contentsOf: extraFormats)
-                    match.ownedFormats = DiscFormat.sortList(formatsList)
+                    match.ownedFormats = DiscFormat.sortList(formatsList.unique())
+                }
+                
+                if match.wasFormatsEdited {
+                    var editableFields = match.getEditableFields()
+                    let userFormats: [DiscFormat.RawValue] = editableFields?.formats?.userFormats?.map({ $0.rawValue }) ?? []
+                    editableFields?.formats?.userFormats = DiscFormat.sortList((extraFormats + userFormats).unique()).compactMap(DiscFormat.init)
+                    try match.setEditableFields(editableFields)
                 }
                 
                 try self.modelContainer.mainContext.save()
@@ -202,7 +209,7 @@ public class LibraryService: LibraryManaging {
             }
             
             if let titleDuplicates = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
-                let formats = DiscFormat.sortList(titleDuplicates.flatMap({ $0.ownedFormats ?? [] }).unique())
+                let formats = DiscFormat.sortList(titleDuplicates.flatMap({ $0.effectiveFormats?.map({ $0.rawValue }) ?? [] }).unique())
                 throw LibraryError.ownedInOtherFormats(formats: formats)
             }
             
@@ -214,7 +221,7 @@ public class LibraryService: LibraryManaging {
         guard let matches = duplicates else { return }
         guard let selectedFormats = copy.ownedFormats else { return }
         
-        let existingOwnedFormats = Set(matches.flatMap({ $0.ownedFormats ?? [] }))
+        let existingOwnedFormats = Set(matches.flatMap({ $0.effectiveFormats?.map({ $0.rawValue }) ?? [] }))
         
         if existingOwnedFormats.isDisjoint(with: selectedFormats) {
             throw LibraryError.ownedInOtherFormats(formats: DiscFormat.sortList(Array(existingOwnedFormats)))
@@ -237,7 +244,7 @@ public class LibraryService: LibraryManaging {
         guard !titleMatches.isEmpty else { return nil }
         
         let copies: [(match: Copy, extraFormats: [DiscFormat.RawValue])] = titleMatches.map {
-            guard let ownedFormats = $0.ownedFormats else { return ($0, newOwnedFormats) }
+            guard let ownedFormats = $0.effectiveFormats?.map({ $0.rawValue }) else { return ($0, newOwnedFormats) }
             let extraFormats = newOwnedFormats.filter { !ownedFormats.contains($0) }
             return (match: $0, extraFormats: extraFormats)
         }

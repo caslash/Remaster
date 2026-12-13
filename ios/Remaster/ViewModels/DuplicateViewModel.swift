@@ -20,7 +20,7 @@ public class DuplicateViewModel {
     private(set) var edition: Edition?
     private(set) var posterImage: UIImage?
     public var ownedFormats: [DiscFormat.RawValue]? {
-        self.copies.first?.ownedFormats
+        self.copies.first?.effectiveFormats?.map({ $0.rawValue })
     }
     public var dateAdded: Date? {
         self.copies.first?.dateAdded

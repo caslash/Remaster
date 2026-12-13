@@ -71,7 +71,7 @@ public class EditCopyViewModel {
         
         do {
             let hasEdits = edits.formats != nil || edits.hdrFormats != nil || edits.packaging != nil
-            self.copy.editableFieldsData = hasEdits ? try JSONEncoder().encode(edits) : nil
+            try self.copy.setEditableFields(hasEdits ? edits : nil)
             try self.libraryService.save()
             onSuccess()
         } catch {
