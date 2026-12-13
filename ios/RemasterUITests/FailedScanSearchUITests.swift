@@ -81,9 +81,9 @@ final class FailedScanSearchUITests: XCTestCase {
 
         XCTAssertEqual(detailRow("upc").label, "UPC, \(notFoundBarcode)")
         XCTAssertEqual(detailRow("edition").label, "Edition, Unknown")
-        XCTAssertEqual(detailRow("formats").label, "Formats, Blu-ray")
-        XCTAssertTrue(app.staticTexts["We don't know this barcode's edition yet, so there are no edition details."].exists, "No footer explaining the barcode's unknown edition")
-        XCTAssertFalse(app.staticTexts["Added by title search, so there's no barcode or edition details."].exists, "The footer says there's no barcode")
+        XCTAssertEqual(detailRow("formats").label, "Blu-ray")
+        XCTAssertTrue(app.staticTexts["We don't know this barcode's edition yet, so there are no edition details. Use Edit to fill in what you know."].exists, "No footer explaining the barcode's unknown edition")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Added by title search, so there's no barcode")).firstMatch.exists, "The footer says there's no barcode")
     }
 
     // Backing out of the search returns to manual entry with the barcode still typed.

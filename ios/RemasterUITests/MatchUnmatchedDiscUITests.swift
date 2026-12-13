@@ -212,7 +212,7 @@ final class MatchUnmatchedDiscUITests: XCTestCase {
         XCTAssertTrue(detailTitle.waitForExistence(timeout: wait), "The detail page isn't showing after the pick")
 
         XCTAssertEqual(detailRow("edition").label, "Edition, Anniversary", "The pick changed the disc's edition")
-        XCTAssertEqual(detailRow("formats").label, "Formats, 4K UHD", "The pick changed the formats owned")
+        XCTAssertEqual(detailRow("formats").label, "4K UHD", "The pick changed the formats owned")
         XCTAssertEqual(detailRow("upc").label, "UPC, \(Self.grinchUPC)", "The pick changed the disc's barcode")
     }
 
