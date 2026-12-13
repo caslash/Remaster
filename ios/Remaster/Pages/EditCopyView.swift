@@ -78,7 +78,6 @@ struct EditCopyView: View {
                             .accessibilityIdentifier("page.editCopy.formats.footer")
                     }
                 }
-                .accessibilityIdentifier("page.editCopy.formats")
                 
                 if viewModel.formats.contains(.uhd) {
                     Section {
@@ -119,7 +118,6 @@ struct EditCopyView: View {
                                 .accessibilityIdentifier("page.editCopy.hdrFormats.footer")
                         }
                     }
-                    .accessibilityIdentifier("page.editCopy.hdrFormats")
                 }
                 
                 Section {
@@ -160,7 +158,6 @@ struct EditCopyView: View {
                             .accessibilityIdentifier("page.editCopy.packaging.footer")
                     }
                 }
-                .accessibilityIdentifier("page.editCopy.packaging")
                 
                 Section {
                     Button("Delete This Copy", role: .destructive) {

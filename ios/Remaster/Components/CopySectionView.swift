@@ -28,6 +28,7 @@ struct CopySectionView: View {
                     if copy.wasFormatsEdited || copy.wasAddedByTitleSearch {
                         Label("Entered by you", systemImage: "pencil")
                             .foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("page.titleDetail.copySection.formats.enteredByYou")
                     }
                 }
@@ -53,6 +54,7 @@ struct CopySectionView: View {
                     if copy.wasHDRFormatsEdited {
                         Label("Entered by you", systemImage: "pencil")
                             .foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats.enteredByYou")
                     }
                 }
@@ -72,6 +74,7 @@ struct CopySectionView: View {
                 if copy.wasPackagingEdited {
                     Label("Entered by you", systemImage: "pencil")
                         .foregroundStyle(.secondary)
+                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("page.titleDetail.copySection.packaging.enteredByYou")
                 }
             }
