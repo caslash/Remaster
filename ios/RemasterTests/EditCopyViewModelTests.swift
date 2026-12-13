@@ -17,6 +17,12 @@
 //  That the edit stays with its own copy across a relaunch is
 //  EditPersistenceTests', against a real store.
 //
+//  Marking and clearing (RMSTR-63 AC 4 and 5): changedFormats, changedHDRFormats
+//  and changedPackaging follow the draft, so the sheet's "Entered by you" and
+//  Clear My Edit appear and go as values are picked. Clearing puts the draft
+//  back to the source (Unknown where there's none), and Save then drops that
+//  field's edit, or every edit once none are left.
+//
 //  EditCopyViewModel resolves LibraryManaging from Container.shared when it's
 //  created, so each test registers a stand-in first. Each test gets its own
 //  Container.shared (FactoryTesting's .container trait).
@@ -219,6 +225,123 @@ final class EditCopyViewModelTests {
 
         #expect(successes == 0, "The sheet was told to close although nothing was saved")
         #expect((viewModel.error as? LibraryError) == .duplicateNotFound)
+    }
+
+    // MARK: - Marking and clearing an edit (RMSTR-63 AC 4 and 5)
+
+    @Test("A field counts as changed while the draft differs from the source, and not once it's picked back")
+    func changedFollowsTheDraft() throws {
+        let copy = try scannedCopy(formats: [.uhd], hdr: #"["HDR10"]"#, packaging: #"{ "steelbook": true }"#)
+        let viewModel = EditCopyViewModel(copy)
+        #expect(!viewModel.changedFormats && !viewModel.changedHDRFormats && !viewModel.changedPackaging,
+                "A field counts as changed before anything was picked")
+
+        viewModel.packaging = Packaging(steelbook: true, slipcover: true)
+        viewModel.hdrFormats = [.dolbyvision]
+        viewModel.formats = [.uhd, .bluray]
+        #expect(viewModel.changedPackaging)
+        #expect(viewModel.changedHDRFormats)
+        #expect(viewModel.changedFormats)
+
+        viewModel.packaging = Packaging(steelbook: true)
+        #expect(!viewModel.changedPackaging, "Picking the scan's packaging again still counts as changed")
+    }
+
+    @Test("HDR doesn't count as changed once 4K UHD is unpicked, as the sheet hides it")
+    func hdrNotChangedWithoutUHD() throws {
+        let copy = try scannedCopy(formats: [.uhd], hdr: nil, packaging: "{}")
+        let viewModel = EditCopyViewModel(copy)
+        viewModel.hdrFormats = [.hdr10]
+        #expect(viewModel.changedHDRFormats)
+
+        viewModel.formats = [.bluray]
+
+        #expect(!viewModel.changedHDRFormats)
+    }
+
+    @Test("Clearing a saved edit puts the field back to the scan's value, and Save drops just that edit")
+    func clearGoesBackToTheScan() throws {
+        let copy = try scannedCopy(formats: [.dvd], hdr: nil, packaging: #"{ "steelbook": true }"#)
+        let first = EditCopyViewModel(copy)
+        first.formats = [.dvd, .uhd]
+        first.packaging = Packaging(steelbook: true, slipcover: true)
+        first.saveCopy { }
+        #expect(copy.wasFormatsEdited && copy.wasPackagingEdited, "The test needs both edits saved")
+
+        let viewModel = EditCopyViewModel(copy)
+        viewModel.clearPackaging()
+
+        #expect(viewModel.packaging == Packaging(steelbook: true))
+        #expect(!viewModel.changedPackaging)
+        #expect(viewModel.changedFormats, "Clearing packaging touched the formats")
+
+        viewModel.saveCopy { }
+
+        #expect(!copy.wasPackagingEdited, "The cleared packaging edit is still stored")
+        #expect(copy.effectivePackaging?.getText() == "Steelbook")
+        #expect(copy.wasFormatsEdited, "Clearing packaging dropped the formats edit")
+    }
+
+    @Test("Clearing formats goes back to the formats the copy was saved with")
+    func clearFormats() throws {
+        let copy = try scannedCopy(formats: [.uhd, .bluray], hdr: nil, packaging: "{}")
+        let viewModel = EditCopyViewModel(copy)
+        viewModel.formats = [.dvd]
+
+        viewModel.clearFormats()
+
+        #expect(viewModel.formats == [.uhd, .bluray])
+        #expect(!viewModel.changedFormats)
+    }
+
+    @Test("Clearing HDR goes back to the scan's HDR, Unknown included")
+    func clearHDR() throws {
+        let known = EditCopyViewModel(try scannedCopy(formats: [.uhd], hdr: #"["HDR10"]"#, packaging: "{}"))
+        known.hdrFormats = nil
+        known.clearHDRFormats()
+        #expect(known.hdrFormats == [.hdr10])
+        #expect(!known.changedHDRFormats)
+
+        let unknown = EditCopyViewModel(try scannedCopy(formats: [.uhd], hdr: nil, packaging: "{}"))
+        unknown.hdrFormats = [.dolbyvision]
+        unknown.clearHDRFormats()
+        #expect(unknown.hdrFormats == nil, "Clearing didn't go back to the scan's Unknown")
+        #expect(!unknown.changedHDRFormats)
+    }
+
+    @Test("Clearing the last edit leaves the copy with no stored edits at all")
+    func clearingTheLastEditStoresNothing() throws {
+        let copy = try scannedCopy(formats: [.uhd], hdr: nil, packaging: "{}")
+        let first = EditCopyViewModel(copy)
+        first.packaging = Packaging(steelbook: true)
+        first.saveCopy { }
+
+        let viewModel = EditCopyViewModel(copy)
+        viewModel.clearPackaging()
+        viewModel.saveCopy { }
+
+        #expect(copy.editableFieldsData == nil, "An empty edit was stored after clearing the only one")
+    }
+
+    @Test("On a title-search copy, clearing HDR and packaging goes back to Unknown")
+    func clearOnATitleSearchCopyGoesBackToUnknown() throws {
+        let copy = Copy(title: TMDBTitle(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas"),
+                        ownedFormats: [DiscFormat.uhd.rawValue])
+        let first = EditCopyViewModel(copy)
+        first.hdrFormats = [.hdr10]
+        first.packaging = Packaging(steelbook: true)
+        first.saveCopy { }
+
+        let viewModel = EditCopyViewModel(copy)
+        viewModel.clearHDRFormats()
+        viewModel.clearPackaging()
+
+        #expect(viewModel.hdrFormats == nil)
+        #expect(viewModel.packaging == nil)
+        viewModel.saveCopy { }
+        #expect(copy.editableFieldsData == nil)
+        #expect(copy.effectiveHDRFormats == nil)
+        #expect(copy.effectivePackaging == nil)
     }
 
     // MARK: - Helpers
