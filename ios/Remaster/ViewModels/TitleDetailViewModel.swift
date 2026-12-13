@@ -41,7 +41,7 @@ public class TitleDetailViewModel {
     }
     
     public var highestFormat: DiscFormat? {
-        let allCopiesFormats = DiscFormat.sortList(self.title.copies.flatMap { $0.ownedFormats ?? [] }.unique())
+        let allCopiesFormats = DiscFormat.sortList(self.title.copies.flatMap { $0.effectiveFormats?.map({ $0.rawValue }) ?? [] }.unique())
         
         guard let highestFormatString = allCopiesFormats.first else { return nil }
         
@@ -123,14 +123,14 @@ public class TitleDetailViewModel {
     }
     
     private func compareFormats(_ lhs: Copy, _ rhs: Copy) -> Bool {
-        let lFormat = lhs.ownedFormats?.first.flatMap(DiscFormat.init(rawValue:))
-        let rFormat = rhs.ownedFormats?.first.flatMap(DiscFormat.init(rawValue:))
+        let lFormat = lhs.effectiveFormats?.first
+        let rFormat = rhs.effectiveFormats?.first
         if lFormat != rFormat {
             return self.ranksAbove(lFormat, rFormat)
         }
 
-        let lHDR = lhs.getEdition()?.hdr?.max()
-        let rHDR = rhs.getEdition()?.hdr?.max()
+        let lHDR = lhs.effectiveHDRFormats?.max()
+        let rHDR = rhs.effectiveHDRFormats?.max()
         if lHDR != rHDR {
             return self.ranksAbove(lHDR, rHDR)
         }

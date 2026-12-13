@@ -6,12 +6,14 @@
 //  "Already in your library" page and the title page. Since RMSTR-75 (AC 9 and
 //  10) they're separate rows: packaging (steelbook, slipcover, memorabilia) is
 //  no longer part of the edition.
-//  - editionText lists the edition flags that are true. Every flag an explicit
-//    false reads "Standard" (amended in RMSTR-75 AC 9); anything else that
-//    names nothing reads "Unknown".
-//  - packagingText lists the packaging that's true. Every packaging field an
-//    explicit false reads "Standard case"; no packaging, or nothing known,
-//    reads "Unknown".
+//  - EditionFlags.getText() lists the edition flags that are true. Every flag
+//    an explicit false reads "Standard" (amended in RMSTR-75 AC 9); anything
+//    else that names nothing reads "Unknown".
+//  - Packaging.getText() lists the packaging that's true. Every packaging
+//    field an explicit false reads "Standard case"; nothing known reads
+//    "Unknown". An edition with no packaging at all has no Packaging to ask,
+//    and the rows fall back to "Unknown" themselves (RMSTR-63), as
+//    packagingRowText does here.
 //
 //  Editions are built from small JSON bodies so each case states exactly the
 //  fields it depends on. Absent means unknown (backend/docs/edition-schema.md).
@@ -52,25 +54,25 @@ struct EditionTextTests {
     func editionText(_ testCase: EditionCase) throws {
         let edition = try edition(packaging: #"{ "steelbook": true }"#, flags: testCase.flags)
 
-        #expect(edition.editionText == testCase.expected)
+        #expect(edition.editionFlags.getText() == testCase.expected)
     }
 
     @Test("A steelbook is packaging, not an edition")
     func steelbookIsNotAnEdition() throws {
         let edition = try edition(packaging: #"{ "steelbook": true }"#, flags: "{}")
 
-        #expect(edition.editionText == "Unknown")
-        #expect(edition.packagingText == "Steelbook")
+        #expect(edition.editionFlags.getText() == "Unknown")
+        #expect(packagingRowText(edition) == "Steelbook")
     }
 
     @Test("Black Panther, with every flag false, reads as a Standard edition")
     func explicitFalseFixtureIsStandard() throws {
-        #expect(try Fixtures.decode(Fixtures.explicitFalse).editionText == "Standard")
+        #expect(try Fixtures.decode(Fixtures.explicitFalse).editionFlags.getText() == "Standard")
     }
 
     @Test("A thin record with nothing about its edition reads Unknown")
     func thinRecordEditionIsUnknown() throws {
-        #expect(try Fixtures.decode(Fixtures.minimal).editionText == "Unknown")
+        #expect(try Fixtures.decode(Fixtures.minimal).editionFlags.getText() == "Unknown")
     }
 
     // MARK: - Packaging row
@@ -98,17 +100,24 @@ struct EditionTextTests {
     func packagingText(_ testCase: PackagingCase) throws {
         let edition = try edition(packaging: testCase.packaging, flags: "{}")
 
-        #expect(edition.packagingText == testCase.expected)
+        #expect(packagingRowText(edition) == testCase.expected)
     }
 
     @Test("Black Panther's slipcover is named, and its false steelbook isn't")
     func explicitFalseFixturePackaging() throws {
-        #expect(try Fixtures.decode(Fixtures.explicitFalse).packagingText == "Slipcover")
+        #expect(packagingRowText(try Fixtures.decode(Fixtures.explicitFalse)) == "Slipcover")
     }
 
     @Test("A thin record with nothing about packaging reads Unknown")
     func thinRecordPackagingIsUnknown() throws {
-        #expect(try Fixtures.decode(Fixtures.minimal).packagingText == "Unknown")
+        #expect(packagingRowText(try Fixtures.decode(Fixtures.minimal)) == "Unknown")
+    }
+
+    /// The Packaging row's text, as the title page, the confirm sheet and the
+    /// "Already in your library" page build it: an edition with no packaging
+    /// reads "Unknown".
+    private func packagingRowText(_ edition: Edition) -> String {
+        edition.packaging?.getText() ?? "Unknown"
     }
 
     /// A normalized edition body with only packaging and flags set. A `nil`

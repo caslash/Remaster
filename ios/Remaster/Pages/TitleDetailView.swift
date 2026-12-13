@@ -94,12 +94,9 @@ struct TitleDetailView: View {
                         .accessibilityIdentifier("page.titleDetail.copySection.edit")
                     }
                 } footer: {
-                    if copy.wasAddedByTitleSearch {
-                        if copy.hasBarcode {
-                            Text("We don't know this barcode's edition yet, so there are no edition details.")
-                        } else {
-                            Text("Added by title search, so there's no barcode or edition details.")
-                        }
+                    if let footerText = getSectionFooter(copy: copy) {
+                        Text(footerText)
+                            .accessibilityIdentifier("page.titleDetail.copySection.footer")
                     }
                 }
             }
@@ -199,6 +196,26 @@ struct TitleDetailView: View {
         }
         
         return entries.joined(separator: " · ")
+    }
+    
+    private func getSectionFooter(copy: Copy) -> String? {
+        let hasEditedFields = copy.wasFormatsEdited || copy.wasHDRFormatsEdited || copy.wasPackagingEdited
+        
+        if copy.wasAddedByTitleSearch, !copy.hasBarcode {
+            if hasEditedFields {
+                return "Added by title search, so there's no barcode. Everything here was entered by you."
+            } else {
+                return "Added by title search, so there's no barcode or edition details. Use Edit to fill in what you know."
+            }
+        } else if copy.wasAddedByTitleSearch, copy.hasBarcode {
+            if hasEditedFields {
+                return "We don't know this barcode's edition yet. Everything here was entered by you."
+            } else {
+                return "We don't know this barcode's edition yet, so there are no edition details. Use Edit to fill in what you know."
+            }
+        }
+        
+        return nil
     }
 }
 

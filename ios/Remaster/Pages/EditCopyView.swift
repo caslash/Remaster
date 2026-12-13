@@ -5,6 +5,7 @@
 //  Created by Cameron Slash on 12/8/26.
 //
 
+import MultiPicker
 import SwiftUI
 
 struct EditCopyView: View {
@@ -32,11 +33,129 @@ struct EditCopyView: View {
                         if let displayTitle = viewModel.copy.displayTitle {
                             Text(displayTitle)
                                 .font(.headline)
+                                .accessibilityIdentifier("page.editCopy.title")
                         }
                         
                         Text(getSubtitleText())
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("page.editCopy.subtitle")
+                    }
+                }
+                
+                Section {
+                    MultiPicker("Formats", selection: $viewModel.formats) {
+                        ForEach(DiscFormat.allCases) { format in
+                            Text(format.rawValue)
+                                .mpTag(format)
+                        }
+                    }
+                    
+                    if viewModel.edition != nil, viewModel.changedFormats {
+                        Button {
+                            viewModel.clearFormats()
+                        } label: {
+                            Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("page.editCopy.formats.clear")
+                    }
+                } header: {
+                    Text("Formats In The Case")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                } footer: {
+                    if viewModel.changedFormats {
+                        getEditedSectionFooterView(
+                            fromScanText: viewModel.copy.ownedFormats?.joined(separator: " + ") ?? "Unknown",
+                            fromTitleSearchText: "You picked these when you added it."
+                        )
+                        .accessibilityIdentifier("page.editCopy.formats.footer")
+                    } else if viewModel.edition == nil {
+                        Text("\(Image(systemName: "pencil")) Entered by you. You picked these when you added it.")
+                            .accessibilityIdentifier("page.editCopy.formats.footer")
+                    } else {
+                        Text("Pick every format in the case. A combo pack counts as both.")
+                            .accessibilityIdentifier("page.editCopy.formats.footer")
+                    }
+                }
+                
+                if viewModel.formats.contains(.uhd) {
+                    Section {
+                        MultiPicker("HDR Formats", selection: $viewModel.hdrFormats.withUnknownAndNone()) {
+                            Text("Unknown")
+                                .mpTag(UnknownOr<HDRFormat>.unknown)
+                            
+                            Text("None (SDR)")
+                                .mpTag(UnknownOr<HDRFormat>.none)
+                            
+                            ForEach(HDRFormat.allCases) { format in
+                                Text(format.rawValue)
+                                    .mpTag(UnknownOr<HDRFormat>.value(format))
+                            }
+                        }
+                        
+                        if viewModel.changedHDRFormats {
+                            Button {
+                                viewModel.clearHDRFormats()
+                            } label: {
+                                Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                            }
+                            .accessibilityIdentifier("page.editCopy.hdrFormats.clear")
+                        }
+                    } header: {
+                        Text("HDR")
+                            .textCase(.uppercase)
+                            .font(.footnote)
+                    } footer: {
+                        if viewModel.changedHDRFormats {
+                            getEditedSectionFooterView(
+                                fromScanText: getHDRFromScanText(),
+                                fromTitleSearchText: "There's no scanned value, so clearing it goes back to Unknown."
+                            )
+                            .accessibilityIdentifier("page.editCopy.hdrFormats.footer")
+                        } else {
+                            Text("Pick every HDR format on the disc, or Unknown if you’re not sure.")
+                                .accessibilityIdentifier("page.editCopy.hdrFormats.footer")
+                        }
+                    }
+                }
+                
+                Section {
+                    MultiPicker("Packaging", selection: $viewModel.packaging.withUnknownAndNone()) {
+                        Text("Unknown")
+                            .mpTag(UnknownOr<Packaging.Flag>.unknown)
+                        
+                        Text("Standard case")
+                            .mpTag(UnknownOr<Packaging.Flag>.none)
+                        
+                        ForEach(Packaging.Flag.allCases) { flag in
+                            Text(flag.title)
+                                .mpTag(UnknownOr<Packaging.Flag>.value(flag))
+                        }
+                    }
+                    
+                    if viewModel.changedPackaging {
+                        Button {
+                            viewModel.clearPackaging()
+                        } label: {
+                            Label("Clear My Edit", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("page.editCopy.packaging.clear")
+                    }
+                } header: {
+                    Text("Packaging")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                } footer: {
+                    if viewModel.changedPackaging {
+                        getEditedSectionFooterView(
+                            fromScanText: viewModel.edition?.packaging?.getText() ?? "Unknown",
+                            fromTitleSearchText: "There's no scanned value, so clearing it goes back to Unknown."
+                        )
+                        .accessibilityIdentifier("page.editCopy.packaging.footer")
+                    } else {
+                        Text("Standard case means no steelbook, slipcover or memorabilia. Pick Unknown if you're not sure. Packaging can be an upgrade on its own.")
+                            .accessibilityIdentifier("page.editCopy.packaging.footer")
                     }
                 }
                 
@@ -60,7 +179,18 @@ struct EditCopyView: View {
             .navigationTitle("Edit Copy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", closeAction: { dismiss() })
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", systemImage: "checkmark") {
+                        viewModel.saveCopy {
+                            dismiss()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(viewModel.formats.isEmpty)
+                    .accessibilityIdentifier("page.editCopy.save")
+                }
+                
+                ToolbarCloseButton(accessibilityIdentifier: "page.editCopy.dismiss", hasPrimaryAction: true, closeAction: { dismiss() })
             }
             .alert(error: $viewModel.error) {
                 Button("OK") { }
@@ -116,6 +246,28 @@ struct EditCopyView: View {
         }
         
         return entries.joined(separator: " · ")
+    }
+    
+    @ViewBuilder
+    private func getEditedSectionFooterView(fromScanText: String, fromTitleSearchText: String) -> some View {
+        let enteredByYouLabel = Text("\(Image(systemName: "pencil")) Entered by you.")
+            .fontWeight(.semibold)
+            .foregroundStyle(.primary)
+        let text = viewModel.edition != nil ? Text("From the scan: \(fromScanText).") : Text(fromTitleSearchText)
+        
+        Text("\(enteredByYouLabel) \(text)")
+    }
+    
+    private func getHDRFromScanText() -> String {
+        if let fromScanHDR = viewModel.edition?.hdr {
+            if !fromScanHDR.isEmpty {
+                return fromScanHDR.map({ $0.rawValue }).joined(separator: ", ")
+            } else {
+                return "None (SDR)"
+            }
+        } else {
+            return "Unknown"
+        }
     }
 }
 

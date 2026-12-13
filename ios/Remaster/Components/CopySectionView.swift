@@ -17,38 +17,67 @@ struct CopySectionView: View {
                 .accessibilityIdentifier("page.titleDetail.copySection.seasons")
         }
         
-        if let ownedFormats = copy.ownedFormats {
-            LabeledContent("Formats", value: ownedFormats.joined(separator: " + "))
-                .accessibilityIdentifier("page.titleDetail.copySection.formats")
-        }
-        
-        if let formats = copy.ownedFormats, formats.contains("4K UHD") {
-            if let hdrFormats = edition?.hdr, !hdrFormats.isEmpty {
-                LabeledContent("HDR", value: hdrFormats.map { $0.rawValue }.joined(separator: ", "))
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
-            } else if edition?.hdr == nil {
-                LabeledContent("HDR", value: "Unknown")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
-            } else {
-                LabeledContent("HDR", value: "None (SDR)")
-                    .accessibilityIdentifier("page.titleDetail.copySection.hdr")
+        if let ownedFormats = copy.effectiveFormats {
+            LabeledContent {
+                Text("\(ownedFormats.map({ $0.rawValue }).joined(separator: " + "))")
+                    .accessibilityIdentifier("page.titleDetail.copySection.formats")
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("Formats")
+                    
+                    if copy.wasFormatsEdited || copy.wasAddedByTitleSearch {
+                        Label("Entered by you", systemImage: "pencil")
+                            .foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("page.titleDetail.copySection.formats.enteredByYou")
+                    }
+                }
             }
         }
         
-        if copy.wasAddedByTitleSearch {
-            LabeledContent("Edition", value: "Unknown")
-                .accessibilityIdentifier("page.titleDetail.copySection.edition")
-        } else if let editionText = edition?.editionText {
-            LabeledContent("Edition", value: editionText)
-                .accessibilityIdentifier("page.titleDetail.copySection.edition")
+        if let formats = copy.effectiveFormats, formats.contains(.uhd) {
+            LabeledContent {
+                if let hdrFormats = copy.effectiveHDRFormats, !hdrFormats.isEmpty {
+                    Text(hdrFormats.map({ $0.rawValue }).joined(separator: ", "))
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                } else if copy.effectiveHDRFormats == nil {
+                    Text("Unknown")
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                } else {
+                    Text("None (SDR)")
+                        .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats")
+                }
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("HDR")
+                    
+                    if copy.wasHDRFormatsEdited {
+                        Label("Entered by you", systemImage: "pencil")
+                            .foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("page.titleDetail.copySection.hdrFormats.enteredByYou")
+                    }
+                }
+            }
         }
         
-        if copy.wasAddedByTitleSearch {
-            LabeledContent("Packaging", value: "Unknown")
+        LabeledContent("Edition", value: edition?.editionFlags.getText() ?? "Unknown")
+            .accessibilityIdentifier("page.titleDetail.copySection.edition")
+
+        LabeledContent {
+            Text(copy.effectivePackaging?.getText() ?? "Unknown")
                 .accessibilityIdentifier("page.titleDetail.copySection.packaging")
-        } else if let packagingText = edition?.packagingText {
-            LabeledContent("Packaging", value: packagingText)
-                .accessibilityIdentifier("page.titleDetail.copySection.packaging")
+        } label: {
+            VStack(alignment: .leading) {
+                Text("Packaging")
+                
+                if copy.wasPackagingEdited {
+                    Label("Entered by you", systemImage: "pencil")
+                        .foregroundStyle(.secondary)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("page.titleDetail.copySection.packaging.enteredByYou")
+                }
+            }
         }
         
         LabeledContent("Added", value: copy.dateAdded.formatted(.dateTime))

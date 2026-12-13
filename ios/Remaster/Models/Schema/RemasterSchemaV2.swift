@@ -144,6 +144,3 @@ public enum RemasterSchemaV2: VersionedSchema {
         }
     }
 }
-
-public typealias Copy = RemasterSchemaV2.Copy
-public typealias Title = RemasterSchemaV2.Title

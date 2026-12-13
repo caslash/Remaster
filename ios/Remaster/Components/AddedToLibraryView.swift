@@ -18,7 +18,7 @@ struct AddedToLibraryView: View {
     var detail: String? {
         guard let displayTitle = copy.displayTitle else { return nil }
         
-        let ownedFormats = copy.ownedFormats ?? []
+        let ownedFormats = copy.effectiveFormats?.map({ $0.rawValue }) ?? []
         
         return "\(displayTitle)\(ownedFormats.isEmpty ? "" : " · " + ownedFormats.joined(separator: " + "))"
     }

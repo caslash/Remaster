@@ -14,7 +14,9 @@
 //
 //  Format rows are found by identifier (page.confirmTitle.format.<case>) or,
 //  if MultiPicker's row button doesn't carry the identifier through, by label.
-//  On the detail screen each row is one element labelled "<row>, <value>".
+//  On the detail screen each row is one element labelled "<row>, <value>",
+//  except Formats, HDR and Packaging, whose identifier is on the value alone
+//  (RMSTR-63: their label can carry an "Entered by you" caption).
 //
 
 import XCTest
@@ -101,10 +103,11 @@ final class TitleSearchAddUITests: XCTestCase {
         openDetail(titled: "Hoppers")
 
         XCTAssertEqual(detailRow("edition").label, "Edition, Unknown")
-        XCTAssertEqual(detailRow("formats").label, "Formats, Blu-ray")
+        XCTAssertEqual(detailRow("formats").label, "Blu-ray")
+        XCTAssertTrue(detailRow("formats.enteredByYou").exists, "The formats picked when adding it aren't marked Entered by you")
         XCTAssertFalse(detailRow("upc").exists, "A copy added by title search shows a UPC")
         XCTAssertFalse(detailRow("seasons").exists, "A movie shows a Seasons row")
-        XCTAssertTrue(app.staticTexts["Added by title search, so there's no barcode or edition details."].exists, "No footer explaining the unknown edition")
+        XCTAssertTrue(app.staticTexts["Added by title search, so there's no barcode or edition details. Use Edit to fill in what you know."].exists, "No footer explaining the unknown edition")
     }
 
     // MARK: Seasons for a TV show (AC 4)

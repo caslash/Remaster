@@ -9,7 +9,11 @@
 //  poster moved to its title.
 //
 //  The store is on disk in a temporary folder, written by a V1 container that's
-//  released before the V2 container opens it, as an app update would.
+//  released before the current schema's container opens it, as an app update
+//  would. Since RMSTR-63 that's V3, so the store goes through V1 → V2 → V3.
+//
+//  RMSTR-63 also adds the V2 → V3 stage on its own, for libraries already on
+//  V2: every copy and title comes through, and no copy has an edit yet.
 //
 
 import Foundation
@@ -18,7 +22,7 @@ import Testing
 @testable import Remaster
 
 @MainActor
-@Suite("Migrating to schema V2", .serialized)
+@Suite("Migrating the library schema", .serialized)
 final class MigrationTests {
     private let folder: URL
     private var storeURL: URL { folder.appending(path: "Library.store") }
@@ -156,7 +160,57 @@ final class MigrationTests {
         #expect(try context.fetchCount(FetchDescriptor<Copy>()) == 0)
     }
 
+    // MARK: - V2 → V3 (RMSTR-63)
+
+    @Test("A V2 library migrates to V3 with every copy and title, and no edits")
+    func v2LibraryMigratesToV3() throws {
+        try writeV2Store { context in
+            let grinch = try v2Copy(upc: "786936900001", title: Self.grinch, formats: [.uhd, .bluray])
+            let grinchDVD = try v2Copy(upc: "786936900002", title: Self.grinch, formats: [.dvd])
+            let unmatched = try v2Copy(upc: "0191329282809", title: nil, formats: [.dvd])
+            context.insert(RemasterSchemaV2.Title(displayTitle: Self.grinch.name, kind: Self.grinch.kind.rawValue,
+                                                  tmdbId: Self.grinch.tmdbId, copies: [grinch, grinchDVD]))
+            context.insert(RemasterSchemaV2.Title(displayTitle: "Retail 0191329282809", copies: [unmatched]))
+        }
+
+        let context = try openMigrated()
+
+        let titles = try context.fetch(FetchDescriptor<Title>())
+        #expect(titles.count == 2)
+        let copies = try context.fetch(FetchDescriptor<Copy>())
+        #expect(copies.count == 3)
+        #expect(copies.allSatisfy { $0.editableFieldsData == nil }, "A migrated copy came with an edit")
+        #expect(copies.allSatisfy { $0.title != nil }, "A copy lost its title")
+
+        let combo = try #require(copies.first { $0.upc == "786936900001" })
+        #expect(combo.ownedFormats == [DiscFormat.uhd.rawValue, DiscFormat.bluray.rawValue])
+        #expect(combo.effectiveFormats == [.uhd, .bluray])
+        #expect(combo.getEdition()?.upcTitle == "Retail 786936900001")
+    }
+
     // MARK: - Helpers
+
+    /// Writes a store with schema V2 only, then releases the container.
+    private func writeV2Store(_ fill: (ModelContext) throws -> Void) throws {
+        let schema = Schema(versionedSchema: RemasterSchemaV2.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = ModelContext(container)
+        try fill(context)
+        try context.save()
+    }
+
+    /// A V2 copy saved from a lookup, its retail title "Retail <upc>".
+    private func v2Copy(upc: String, title: TMDBTitle?, formats: [DiscFormat]) throws -> RemasterSchemaV2.Copy {
+        RemasterSchemaV2.Copy(
+            upc: upc,
+            ean: nil,
+            kind: title?.kind.rawValue,
+            tmdbId: title?.tmdbId,
+            ownedFormats: formats.map(\.rawValue),
+            edition: try edition(upc: upc, title: title)
+        )
+    }
 
     private static let grinch = TMDBTitle(tmdbId: "8871", kind: .movie, name: "How the Grinch Stole Christmas", year: 2000)
     private static let shrek2 = TMDBTitle(tmdbId: "809", kind: .movie, name: "Shrek 2")
@@ -171,11 +225,11 @@ final class MigrationTests {
         try context.save()
     }
 
-    /// Opens the store as the app does (App+Injection.swift): schema V2 through
+    /// Opens the store as the app does (App+Injection.swift): schema V3 through
     /// AppMigrationPlan. Returns a context on that container; the container is
     /// kept alive by the returned context.
     private func openMigrated() throws -> ModelContext {
-        let schema = Schema(versionedSchema: RemasterSchemaV2.self)
+        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
         migratedContainer = container
@@ -187,21 +241,7 @@ final class MigrationTests {
     /// A V1 copy saved from a lookup, its retail title "Retail <upc>".
     private func v1Copy(upc: String, title: TMDBTitle?, formats: [DiscFormat] = [.uhd], daysAgo: Int,
                         imageData: Data? = nil, posterUpdatedAt: Date? = nil) throws -> RemasterSchemaV1.Copy {
-        var titleJSON = ""
-        if let title {
-            titleJSON = #""title": { "tmdbId": "\#(title.tmdbId)", "kind": "\#(title.kind.rawValue)", "name": "\#(title.name)" },"#
-        }
-        let edition = try Fixtures.decode("""
-        {
-          "id": "\(upc)",
-          "upcTitle": "Retail \(upc)",
-          "barcodes": { "upc": "\(upc)" },
-          "packaging": {},
-          "editionFlags": {},
-          \(titleJSON)
-          "unmatchedTitle": \(title == nil)
-        }
-        """)
+        let edition = try edition(upc: upc, title: title)
         return RemasterSchemaV1.Copy(
             upc: upc,
             ean: nil,
@@ -213,5 +253,24 @@ final class MigrationTests {
             imageData: imageData,
             posterUpdatedAt: posterUpdatedAt
         )
+    }
+
+    /// The edition a lookup would have saved for `upc`, retail title "Retail <upc>".
+    private func edition(upc: String, title: TMDBTitle?) throws -> Edition {
+        var titleJSON = ""
+        if let title {
+            titleJSON = #""title": { "tmdbId": "\#(title.tmdbId)", "kind": "\#(title.kind.rawValue)", "name": "\#(title.name)" },"#
+        }
+        return try Fixtures.decode("""
+        {
+          "id": "\(upc)",
+          "upcTitle": "Retail \(upc)",
+          "barcodes": { "upc": "\(upc)" },
+          "packaging": {},
+          "editionFlags": {},
+          \(titleJSON)
+          "unmatchedTitle": \(title == nil)
+        }
+        """)
     }
 }

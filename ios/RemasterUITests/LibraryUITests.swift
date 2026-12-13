@@ -18,9 +18,16 @@
 //
 //  On the title page each LabeledContent row is one accessibility element
 //  whose label reads "<row>, <value>" (what VoiceOver says), so rows are found
-//  by their identifier and checked against that whole label. The page's
-//  subtitle (the distributor for one copy, "N copies" for several) has no
-//  identifier, so it's found by its text.
+//  by their identifier and checked against that whole label. Formats, HDR and
+//  Packaging are the exception (RMSTR-63): their label can carry an "Entered by
+//  you" caption, so the identifier sits on the value text alone and those rows
+//  are checked against the value. The page's subtitle (the distributor for one
+//  copy, "N copies" for several) has no identifier, so it's found by its text.
+//
+//  The Edit Copy sheet is a Form, which only creates the rows on screen, and
+//  Delete This Copy sits below the fold under the field sections (RMSTR-63).
+//  The sheet is found by its Close, and the form is scrolled to Delete before
+//  it's used.
 //
 //  Whether a deleted copy stays deleted after relaunch can't be checked here
 //  (the simulated store is in memory); LibraryServiceTests covers the save.
@@ -81,10 +88,13 @@ final class LibraryUITests: XCTestCase {
         openDetail(titled: "WandaVision")
 
         XCTAssertEqual(detailTitle.label, "WandaVision")
-        XCTAssertEqual(detailRow("formats").label, "Formats, 4K UHD")
-        XCTAssertEqual(detailRow("hdr").label, "HDR, HDR10")
+        XCTAssertEqual(detailRow("formats").label, "4K UHD")
+        XCTAssertEqual(detailRow("hdrFormats").label, "HDR10")
         XCTAssertEqual(detailRow("edition").label, "Edition, Collector's")
-        XCTAssertEqual(detailRow("packaging").label, "Packaging, Steelbook, Memorabilia")
+        XCTAssertEqual(detailRow("packaging").label, "Steelbook, Memorabilia")
+        for row in ["formats", "hdrFormats", "packaging"] {
+            XCTAssertFalse(detailRow("\(row).enteredByYou").exists, "\(row) is marked Entered by you on a copy nobody edited")
+        }
         XCTAssertEqual(detailRow("upc").label, "UPC, 786936900378")
         XCTAssertTrue(detailDelete.exists, "No Delete from Library on a single copy's page")
     }
@@ -132,7 +142,7 @@ final class LibraryUITests: XCTestCase {
 
         editSheetClose.tap()
 
-        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "Close didn't dismiss the Edit Copy sheet")
+        XCTAssertTrue(editSheetClose.waitForNonExistence(timeout: wait), "Close didn't dismiss the Edit Copy sheet")
         XCTAssertTrue(detailTitle.exists, "Closing the sheet left the title page")
     }
 
@@ -146,13 +156,14 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(copiesSubtitle(2).waitForExistence(timeout: wait), "The test needs two copies")
 
         openEditSheet()
+        scrollToEditSheetDelete()
         editSheetDelete.tap()
         XCTAssertTrue(app.staticTexts["Delete this copy?"].waitForExistence(timeout: wait), "The dialog doesn't say only this copy goes")
         XCTAssertTrue(confirmCopyDelete.waitForExistence(timeout: wait), "No Delete Copy in the dialog")
         XCTAssertEqual(confirmCopyDelete.label, "Delete Copy")
         confirmCopyDelete.tap()
 
-        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
+        XCTAssertTrue(editSheetClose.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
         XCTAssertTrue(detailTitle.exists, "Deleting one of two copies left the title page")
         XCTAssertTrue(copiesSubtitle(2).waitForNonExistence(timeout: wait), "The page still counts two copies")
         XCTAssertTrue(yourCopyHeader.waitForExistence(timeout: wait), "The page didn't fall back to the single-copy layout")
@@ -166,13 +177,14 @@ final class LibraryUITests: XCTestCase {
         openDetail(titled: "WandaVision")
 
         openEditSheet()
+        scrollToEditSheetDelete()
         editSheetDelete.tap()
         XCTAssertTrue(app.staticTexts["Delete WandaVision?"].waitForExistence(timeout: wait), "The dialog doesn't say the title goes too")
         XCTAssertTrue(confirmCopyDelete.waitForExistence(timeout: wait), "No Delete in the dialog")
         XCTAssertEqual(confirmCopyDelete.label, "Delete")
         confirmCopyDelete.tap()
 
-        XCTAssertTrue(editSheetDelete.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
+        XCTAssertTrue(editSheetClose.waitForNonExistence(timeout: wait), "The sheet stayed up after the delete")
         XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The title's card is still in the grid")
         XCTAssertFalse(detailTitle.exists, "The deleted title's page is still showing")
     }
@@ -343,7 +355,16 @@ final class LibraryUITests: XCTestCase {
         let edit = editButtons.firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: wait), "No Edit button on the title page", file: file, line: line)
         edit.tap()
-        XCTAssertTrue(editSheetDelete.waitForExistence(timeout: wait), "Edit didn't open the Edit Copy sheet", file: file, line: line)
+        XCTAssertTrue(editSheetClose.waitForExistence(timeout: wait), "Edit didn't open the Edit Copy sheet", file: file, line: line)
+    }
+
+    /// Scrolls the Edit Copy form until Delete This Copy is on screen. The form
+    /// doesn't create it until then, so XCUITest can't scroll to it by itself.
+    private func scrollToEditSheetDelete(file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<8 where !(editSheetDelete.exists && editSheetDelete.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(editSheetDelete.waitForExistence(timeout: wait), "No Delete This Copy in the Edit Copy sheet", file: file, line: line)
     }
 
     /// The confirmation dialog's Delete. A dialog button with an identifier
