@@ -10,6 +10,7 @@ import {
   GatewayTimeoutException,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import dayjs from 'dayjs';
@@ -76,6 +77,10 @@ export class TmdbService {
       });
 
       if (!response.ok) {
+        if (path.startsWith('tv') && response.status === 404) {
+          throw new NotFoundException();
+        }
+
         switch (response.status) {
           case 429:
             this.logger.warn(response.status);
