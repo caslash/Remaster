@@ -137,7 +137,7 @@ export class TmdbService {
         : undefined;
 
     return {
-      tmdbId: `${record.id ? record.id : tmdbId}`,
+      tmdbId: `${typeof record.id == 'number' ? record.id : tmdbId}`,
       kind: 'tv',
       seasonCount: seasonCount && seasonCount > 0 ? seasonCount : undefined,
     };
