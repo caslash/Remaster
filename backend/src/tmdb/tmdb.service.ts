@@ -1,5 +1,6 @@
 import { Env } from '@/app.module';
 import { RetryableServiceUnavailableException } from '@/common/exceptions/retryable-service-unavailable.exception';
+import { TVDetails } from '@/tmdb/types/tvdetails';
 import { clamp } from '@/tmdb/utils/tmdb.utils';
 import { PosterSize } from '@/upc/types/poster-size';
 import { Title, TitleResponse } from '@/upc/types/title';
@@ -9,6 +10,7 @@ import {
   GatewayTimeoutException,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import dayjs from 'dayjs';
@@ -29,6 +31,14 @@ export class TmdbService {
     );
 
     if (record) return this.parseTitleFromJSON(imdbId, record, kind);
+    this.logger.error('TMDB response body is not a JSON object');
+    throw new BadGatewayException('TMDB returned an invalid response');
+  }
+
+  public async getTVDetails(tmdbId: number): Promise<TVDetails> {
+    const record = await this.fetchTMDB(`tv/${tmdbId}`);
+
+    if (record) return this.parseTVDetailsFromJSON(tmdbId, record);
     this.logger.error('TMDB response body is not a JSON object');
     throw new BadGatewayException('TMDB returned an invalid response');
   }
@@ -67,6 +77,10 @@ export class TmdbService {
       });
 
       if (!response.ok) {
+        if (path.startsWith('tv') && response.status === 404) {
+          throw new NotFoundException();
+        }
+
         switch (response.status) {
           case 429:
             this.logger.warn(response.status);
@@ -116,6 +130,22 @@ export class TmdbService {
     if (!headerString) return undefined;
 
     return clamp(Number(headerString), 1, 30);
+  }
+
+  private parseTVDetailsFromJSON(
+    tmdbId: number,
+    record: Record<string, unknown>,
+  ): TVDetails {
+    const seasonCount =
+      typeof record.number_of_seasons == 'number'
+        ? record.number_of_seasons
+        : undefined;
+
+    return {
+      tmdbId: `${typeof record.id == 'number' ? record.id : tmdbId}`,
+      kind: 'tv',
+      seasonCount: seasonCount && seasonCount > 0 ? seasonCount : undefined,
+    };
   }
 
   private parseTitleFromJSON(

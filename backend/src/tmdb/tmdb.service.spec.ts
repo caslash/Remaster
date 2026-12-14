@@ -5,6 +5,7 @@ import {
   BadGatewayException,
   GatewayTimeoutException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -13,6 +14,7 @@ import tmdbEmpty from '../upc/mock/tmdbempty.json';
 import tmdbMovie from '../upc/mock/tmdbmovie.json';
 import tmdbTV from '../upc/mock/tmdbtv.json';
 import multiSearch from './mock/multi-search.json';
+import wandaVisionDetails from './mock/wandavision.json';
 
 const BASE_URL = 'https://tmdb.test/3';
 const TOKEN = 'test-token';
@@ -468,6 +470,7 @@ describe('TMDBService', () => {
     const calls: [string, (service: TmdbService) => Promise<unknown>][] = [
       ['getTitle', (s) => s.getTitle(ZOOTOPIA_IMDB, 'movie')],
       ['searchTitle', (s) => s.searchTitle('Home Alone')],
+      ['getTVDetails', (s) => s.getTVDetails(85271)],
     ];
 
     it.each(calls)(
@@ -912,6 +915,306 @@ describe('TMDBService', () => {
           ].join('\n');
           expect(logged).not.toContain(QUERY_TEXT);
           expect(logged).not.toContain(encodeURIComponent(QUERY_TEXT));
+        },
+      );
+    });
+  });
+
+  describe('getTVDetails (RMSTR-82)', () => {
+    const SHOW_ID = 85271;
+
+    describe('request', () => {
+      it('calls /tv/{id} with the bearer token and a timeout', async () => {
+        respondWithJSON(wandaVisionDetails);
+
+        await service.getTVDetails(SHOW_ID);
+
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [
+          string,
+          RequestInit,
+        ];
+        expect(url).toBe(`${BASE_URL}/tv/${SHOW_ID}`);
+        expect(init.method).toBe('GET');
+        expect(init.headers).toEqual({ Authorization: `Bearer ${TOKEN}` });
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+      });
+
+      it('sends no query parameters', async () => {
+        respondWithJSON(wandaVisionDetails);
+
+        await service.getTVDetails(SHOW_ID);
+
+        const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
+        expect(new URL(url).search).toBe('');
+      });
+    });
+
+    describe('mapping', () => {
+      it('maps the recorded WandaVision response', async () => {
+        respondWithJSON(wandaVisionDetails);
+
+        await expect(service.getTVDetails(SHOW_ID)).resolves.toEqual({
+          tmdbId: '85271',
+          kind: 'tv',
+          seasonCount: 1,
+        });
+      });
+
+      // The recorded response lists specials as season 0 next to season 1;
+      // number_of_seasons leaves them out, and so must seasonCount.
+      it('does not count specials (season 0)', async () => {
+        const seasonNumbers = wandaVisionDetails.seasons.map(
+          (season) => season.season_number,
+        );
+        expect(seasonNumbers).toContain(0);
+        respondWithJSON(wandaVisionDetails);
+
+        const details = await service.getTVDetails(SHOW_ID);
+
+        expect(details.seasonCount).toBe(
+          seasonNumbers.filter((n) => n > 0).length,
+        );
+      });
+
+      it('uses number_of_seasons rather than counting the seasons list', async () => {
+        respondWithJSON({ ...wandaVisionDetails, number_of_seasons: 9 });
+
+        const details = await service.getTVDetails(SHOW_ID);
+
+        expect(details.seasonCount).toBe(9);
+      });
+
+      it('returns the TMDB ID as a string', async () => {
+        respondWithJSON(wandaVisionDetails);
+
+        const details = await service.getTVDetails(SHOW_ID);
+
+        expect(typeof details.tmdbId).toBe('string');
+      });
+
+      it("takes the ID from TMDB's response", async () => {
+        respondWithJSON({ ...wandaVisionDetails, id: 1399 });
+
+        const details = await service.getTVDetails(SHOW_ID);
+
+        expect(details.tmdbId).toBe('1399');
+      });
+
+      it.each([
+        ['missing', undefined],
+        ['a string', '85271'],
+        ['an object', {}],
+        ['null', null],
+      ])(
+        "falls back to the requested ID when TMDB's id is %s",
+        async (_, id) => {
+          respondWithJSON({ ...wandaVisionDetails, id });
+
+          const details = await service.getTVDetails(SHOW_ID);
+
+          expect(details.tmdbId).toBe(`${SHOW_ID}`);
+        },
+      );
+    });
+
+    describe('no season data', () => {
+      it.each([
+        ['missing', undefined],
+        ['0', 0],
+        ['a string', '3'],
+        ['null', null],
+      ])(
+        'leaves seasonCount out when number_of_seasons is %s',
+        async (_, numberOfSeasons) => {
+          respondWithJSON({
+            ...wandaVisionDetails,
+            number_of_seasons: numberOfSeasons,
+          });
+
+          const details = await service.getTVDetails(SHOW_ID);
+
+          expect(details.seasonCount).toBeUndefined();
+          expect(details).toMatchObject({ tmdbId: '85271', kind: 'tv' });
+        },
+      );
+
+      it('serializes with no seasonCount key, never 0', async () => {
+        respondWithJSON({ ...wandaVisionDetails, number_of_seasons: 0 });
+
+        const details = await service.getTVDetails(SHOW_ID);
+
+        expect(JSON.parse(JSON.stringify(details))).toEqual({
+          tmdbId: '85271',
+          kind: 'tv',
+        });
+      });
+
+      it('still returns the show when the body is an empty object', async () => {
+        respondWithJSON({});
+
+        await expect(service.getTVDetails(SHOW_ID)).resolves.toEqual({
+          tmdbId: `${SHOW_ID}`,
+          kind: 'tv',
+          seasonCount: undefined,
+        });
+      });
+    });
+
+    describe('unknown show', () => {
+      it('throws NotFound when TMDB responds with 404', async () => {
+        respondWithJSON(
+          {
+            success: false,
+            status_code: 34,
+            status_message: 'The resource you requested could not be found.',
+          },
+          404,
+        );
+
+        await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+          NotFoundException,
+        );
+      });
+
+      it('logs nothing on a 404', async () => {
+        respondWithJSON({ success: false, status_code: 34 }, 404);
+
+        await rejectionOf(service.getTVDetails(SHOW_ID));
+
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+      });
+
+      // The 404 belongs to the TV details call only. A 404 from /find must
+      // stay a 502, or /upc would report a disc UPCMDB knows as not found.
+      it.each([
+        ['getTitle', (s: TmdbService) => s.getTitle(ZOOTOPIA_IMDB, 'movie')],
+        ['searchTitle', (s: TmdbService) => s.searchTitle('Home Alone')],
+      ])(
+        '%s still throws BadGateway, not NotFound, on a TMDB 404 with a JSON body',
+        async (_, call) => {
+          respondWithJSON({ success: false, status_code: 34 }, 404);
+
+          await expect(call(service)).rejects.toThrow(BadGatewayException);
+        },
+      );
+    });
+
+    describe('upstream failure', () => {
+      it('throws GatewayTimeout when the request times out', async () => {
+        global.fetch = jest
+          .fn()
+          .mockRejectedValueOnce(
+            new DOMException(
+              'The operation was aborted due to timeout',
+              'TimeoutError',
+            ),
+          );
+
+        await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+          GatewayTimeoutException,
+        );
+      });
+
+      it('throws BadGateway on a network error', async () => {
+        global.fetch = jest.fn().mockRejectedValueOnce(
+          new TypeError('fetch failed', {
+            cause: { code: 'ECONNREFUSED' },
+          }),
+        );
+
+        await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+          BadGatewayException,
+        );
+      });
+
+      it.each([[401], [500], [503]])(
+        'throws BadGateway when TMDB responds with %i',
+        async (status) => {
+          respondWithJSON({ status_code: 7, success: false }, status);
+
+          await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+            BadGatewayException,
+          );
+        },
+      );
+
+      it('throws BadGateway when the body is not JSON', async () => {
+        respondWithBody('<html><body>WandaVision</body></html>');
+
+        await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+          BadGatewayException,
+        );
+      });
+
+      it.each([
+        ['an array', []],
+        ['a string', 'WandaVision'],
+        ['a number', 42],
+        ['null', null],
+      ])('throws BadGateway when the JSON is %s', async (_, json) => {
+        respondWithJSON(json);
+
+        await expect(service.getTVDetails(SHOW_ID)).rejects.toThrow(
+          BadGatewayException,
+        );
+      });
+    });
+
+    describe('privacy', () => {
+      // An ID that appears nowhere else in the responses or log messages.
+      const PRIVATE_ID = 987654321;
+
+      const outcomes: [string, () => void][] = [
+        [
+          'a show',
+          () => respondWithJSON({ ...wandaVisionDetails, id: undefined }),
+        ],
+        ['a show with no season data', () => respondWithJSON({})],
+        ['a 404', () => respondWithJSON({ status_code: 34 }, 404)],
+        ['a non-2xx response', () => respondWithJSON({}, 500)],
+        ['a 429', () => respondWithJSON({}, 429)],
+        ['a body that is not JSON', () => respondWithBody('{"id": ')],
+        ['JSON that is not an object', () => respondWithJSON([])],
+        [
+          'a network error',
+          () => {
+            global.fetch = jest.fn().mockRejectedValueOnce(
+              new TypeError('fetch failed', {
+                cause: { code: 'ENOTFOUND' },
+              }),
+            );
+          },
+        ],
+        [
+          'a timeout',
+          () => {
+            global.fetch = jest
+              .fn()
+              .mockRejectedValueOnce(
+                new DOMException(
+                  'The operation was aborted due to timeout',
+                  'TimeoutError',
+                ),
+              );
+          },
+        ],
+      ];
+
+      it.each(outcomes)(
+        'does not log the show ID on %s',
+        async (_, arrange) => {
+          arrange();
+          const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+          await service.getTVDetails(PRIVATE_ID).catch(() => undefined);
+
+          const logged = [
+            loggedText(),
+            ...(log.mock.calls as unknown[][]).flat().map(String),
+          ].join('\n');
+          expect(logged).not.toContain(`${PRIVATE_ID}`);
         },
       );
     });
