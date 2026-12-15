@@ -8,10 +8,14 @@
 import FactoryKit
 import Foundation
 import Observation
+import OrderedCollections
 
 @Observable
 public class ConfirmScanViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
+    @ObservationIgnored() @Injected(\.remasterService) private var remasterService: any RemasterServicing
+    @ObservationIgnored private var seasonsTask: Task<Void, Never>?
+    
     public var edition: Edition
     
     public var discFormat: DiscFormat? {
@@ -45,10 +49,30 @@ public class ConfirmScanViewModel {
         return DiscFormat.sortList(formats.unique())
     }
     
+    public var isTV: Bool {
+        if let title = self.edition.title {
+            return title.kind == .tv
+        } else {
+            return self.edition.kind == .tv
+        }
+    }
+    public var seasonType: ShowSeasonType? {
+        didSet { if oldValue != seasonType { self.applySeasonType() } }
+    }
+    public var numberOfSeasons: Int? {
+        didSet { if oldValue != numberOfSeasons { self.applySeasonType() } }
+    }
+    public var seasonSelection: OrderedSet<Int> = [] //TODO: Pre-populate with season number from upcTitle
+    
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
         self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
+        self.loadNumberOfSeasons()
+    }
+    
+    deinit {
+        seasonsTask?.cancel()
     }
     
     public func saveToLibrary(isRetry: Bool = false) {
@@ -115,6 +139,33 @@ public class ConfirmScanViewModel {
     public func updateEditionTitle(_ title: TMDBTitle) {
         self.edition.title = title
         self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
+        self.numberOfSeasons = nil
+        self.seasonSelection = []
+        self.seasonType = nil
+        self.loadNumberOfSeasons()
+    }
+    
+    public func loadNumberOfSeasons() {
+        seasonsTask?.cancel()
+        seasonsTask = nil
+        
+        guard isTV, let tmdbId = self.edition.title?.tmdbId else { return }
+        
+        seasonsTask = Task { [weak self] in
+            await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
+        }
+    }
+    
+    private func fetchNumberOfSeasons(tmdbId: String) async {
+        let data = try? await self.remasterService.fetchRemaster("/titles/tv/\(tmdbId)", httpMethod: "GET", queryItems: nil)
+        
+        guard !Task.isCancelled, let data else { return }
+        
+        let details = try? JSONDecoder().decode(TVDetails.self, from: data)
+        
+        if tmdbId == details?.tmdbId, tmdbId == self.edition.title?.tmdbId {
+            self.numberOfSeasons = details?.seasonCount
+        }
     }
     
     private func fetchCopiesWithMatchingTitle(kind: String?, tmdbId: String?) {
@@ -170,5 +221,17 @@ public class ConfirmScanViewModel {
         guard let discFormat = discFormat else { return [] }
         
         return includesOtherFormats && selectedFormatIncludedAndHasLeftover ? [discFormat] + getLeftoverFormats() : [discFormat]
+    }
+    
+    private func applySeasonType() {
+        switch self.seasonType {
+        case .complete:
+            guard let numberOfSeasons, numberOfSeasons > 0 else { return }
+            self.seasonSelection = OrderedSet(1...numberOfSeasons)
+        case .specific:
+            self.seasonSelection = OrderedSet()
+        case nil:
+            break
+        }
     }
 }

@@ -14,6 +14,7 @@ nonisolated extension Copy {
     static let wandaVision = Copy(mock: .wandaVision)
     static let shrekBoxSet = Copy(mock: .shrekBoxSet)
     static let shrek = Copy(mock: .shrek)
+    static let rickAndMorty = Copy(mock: .rickAndMorty)
 
     /// Builds a copy that owns every disc in the edition, the same way a scanned copy is saved.
     private convenience init(mock edition: Edition) {

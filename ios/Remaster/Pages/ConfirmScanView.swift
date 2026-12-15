@@ -5,6 +5,7 @@
 //  Created by Cameron Slash on 11/19/26.
 //
 
+import FactoryKit
 import SwiftUI
 
 struct ConfirmScanView: View {
@@ -76,6 +77,26 @@ struct ConfirmScanView: View {
                     Text("Format you own")
                         .textCase(.uppercase)
                         .font(.footnote.weight(.regular))
+                }
+                
+                if viewModel.isTV {
+                    Section {
+                        NavigationLink(destination: ChooseSeasonsView(
+                            edition: viewModel.edition,
+                            numberOfSeasons: viewModel.numberOfSeasons,
+                            seasonType: $viewModel.seasonType,
+                            seasonSelection: $viewModel.seasonSelection
+                        )) {
+                            HStack {
+                                Text("Seasons")
+                                
+                                Spacer()
+                                
+                                Text(seasonSubtext)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                 }
                 
                 Section {
@@ -155,6 +176,9 @@ struct ConfirmScanView: View {
                     onSuccess(updatedCopy, .update)
                 }
             }
+            .task {
+                self.viewModel.loadNumberOfSeasons()
+            }
         }
     }
     
@@ -175,12 +199,25 @@ struct ConfirmScanView: View {
             }
         }
     }
+    
+    private var seasonSubtext: String {
+        if viewModel.seasonType == .specific {
+            return viewModel.seasonSelection.count == 1 ?
+                 "Season \(viewModel.seasonSelection.rangeLabel)" :
+                    "Seasons \(viewModel.seasonSelection.rangeLabel)"
+        } else if viewModel.seasonType == .complete {
+            return "Complete series"
+        }
+        
+        return "Choose"
+    }
 }
 
 #if DEBUG
 #Preview {
-    let edition: Edition = Edition.hoppers
-    
+    let edition: Edition = Edition.rickAndMorty
+
+    Container.shared.remasterService.preview { MockRemasterService() }
     ConfirmScanView(edition: edition) { _, _ in }
 }
 #endif
@@ -190,5 +227,20 @@ struct ConfirmScanView: View {
     let edition: Edition = Edition.hoppers
     
     ConfirmScanView(edition: edition) { _, _ in }
+}
+
+class MockRemasterService: RemasterServicing {
+    func fetchRemaster(_ pathName: String, httpMethod: String, queryItems: [URLQueryItem]?) async throws(BackendError) -> Data {
+        guard pathName.starts(with: "/titles/tv/") else { throw BackendError.invalidURL }
+        guard let jsonURL = Bundle.main.url(forResource: "rickandmorty-details", withExtension: "json", subdirectory: "Titles.bundle") else {
+            throw BackendError.invalidURL
+        }
+        
+        do {
+            return try Data(contentsOf: jsonURL)
+        } catch {
+            throw BackendError.invalidResponse
+        }
+    }
 }
 #endif

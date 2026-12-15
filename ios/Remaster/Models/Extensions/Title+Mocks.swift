@@ -25,5 +25,23 @@ nonisolated extension Title {
             )
         }
     )
+
+    static let rickAndMorty = Title(
+        displayTitle: "Rick and Morty",
+        year: 2013,
+        posterURL: URL(string: "https://image.tmdb.org/t/p/w500/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg"),
+        kind: Kind.tv.rawValue,
+        tmdbId: "60625",
+        copies: [Edition.rickAndMorty].map { edition in
+            return Copy(
+                upc: edition.barcodes.upc,
+                ean: edition.barcodes.ean,
+                kind: Kind.tv.rawValue,
+                tmdbId: edition.title?.tmdbId,
+                ownedFormats: (edition.discContents?.map(\.format) ?? [edition.format].compactMap { $0 }).map(\.rawValue),
+                edition: edition
+            )
+        }
+    )
 }
 #endif

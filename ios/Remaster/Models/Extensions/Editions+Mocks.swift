@@ -151,6 +151,32 @@ nonisolated extension Edition {
             unmatchedTitle: false
         )
 
+        static let rickAndMorty = Edition(
+            id: "0883929838790",
+            barcodes: Barcodes(upc: "883929838790", ean: "0883929838790"),
+            asin: "B0F8JVN93M",
+            imdbId: "tt2861424",
+            upcTitle: "Rick and Morty: Season 8",
+            kind: .tv,
+            year: 2025,
+            format: .bluray,
+            hdr: [],
+            packaging: Packaging(),
+            editionFlags: EditionFlags(),
+            distributor: "Cartoon Network",
+            coverImageURL: URL(string: "https://imagestorage.org/883929838790.jpg"),
+            runtime: 23,
+            title: TMDBTitle(
+                tmdbId: "60625",
+                kind: .tv,
+                name: "Rick and Morty",
+                year: 2013,
+                imdbId: "tt2861424",
+                posterURL: URL(string: "https://image.tmdb.org/t/p/w500/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg")
+            ),
+            unmatchedTitle: false
+        )
+
 }
 
 nonisolated extension DiscContent {

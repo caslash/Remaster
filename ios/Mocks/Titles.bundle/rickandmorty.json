@@ -1,0 +1,21 @@
+[
+  {
+    "tmdbId": "60625",
+    "kind": "tv",
+    "name": "Rick and Morty",
+    "year": 2013,
+    "posterURL": "https://image.tmdb.org/t/p/w500/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg"
+  },
+  {
+    "tmdbId": "202282",
+    "kind": "tv",
+    "name": "Rick and Morty: The Anime",
+    "year": 2024,
+    "posterURL": "https://image.tmdb.org/t/p/w500/kQFPw9W3EO6ZLhg3TI782edq9Fr.jpg"
+  },
+  {
+    "tmdbId": "1698543",
+    "kind": "movie",
+    "name": "Untitled Rick and Morty Film"
+  }
+]
