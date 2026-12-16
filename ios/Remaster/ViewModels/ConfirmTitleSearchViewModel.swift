@@ -116,6 +116,10 @@ public class ConfirmTitleSearchViewModel {
         
         if tmdbId == details.tmdbId, tmdbId == self.title.tmdbId {
             self.numberOfSeasons = details.seasonCount
+            
+            if case .specific(let seasons) = self.seasonScope, let seasonCount = details.seasonCount {
+                self.seasonSelection = seasons.filter { (1...seasonCount).contains($0) }
+            }
         }
     }
 }
