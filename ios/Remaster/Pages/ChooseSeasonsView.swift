@@ -10,24 +10,32 @@ import OrderedCollections
 import SwiftUI
 
 struct ChooseSeasonsView: View {
-    let edition: Edition
     let numberOfSeasons: Int?
+    let upcTitle: String?
+    let titleName: String?
     
     @Binding var seasonType: SeasonScope?
     @Binding var seasonSelection: OrderedSet<Int>
     
     private var parsedSeasonType: SeasonScope? {
-        SeasonScope(upcTitle: edition.upcTitle)
+        guard let upcTitle else { return nil }
+        
+        return SeasonScope(upcTitle: upcTitle)
     }
     
     var body: some View {
         Form {
             VStack(alignment: .leading) {
-                Text(edition.title?.name ?? "")
+                Text(titleName ?? "")
                     .font(.title2.weight(.semibold))
                 
-                Text("Retail title: \(edition.upcTitle)")
-                    .foregroundStyle(.secondary)
+                if let upcTitle {
+                    Text("Retail title: \(upcTitle)")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Added by title search")
+                        .foregroundStyle(.secondary)
+                }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(.bottom, 0)
@@ -49,6 +57,7 @@ struct ChooseSeasonsView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .tag(scope)
+                        .accessibilityIdentifier("page.chooseSeasons.scope.\(scope.accessibilityId)")
                     }
                 }
                 .pickerStyle(.inline)
@@ -76,8 +85,8 @@ struct ChooseSeasonsView: View {
                         }
                     }
                 } footer: {
-                    if let title = edition.title {
-                        Text("\(title.name) has ^[\(numberOfSeasons) season](inflect: true).")
+                    if let titleName {
+                        Text("\(titleName) has ^[\(numberOfSeasons) season](inflect: true).")
                     }
                 }
             }
@@ -92,6 +101,12 @@ struct ChooseSeasonsView: View {
     @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: edition.upcTitle)
     
     NavigationStack {
-        ChooseSeasonsView(edition: edition, numberOfSeasons: 8, seasonType: $seasonType, seasonSelection: $seasonSelection)
+        ChooseSeasonsView(
+            numberOfSeasons: 8,
+            upcTitle: edition.upcTitle,
+            titleName: edition.title?.name,
+            seasonType: $seasonType,
+            seasonSelection: $seasonSelection
+        )
     }
 }

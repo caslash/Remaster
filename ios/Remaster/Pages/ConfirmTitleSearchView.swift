@@ -63,24 +63,29 @@ struct ConfirmTitleSearchView: View {
             
             if viewModel.title.kind == .tv {
                 Section {
-                    Toggle("Complete series", isOn: $viewModel.completeSeries)
-                        .accessibilityIdentifier("page.confirmTitle.completeSeries")
-                    
-                    if !viewModel.completeSeries {
-                        LabeledContent("Seasons") {
-                            TextField("Season 2 or Season 1-4", text: $viewModel.seasonNote)
-                                .multilineTextAlignment(.trailing)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .accessibilityIdentifier("page.confirmTitle.seasons")
+                    NavigationLink(destination: ChooseSeasonsView(
+                        numberOfSeasons: viewModel.numberOfSeasons,
+                        upcTitle: nil,
+                        titleName: viewModel.title.name,
+                        seasonType: $viewModel.seasonScope,
+                        seasonSelection: $viewModel.seasonSelection
+                    )) {
+                        HStack {
+                            Text("Seasons")
+                            
+                            Spacer()
+                            
+                            Text(viewModel.seasonScope?.selectionText ?? "Choose")
+                                .foregroundStyle(.secondary)
                         }
                     }
+                    .accessibilityIdentifier("page.confirmTitle.season.link")
                 } header: {
                     Text("What You Own")
                         .textCase(.uppercase)
                         .font(.footnote.weight(.regular))
                 } footer: {
-                    Text("Which seasons are in this case?")
+                    Text("Pick the seasons in the case, or Complete series.")
                 }
             }
         }
@@ -90,7 +95,7 @@ struct ConfirmTitleSearchView: View {
             Button("Add to Library") {
                 viewModel.saveToLibrary()
             }
-            .disabled(viewModel.ownedFormats.isEmpty || viewModel.isSaving)
+            .disabled(viewModel.isAddDisabled)
             .fontWeight(.bold)
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -113,6 +118,9 @@ struct ConfirmTitleSearchView: View {
                 onSuccess(updatedCopy, .update)
             }
         }
+        .task {
+            self.viewModel.loadNumberOfSeasons()
+        }
     }
     
     init(title: TMDBTitle, barcode: String? = nil, shape: VNBarcodeSymbology? = nil, onSuccess: @escaping (Copy, SaveType) -> Void) {
@@ -121,12 +129,10 @@ struct ConfirmTitleSearchView: View {
     }
 }
 
-#Preview {
-    let hoppersTitle = Edition.hoppers.title
-    
-    if let hoppersTitle {
+#Preview(arguments: [Edition.hoppers, Edition.rickAndMorty, Edition.wandaVision]) { edition in
+    if let title = edition.title {
         NavigationStack {
-            ConfirmTitleSearchView(title: hoppersTitle) { _,_ in }
+            ConfirmTitleSearchView(title: title) { _,_ in }
         }
     }
 }

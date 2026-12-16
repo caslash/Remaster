@@ -59,7 +59,7 @@ public enum RemasterSchemaV4: VersionedSchema {
             }
         }
         
-        public init(title: TMDBTitle, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, seasonNote: String? = nil) {
+        public init(title: TMDBTitle, ownedFormats: [DiscFormat.RawValue]?, barcode: String? = nil, symbology: VNBarcodeSymbology? = nil, dateAdded: Date = Date.now, seasonScope: SeasonScope? = nil) {
             if let barcode {
                 if case .upce = symbology {
                     self.upc = barcode
@@ -85,7 +85,15 @@ public enum RemasterSchemaV4: VersionedSchema {
             self.displayTitle = title.name
             self.posterURL = title.posterURL
             self.year = title.year
-            self.seasonNote = seasonNote
+            
+            do {
+                if title.kind == .tv {
+                    try self.setSeasonScope(seasonScope)
+                }
+            } catch {
+                Self.logger.error("Failed to encode Copy's season scope: \(error)")
+                assertionFailure("Failed to encode Copy's season scope: \(error)")
+            }
             
             if let ownedFormats {
                 self.ownedFormats = DiscFormat.sortList(ownedFormats.unique())

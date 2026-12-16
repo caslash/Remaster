@@ -17,6 +17,7 @@ struct SeasonSelector: View {
             ForEach(1...numOfSeasons, id: \.self) { index in
                 SeasonCard(number: index, isSelected: isSelected(index))
                     .accessibilityLabel("Season \(index)")
+                    .accessibilityIdentifier("card.season.\(index)")
                     .accessibilityAddTraits(seasons.contains(index) ? [.isButton, .isSelected] : .isButton)
             }
         }

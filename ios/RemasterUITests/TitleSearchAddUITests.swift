@@ -4,7 +4,7 @@
 //
 //  Adding a title by search (RMSTR-17): picking a result from Library's
 //  Search by Title opens "Your Copy", where the collector picks every format
-//  in the case, notes the seasons for a TV show, and saves with no barcode and
+//  in the case, picks the seasons for a TV show (RMSTR-79), and saves with no barcode and
 //  the exact edition unknown. A title already owned in a picked format asks
 //  before adding another copy.
 //
@@ -47,8 +47,7 @@ final class TitleSearchAddUITests: XCTestCase {
     func testAMovieHasNoSeasonFields() {
         openYourCopy(search: "hoppers", pick: "Hoppers, Movie · 2026")
 
-        XCTAssertFalse(completeSeries.exists, "A movie offers Complete series")
-        XCTAssertFalse(seasonsField.exists, "A movie offers a Seasons field")
+        XCTAssertFalse(seasonsLink.exists, "A movie has a Seasons row")
     }
 
     // MARK: Formats (AC 1 and 2)
@@ -110,56 +109,53 @@ final class TitleSearchAddUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Added by title search, so there's no barcode or edition details. Use Edit to fill in what you know."].exists, "No footer explaining the unknown edition")
     }
 
-    // MARK: Seasons for a TV show (AC 4)
+    // MARK: Seasons for a TV show (RMSTR-79)
 
-    func testATVShowAsksWhichSeasons() {
-        openYourCopy(search: "wandavision", pick: "WandaVision, TV · 2021")
-
-        XCTAssertTrue(completeSeries.exists, "A TV show doesn't offer Complete series")
-        XCTAssertTrue(seasonsField.exists, "A TV show has no Seasons field")
-    }
-
-    func testCompleteSeriesHidesTheSeasonsField() {
-        openYourCopy(search: "wandavision", pick: "WandaVision, TV · 2021")
-
-        turnOn(completeSeries)
-
-        XCTAssertTrue(seasonsField.waitForNonExistence(timeout: 5), "The Seasons field stayed up with Complete series on")
-    }
-
-    func testTheSeasonsTypedShowOnTheSavedCopy() {
+    func testATVShowNeedsSeasonsBeforeAdding() {
         openYourCopy(search: "wandavision", pick: "WandaVision, TV · 2021")
         format("bluray", label: "Blu-ray").tap()
-        scrollAboveAddBar(seasonsField)
-        seasonsField.tapAndType("Season 2")
+
+        XCTAssertTrue(seasonsLink.exists, "A TV show has no Seasons row")
+        XCTAssertFalse(addButton.isEnabled, "Add to Library is enabled before any seasons are chosen")
+
+        openSeasons()
+        scope("specific").tap()
+        XCTAssertTrue(season(1).waitForExistence(timeout: 5), "Specific seasons shows no grid")
+        goBack()
+        XCTAssertFalse(addButton.isEnabled, "Add to Library is enabled with Specific seasons but none picked")
+    }
+
+    func testTheSeasonsPickedShowOnTheSavedCopy() {
+        openYourCopy(search: "wandavision", pick: "WandaVision, TV · 2021")
+        format("bluray", label: "Blu-ray").tap()
+        openSeasons()
+        scope("specific").tap()
+        XCTAssertTrue(season(1).waitForExistence(timeout: 5), "Specific seasons shows no grid")
+        season(1).tap()
+        goBack()
+        XCTAssertTrue(waitUntilEnabled(addButton), "Add to Library is disabled with a season picked")
         addButton.tap()
         dismissBanner()
 
         openDetail(titled: "WandaVision")
 
-        XCTAssertEqual(detailRow("seasons").label, "Seasons, Season 2")
+        XCTAssertEqual(detailRow("seasons").label, "Seasons, Season 1")
         XCTAssertEqual(detailRow("edition").label, "Edition, Unknown")
     }
 
     func testCompleteSeriesShowsOnTheSavedCopy() {
         openYourCopy(search: "wandavision", pick: "WandaVision, TV · 2021")
         format("bluray", label: "Blu-ray").tap()
-        scrollAboveAddBar(completeSeries)
-        turnOn(completeSeries)
+        openSeasons()
+        scope("complete").tap()
+        goBack()
+        XCTAssertTrue(waitUntilEnabled(addButton), "Add to Library is disabled with Complete series chosen")
         addButton.tap()
         dismissBanner()
 
         openDetail(titled: "WandaVision")
 
-        XCTAssertEqual(detailRow("seasons").label, "Seasons, Complete Series")
-    }
-
-    func testNoSeasonsTypedShowsSeasonsUnknown() {
-        addByTitleSearch(search: "wandavision", pick: "WandaVision, TV · 2021", formats: [("bluray", "Blu-ray")])
-
-        openDetail(titled: "WandaVision")
-
-        XCTAssertEqual(detailRow("seasons").label, "Seasons, Unknown")
+        XCTAssertEqual(detailRow("seasons").label, "Seasons, Complete series")
     }
 
     // MARK: Already owned (AC 5)
@@ -237,12 +233,29 @@ final class TitleSearchAddUITests: XCTestCase {
         app.buttons["page.confirmTitle.add"]
     }
 
-    private var completeSeries: XCUIElement {
-        app.switches["page.confirmTitle.completeSeries"].firstMatch
+    /// Your Copy's Seasons row, which opens the Seasons screen.
+    private var seasonsLink: XCUIElement {
+        app.buttons["page.confirmTitle.season.link"].firstMatch
     }
 
-    private var seasonsField: XCUIElement {
-        app.textFields["page.confirmTitle.seasons"]
+    /// A choice on the Seasons screen: "complete" or "specific".
+    private func scope(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any)["page.chooseSeasons.scope.\(name)"].firstMatch
+    }
+
+    private func season(_ number: Int) -> XCUIElement {
+        app.buttons["card.season.\(number)"].firstMatch
+    }
+
+    private func openSeasons(file: StaticString = #filePath, line: UInt = #line) {
+        scrollAboveAddBar(seasonsLink, file: file, line: line)
+        seasonsLink.tap()
+        XCTAssertTrue(scope("complete").waitForExistence(timeout: 5), "The Seasons row didn't open the Seasons screen", file: file, line: line)
+    }
+
+    private func goBack(file: StaticString = #filePath, line: UInt = #line) {
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5), "Back didn't return to Your Copy", file: file, line: line)
     }
 
     /// The duplicate dialog's Add (Another / as Another) Copy. A dialog button
@@ -327,19 +340,6 @@ final class TitleSearchAddUITests: XCTestCase {
             form.swipeUp(velocity: .slow)
         }
         XCTAssertLessThanOrEqual(element.frame.maxY, addButton.frame.minY, "\(element.identifier) is still under the Add to Library bar", file: file, line: line)
-    }
-
-    /// Taps the switch inside the toggle row, not the row (see AGENTS.md).
-    private func turnOn(_ toggle: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Toggle \(toggle.identifier) is missing", file: file, line: line)
-        let control = toggle.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            toggle.tap()
-        }
-        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 5), .completed, "Toggle \(toggle.identifier) didn't turn on", file: file, line: line)
     }
 
     /// Cancels the duplicate warning: its Cancel button where there is one (an

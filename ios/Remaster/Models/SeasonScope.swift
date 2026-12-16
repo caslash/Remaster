@@ -47,6 +47,13 @@ public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
         return false
     }
     
+    var accessibilityId: String {
+        switch self {
+        case .complete: return "complete"
+        case .specific: return "specific"
+        }
+    }
+    
     /// Whether both are the same choice, ignoring the order the seasons were picked in.
     func isSameChoice(as other: SeasonScope) -> Bool {
         switch (self, other) {

@@ -13,7 +13,7 @@ import OrderedCollections
 @Observable
 public class ConfirmScanViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
-    @ObservationIgnored() @Injected(\.titleService) private var titleService: any TitleServicing
+    @ObservationIgnored @Injected(\.titleService) private var titleService: any TitleServicing
     @ObservationIgnored private var seasonsTask: Task<Void, Never>?
     
     public var edition: Edition
@@ -75,7 +75,7 @@ public class ConfirmScanViewModel {
     public var isPrimaryButtonDisabled: Bool {
         self.discFormat == nil ||
         self.isSaving ||
-        (self.isTV && (self.seasonScope == nil || (self.seasonScope?.isSpecific ?? true && self.seasonSelection.isEmpty)))
+        self.isTV && (self.seasonScope.map { $0.isSpecific && self.seasonSelection.isEmpty } ?? true)
     }
     
     public init(edition: Edition) {

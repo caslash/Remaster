@@ -8,11 +8,14 @@
 import FactoryKit
 import Foundation
 import Observation
+import OrderedCollections
 import Vision
 
 @Observable
 public class ConfirmTitleSearchViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
+    @ObservationIgnored @Injected(\.titleService) private var titleService: any TitleServicing
+    @ObservationIgnored private var seasonsTask: Task<Void, Never>?
     
     public var title: TMDBTitle
     public var ownedFormats: Set<DiscFormat> = []
@@ -24,8 +27,27 @@ public class ConfirmTitleSearchViewModel {
     public var savedCopy: Copy?
     public var updatedCopy: Copy?
     
-    public var completeSeries: Bool = false
-    public var seasonNote: String = ""
+    public var numberOfSeasons: Int?
+    public var seasonScope: SeasonScope?
+    public var seasonSelection: OrderedSet<Int> {
+        get {
+            switch seasonScope {
+            case .complete: return self.numberOfSeasons.map { OrderedSet(1...max($0, 1)) } ?? []
+            case .specific(let seasons): return seasons
+            case nil: return []
+            }
+        }
+        set {
+            guard case .specific = self.seasonScope else { return }
+            self.seasonScope = .specific(seasons: newValue)
+        }
+    }
+    
+    public var isAddDisabled: Bool {
+        self.ownedFormats.isEmpty ||
+        self.isSaving ||
+        self.title.kind == .tv && (self.seasonScope.map { $0.isSpecific && self.seasonSelection.isEmpty } ?? true)
+    }
     
     public var barcode: String?
     private var shape: VNBarcodeSymbology?
@@ -36,17 +58,33 @@ public class ConfirmTitleSearchViewModel {
         self.shape = shape
     }
     
+    deinit {
+        seasonsTask?.cancel()
+    }
+    
+    public func loadNumberOfSeasons() {
+        self.seasonsTask?.cancel()
+        self.seasonsTask = nil
+        
+        guard self.title.kind == .tv else { return }
+        
+        let tmdbId = self.title.tmdbId
+        self.seasonsTask = Task { [weak self] in
+            await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
+        }
+    }
+    
     public func saveToLibrary(isRetry: Bool = false) {
         self.isSaving = true
         
         Task {
-            let trimmedSeasonNote = seasonNote.trimmingCharacters(in: .whitespacesAndNewlines)
-            let finalSeasonNote = completeSeries ? "Complete Series" : trimmedSeasonNote.isEmpty ? nil : trimmedSeasonNote
-            let copy = Copy(title: title,
-                                   ownedFormats: self.ownedFormats.map { $0.rawValue },
-                                   barcode: barcode,
-                                   symbology: shape,
-                                   seasonNote: title.kind == .tv ? finalSeasonNote : nil)
+            let copy = Copy(
+                title: title,
+                ownedFormats: self.ownedFormats.map { $0.rawValue },
+                barcode: barcode,
+                symbology: shape,
+                seasonScope: self.seasonScope
+            )
             
             var failure: Error?
             
@@ -68,6 +106,16 @@ public class ConfirmTitleSearchViewModel {
             }
             
             self.isSaving = false
+        }
+    }
+    
+    private func fetchNumberOfSeasons(tmdbId: String) async {
+        let details = await self.titleService.fetchTVDetails(tmdbId)
+        
+        guard !Task.isCancelled, let details else { return }
+        
+        if tmdbId == details.tmdbId, tmdbId == self.title.tmdbId {
+            self.numberOfSeasons = details.seasonCount
         }
     }
 }

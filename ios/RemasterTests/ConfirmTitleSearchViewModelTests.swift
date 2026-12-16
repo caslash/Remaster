@@ -5,9 +5,9 @@
 //  The "Your Copy" screen after picking a title search result (RMSTR-17): the
 //  formats start empty (so Add to Library starts disabled), a save stores the
 //  title and the picked formats with no barcode, and a duplicate is reported
-//  for the dialog instead of saving. A TV title can also note which seasons
-//  are in the case (AC 4): free text, or Complete series. Reached from a
-//  barcode that wasn't found (RMSTR-48), the save keeps that barcode.
+//  for the dialog instead of saving. A TV title also needs the seasons in the
+//  case, or Complete series, before it can be added (RMSTR-79). Reached from
+//  a barcode that wasn't found (RMSTR-48), the save keeps that barcode.
 //
 //  The duplicate rules themselves are tested in LibraryServiceTests; these
 //  tests check the view model hands the service the right item and reports
@@ -21,6 +21,7 @@
 import FactoryKit
 import FactoryTesting
 import Foundation
+import OrderedCollections
 import SwiftData
 import Testing
 import Vision
@@ -130,65 +131,64 @@ struct ConfirmTitleSearchViewModelTests {
 
         #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
-    // MARK: - Season note (AC 4)
 
-    @Test("A TV title's season note is saved with the copy, trimmed")
-    func seasonNoteIsSavedTrimmed() async throws {
+    // MARK: - Seasons (RMSTR-79)
+
+    @Test("The seasons picked are saved with the copy")
+    func pickedSeasonsAreSaved() async throws {
         let saved = try await save(wandaVision) { viewModel in
-            viewModel.seasonNote = "  Season 2 \n"
+            viewModel.seasonScope = .specific(seasons: [])
+            viewModel.seasonSelection = [1, 3]
         }
 
-        #expect(saved.seasonNote == "Season 2")
-    }
-
-    @Test("A season note that's empty or only spaces saves as no note", arguments: ["", "   ", "\n\t "])
-    func blankSeasonNoteIsNil(_ note: String) async throws {
-        let saved = try await save(wandaVision) { viewModel in
-            viewModel.seasonNote = note
-        }
-
+        #expect(saved.getSeasonScope() == .specific(seasons: [1, 3]))
         #expect(saved.seasonNote == nil)
     }
 
-    @Test("Complete series saves as the note")
+    @Test("Complete series is saved without needing the season count")
     func completeSeriesIsSaved() async throws {
         let saved = try await save(wandaVision) { viewModel in
-            viewModel.completeSeries = true
+            viewModel.seasonScope = .complete
         }
 
-        #expect(saved.seasonNote == "Complete Series")
+        #expect(saved.getSeasonScope() == .complete)
     }
 
-    @Test("Complete series wins over seasons typed before it was turned on")
-    func completeSeriesReplacesHiddenText() async throws {
-        let saved = try await save(wandaVision) { viewModel in
-            // The field is hidden once Complete series is on, but its text stays.
-            viewModel.seasonNote = "Season 2"
-            viewModel.completeSeries = true
-        }
-
-        #expect(saved.seasonNote == "Complete Series")
-    }
-
-    @Test("Turning Complete series back off saves the seasons typed")
-    func completeSeriesOffKeepsText() async throws {
-        let saved = try await save(wandaVision) { viewModel in
-            viewModel.seasonNote = "Seasons 1-3"
-            viewModel.completeSeries = true
-            viewModel.completeSeries = false
-        }
-
-        #expect(saved.seasonNote == "Seasons 1-3")
-    }
-
-    @Test("A movie never saves a season note, whatever the season fields hold")
-    func movieSavesNoSeasonNote() async throws {
+    @Test("A movie never saves seasons, whatever the season choice holds")
+    func movieSavesNoSeasons() async throws {
         let saved = try await save(hoppers) { viewModel in
-            viewModel.seasonNote = "Season 2"
-            viewModel.completeSeries = true
+            viewModel.seasonScope = .complete
         }
 
-        #expect(saved.seasonNote == nil, "A movie was saved with the season note \(saved.seasonNote ?? "")")
+        #expect(saved.getSeasonScope() == nil)
+    }
+
+    @Test("A TV show can't be added until seasons or Complete series are chosen")
+    func tvNeedsSeasons() {
+        let viewModel = ConfirmTitleSearchViewModel(title: wandaVision, barcode: nil, shape: nil)
+        viewModel.ownedFormats = [.bluray]
+        #expect(viewModel.isAddDisabled, "Add is enabled with nothing chosen")
+
+        viewModel.seasonScope = .specific(seasons: [])
+        #expect(viewModel.isAddDisabled, "Add is enabled with Specific seasons but none picked")
+
+        viewModel.seasonSelection = [1]
+        #expect(!viewModel.isAddDisabled, "Add is disabled with a season picked")
+
+        viewModel.seasonScope = .complete
+        #expect(!viewModel.isAddDisabled, "Add is disabled with Complete series and no season count")
+
+        viewModel.ownedFormats = []
+        #expect(viewModel.isAddDisabled, "Add is enabled with no format")
+    }
+
+    @Test("A movie needs only a format")
+    func movieNeedsNoSeasons() {
+        let viewModel = ConfirmTitleSearchViewModel(title: hoppers, barcode: nil, shape: nil)
+        #expect(viewModel.isAddDisabled)
+
+        viewModel.ownedFormats = [.bluray]
+        #expect(!viewModel.isAddDisabled)
     }
 
     // MARK: - A barcode that wasn't found (RMSTR-48)

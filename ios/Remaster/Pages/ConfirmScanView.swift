@@ -82,8 +82,9 @@ struct ConfirmScanView: View {
                 if viewModel.isTV {
                     Section {
                         NavigationLink(destination: ChooseSeasonsView(
-                            edition: viewModel.edition,
                             numberOfSeasons: viewModel.numberOfSeasons,
+                            upcTitle: viewModel.edition.upcTitle,
+                            titleName: viewModel.edition.title?.name,
                             seasonType: $viewModel.seasonScope,
                             seasonSelection: $viewModel.seasonSelection
                         )) {
@@ -96,6 +97,7 @@ struct ConfirmScanView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .accessibilityIdentifier("page.confirm.season.link")
                     }
                 }
                 
