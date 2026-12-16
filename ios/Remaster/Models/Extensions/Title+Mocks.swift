@@ -43,5 +43,14 @@ nonisolated extension Title {
             )
         }
     )
+
+    static let theOffice = Title(
+        displayTitle: "The Office",
+        year: 2005,
+        posterURL: URL(string: "https://image.tmdb.org/t/p/w500/dg9e5fPRRId8PoBE0F6jl5y85Eu.jpg"),
+        kind: Kind.tv.rawValue,
+        tmdbId: "2316",
+        copies: [Copy.theOffice]
+    )
 }
 #endif

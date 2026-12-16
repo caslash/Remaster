@@ -8,7 +8,7 @@
 import Foundation
 import OrderedCollections
 
-extension OrderedSet<Int> {
+nonisolated extension OrderedSet<Int> {
     var rangeLabel: String {
         var runs: [ClosedRange<Int>] = []
         for value in sorted() {

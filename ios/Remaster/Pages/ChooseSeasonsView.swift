@@ -13,8 +13,12 @@ struct ChooseSeasonsView: View {
     let edition: Edition
     let numberOfSeasons: Int?
     
-    @Binding var seasonType: ShowSeasonType?
+    @Binding var seasonType: SeasonScope?
     @Binding var seasonSelection: OrderedSet<Int>
+    
+    private var parsedSeasonType: SeasonScope? {
+        SeasonScope(upcTitle: edition.upcTitle)
+    }
     
     var body: some View {
         Form {
@@ -29,25 +33,33 @@ struct ChooseSeasonsView: View {
             .listRowInsets(.bottom, 0)
             
             Section {
-                Picker("Show Season Type", selection: $seasonType) {
-                    ForEach(ShowSeasonType.allCases, id: \.self) { type in
+                Picker("Show Season Type", selection: Binding(
+                    get: { seasonType?.tag },
+                    set: { newValue in
+                        guard newValue?.tag != seasonType?.tag else { return }
+                        seasonType = newValue
+                    }
+                )) {
+                    ForEach(SeasonScope.allCases, id: \.self) { scope in
                         VStack(alignment: .leading) {
-                            Text(type.displayName)
+                            Text(scope.displayName)
                                 .font(.title2)
-                            
-                            Text(type.displaySubtext)
+
+                            Text(scope.displaySubtext)
                                 .foregroundStyle(.secondary)
                         }
-                        .tag(type)
+                        .tag(scope)
                     }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
             } footer: {
-                Text("\(Text("\(Image(systemName: "text.document")) From the retail title.").bold()) Check it's right before you add it.")
+                if let seasonType, let parsedSeasonType, seasonType.isSameChoice(as: parsedSeasonType) {
+                    Text("\(Text("\(Image(systemName: "text.document")) From the retail title.").bold()) Check it's right before you add it.")
+                }
             }
             
-            if seasonType == .specific, let numberOfSeasons {
+            if case .specific = seasonType, let numberOfSeasons {
                 Section {
                     SeasonSelector(seasons: $seasonSelection, numOfSeasons: numberOfSeasons)
                 } header: {
@@ -58,17 +70,14 @@ struct ChooseSeasonsView: View {
                         
                         Spacer()
                         
-                        if !seasonSelection.isEmpty {
-                            Text(seasonSelection.count == 1 ?
-                                 "Season \(seasonSelection.rangeLabel)" :
-                                    "Seasons \(seasonSelection.rangeLabel)"
-                            )
+                        if !seasonSelection.isEmpty, let seasonType {
+                            Text(seasonType.selectionText)
                             .font(.callout)
                         }
                     }
                 } footer: {
                     if let title = edition.title {
-                        Text("\(title.name) has \(numberOfSeasons).")
+                        Text("\(title.name) has ^[\(numberOfSeasons) season](inflect: true).")
                     }
                 }
             }
@@ -78,11 +87,11 @@ struct ChooseSeasonsView: View {
     }
 }
 
-#Preview {
+#Preview(arguments: [Edition.rickAndMorty, Edition.hoppers]) { edition in
     @Previewable @State var seasonSelection: OrderedSet<Int> = []
-    @Previewable @State var seasonType: ShowSeasonType? = .complete
+    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: edition.upcTitle)
     
     NavigationStack {
-        ChooseSeasonsView(edition: Edition.rickAndMorty, numberOfSeasons: 8, seasonType: $seasonType, seasonSelection: $seasonSelection)
+        ChooseSeasonsView(edition: edition, numberOfSeasons: 8, seasonType: $seasonType, seasonSelection: $seasonSelection)
     }
 }

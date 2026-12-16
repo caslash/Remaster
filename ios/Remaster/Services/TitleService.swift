@@ -43,4 +43,10 @@ nonisolated public final class TitleService: TitleServicing {
             throw TitleSearchError.unexpected
         }
     }
+    
+    func fetchTVDetails(_ tmdbId: String) async -> TVDetails? {
+        let data = try? await self.remasterService.fetchRemaster("/titles/tv/\(tmdbId)", httpMethod: "GET", queryItems: nil)
+        guard let data else { return nil }
+        return try? JSONDecoder().decode(TVDetails.self, from: data)
+    }
 }

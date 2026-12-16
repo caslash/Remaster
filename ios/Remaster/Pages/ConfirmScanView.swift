@@ -92,7 +92,7 @@ struct ConfirmScanView: View {
                                 
                                 Spacer()
                                 
-                                Text(seasonSubtext)
+                                Text(viewModel.seasonType?.selectionText ?? "Choose")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -199,25 +199,10 @@ struct ConfirmScanView: View {
             }
         }
     }
-    
-    private var seasonSubtext: String {
-        if viewModel.seasonType == .specific {
-            return viewModel.seasonSelection.count == 1 ?
-                 "Season \(viewModel.seasonSelection.rangeLabel)" :
-                    "Seasons \(viewModel.seasonSelection.rangeLabel)"
-        } else if viewModel.seasonType == .complete {
-            return "Complete series"
-        }
-        
-        return "Choose"
-    }
 }
 
 #if DEBUG
-#Preview {
-    let edition: Edition = Edition.rickAndMorty
-
-    Container.shared.remasterService.preview { MockRemasterService() }
+#Preview(arguments: [Edition.rickAndMorty, Edition.theOffice, Edition.wandaVision, Edition.hoppers]) { edition in
     ConfirmScanView(edition: edition) { _, _ in }
 }
 #endif
@@ -227,20 +212,5 @@ struct ConfirmScanView: View {
     let edition: Edition = Edition.hoppers
     
     ConfirmScanView(edition: edition) { _, _ in }
-}
-
-class MockRemasterService: RemasterServicing {
-    func fetchRemaster(_ pathName: String, httpMethod: String, queryItems: [URLQueryItem]?) async throws(BackendError) -> Data {
-        guard pathName.starts(with: "/titles/tv/") else { throw BackendError.invalidURL }
-        guard let jsonURL = Bundle.main.url(forResource: "rickandmorty-details", withExtension: "json", subdirectory: "Titles.bundle") else {
-            throw BackendError.invalidURL
-        }
-        
-        do {
-            return try Data(contentsOf: jsonURL)
-        } catch {
-            throw BackendError.invalidResponse
-        }
-    }
 }
 #endif

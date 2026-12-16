@@ -9,4 +9,5 @@ import Foundation
 
 nonisolated protocol TitleServicing: Sendable {
     func searchTitle(_ query: String) async throws(TitleSearchError) -> [TMDBTitle]
+    func fetchTVDetails(_ tmdbId: String) async -> TVDetails?
 }

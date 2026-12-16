@@ -13,7 +13,7 @@ import OrderedCollections
 @Observable
 public class ConfirmScanViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
-    @ObservationIgnored() @Injected(\.remasterService) private var remasterService: any RemasterServicing
+    @ObservationIgnored() @Injected(\.titleService) private var titleService: any TitleServicing
     @ObservationIgnored private var seasonsTask: Task<Void, Never>?
     
     public var edition: Edition
@@ -56,19 +56,27 @@ public class ConfirmScanViewModel {
             return self.edition.kind == .tv
         }
     }
-    public var seasonType: ShowSeasonType? {
-        didSet { if oldValue != seasonType { self.applySeasonType() } }
+    public var seasonType: SeasonScope?
+    public var numberOfSeasons: Int?
+    public var seasonSelection: OrderedSet<Int> {
+        get {
+            switch seasonType {
+            case .complete: return self.numberOfSeasons.map { OrderedSet(1...max($0, 1)) } ?? []
+            case .specific(let seasons): return seasons
+            case nil: return []
+            }
+        }
+        set {
+            guard case .specific = self.seasonType else { return }
+            self.seasonType = .specific(seasons: newValue)
+        }
     }
-    public var numberOfSeasons: Int? {
-        didSet { if oldValue != numberOfSeasons { self.applySeasonType() } }
-    }
-    public var seasonSelection: OrderedSet<Int> = [] //TODO: Pre-populate with season number from upcTitle
     
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
         self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
-        self.loadNumberOfSeasons()
+        self.seasonType = SeasonScope(upcTitle: edition.upcTitle)
     }
     
     deinit {
@@ -141,30 +149,28 @@ public class ConfirmScanViewModel {
         self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
         self.numberOfSeasons = nil
         self.seasonSelection = []
-        self.seasonType = nil
+        self.seasonType = SeasonScope(upcTitle: self.edition.upcTitle)
         self.loadNumberOfSeasons()
     }
     
     public func loadNumberOfSeasons() {
-        seasonsTask?.cancel()
-        seasonsTask = nil
+        self.seasonsTask?.cancel()
+        self.seasonsTask = nil
         
-        guard isTV, let tmdbId = self.edition.title?.tmdbId else { return }
+        guard self.isTV, let tmdbId = self.edition.title?.tmdbId else { return }
         
-        seasonsTask = Task { [weak self] in
+        self.seasonsTask = Task { [weak self] in
             await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
         }
     }
     
     private func fetchNumberOfSeasons(tmdbId: String) async {
-        let data = try? await self.remasterService.fetchRemaster("/titles/tv/\(tmdbId)", httpMethod: "GET", queryItems: nil)
+        let details = await self.titleService.fetchTVDetails(tmdbId)
         
-        guard !Task.isCancelled, let data else { return }
+        guard !Task.isCancelled, let details else { return }
         
-        let details = try? JSONDecoder().decode(TVDetails.self, from: data)
-        
-        if tmdbId == details?.tmdbId, tmdbId == self.edition.title?.tmdbId {
-            self.numberOfSeasons = details?.seasonCount
+        if tmdbId == details.tmdbId, tmdbId == self.edition.title?.tmdbId {
+            self.numberOfSeasons = details.seasonCount
         }
     }
     
@@ -221,17 +227,5 @@ public class ConfirmScanViewModel {
         guard let discFormat = discFormat else { return [] }
         
         return includesOtherFormats && selectedFormatIncludedAndHasLeftover ? [discFormat] + getLeftoverFormats() : [discFormat]
-    }
-    
-    private func applySeasonType() {
-        switch self.seasonType {
-        case .complete:
-            guard let numberOfSeasons, numberOfSeasons > 0 else { return }
-            self.seasonSelection = OrderedSet(1...numberOfSeasons)
-        case .specific:
-            self.seasonSelection = OrderedSet()
-        case nil:
-            break
-        }
     }
 }

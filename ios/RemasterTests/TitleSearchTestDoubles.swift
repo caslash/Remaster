@@ -171,6 +171,9 @@ nonisolated final class StubTitleService: TitleServicing, Sendable {
         case .failure(let error): throw error
         }
     }
+
+    /// The title search never asks for a season count, so it's always unknown here.
+    func fetchTVDetails(_ tmdbId: String) async -> TVDetails? { nil }
 }
 
 // MARK: - FakeRemasterService

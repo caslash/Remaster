@@ -177,6 +177,35 @@ nonisolated extension Edition {
             unmatchedTitle: false
         )
 
+        static let theOffice = Edition(
+            id: "0191329289419",
+            barcodes: Barcodes(upc: "191329289419", ean: "0191329289419"),
+            asin: "B0GSWL2CT7",
+            imdbId: "tt0386676",
+            upcTitle: "The Office: The Complete Series - Superfan Extended Episodes",
+            enrichedTitle: "The Office",
+            kind: .tv,
+            year: 2005,
+            format: .bluray,
+            discContents: Array(repeating: DiscContent(format: .bluray, regionFree: false, regions: ["A"]), count: 30),
+            hdr: [],
+            packaging: Packaging(slipcover: true),
+            editionFlags: EditionFlags(),
+            country: "United States",
+            coverImageURL: URL(string: "https://imagestorage.org/191329289419.jpg"),
+            audio: "English: DTS-HD Master Audio 5.1",
+            subtitles: ["The Office: Season One English SDH The Office: Season Two English SDH 7 more titles ( more )"],
+            title: TMDBTitle(
+                tmdbId: "2316",
+                kind: .tv,
+                name: "The Office",
+                year: 2005,
+                imdbId: "tt0386676",
+                posterURL: URL(string: "https://image.tmdb.org/t/p/w500/dg9e5fPRRId8PoBE0F6jl5y85Eu.jpg")
+            ),
+            unmatchedTitle: false
+        )
+
 }
 
 nonisolated extension DiscContent {
