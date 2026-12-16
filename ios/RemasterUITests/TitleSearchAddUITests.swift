@@ -154,12 +154,12 @@ final class TitleSearchAddUITests: XCTestCase {
         XCTAssertEqual(detailRow("seasons").label, "Seasons, Complete Series")
     }
 
-    func testNoSeasonsTypedShowsNoSeasonsRow() {
+    func testNoSeasonsTypedShowsSeasonsUnknown() {
         addByTitleSearch(search: "wandavision", pick: "WandaVision, TV · 2021", formats: [("bluray", "Blu-ray")])
 
         openDetail(titled: "WandaVision")
 
-        XCTAssertFalse(detailRow("seasons").exists, "A copy with no seasons noted shows a Seasons row")
+        XCTAssertEqual(detailRow("seasons").label, "Seasons, Unknown")
     }
 
     // MARK: Already owned (AC 5)

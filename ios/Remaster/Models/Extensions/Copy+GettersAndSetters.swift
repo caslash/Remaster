@@ -89,4 +89,33 @@ nonisolated extension Copy {
             throw error
         }
     }
+    
+    public func getSeasonScope() -> SeasonScope? {
+        guard let data = seasonScopeData else { return nil }
+        
+        let decoder = JSONDecoder()
+        
+        do {
+            return try decoder.decode(SeasonScope.self, from: data)
+        } catch {
+            Self.logger.error("Failed to decode saved Copy's season scope: \(error)")
+            return nil
+        }
+    }
+    
+    public func setSeasonScope(_ scope: SeasonScope?) throws {
+        guard scope != nil else {
+            self.seasonScopeData = nil
+            return
+        }
+        
+        let encoder = JSONEncoder()
+        
+        do {
+            self.seasonScopeData = try encoder.encode(scope)
+        } catch {
+            Self.logger.error("Failed to encode season scope to Copy: \(error)")
+            throw error
+        }
+    }
 }

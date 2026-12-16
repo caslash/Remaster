@@ -10,7 +10,7 @@
 //
 //  The store is on disk in a temporary folder, written by a V1 container that's
 //  released before the current schema's container opens it, as an app update
-//  would. Since RMSTR-63 that's V3, so the store goes through V1 → V2 → V3.
+//  would. Since RMSTR-79 that's V4, so the store goes through every stage, V1 → V4.
 //
 //  RMSTR-63 also adds the V2 → V3 stage on its own, for libraries already on
 //  V2: every copy and title comes through, and no copy has an edit yet.
@@ -225,11 +225,11 @@ final class MigrationTests {
         try context.save()
     }
 
-    /// Opens the store as the app does (App+Injection.swift): schema V3 through
+    /// Opens the store as the app does (App+Injection.swift): schema V4 through
     /// AppMigrationPlan. Returns a context on that container; the container is
     /// kept alive by the returned context.
     private func openMigrated() throws -> ModelContext {
-        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
+        let schema = Schema(versionedSchema: RemasterSchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
         migratedContainer = container

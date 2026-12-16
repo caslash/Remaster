@@ -56,27 +56,33 @@ public class ConfirmScanViewModel {
             return self.edition.kind == .tv
         }
     }
-    public var seasonType: SeasonScope?
+    public var seasonScope: SeasonScope?
     public var numberOfSeasons: Int?
     public var seasonSelection: OrderedSet<Int> {
         get {
-            switch seasonType {
+            switch seasonScope {
             case .complete: return self.numberOfSeasons.map { OrderedSet(1...max($0, 1)) } ?? []
             case .specific(let seasons): return seasons
             case nil: return []
             }
         }
         set {
-            guard case .specific = self.seasonType else { return }
-            self.seasonType = .specific(seasons: newValue)
+            guard case .specific = self.seasonScope else { return }
+            self.seasonScope = .specific(seasons: newValue)
         }
+    }
+    
+    public var isPrimaryButtonDisabled: Bool {
+        self.discFormat == nil ||
+        self.isSaving ||
+        (self.isTV && (self.seasonScope == nil || (self.seasonScope?.isSpecific ?? true && self.seasonSelection.isEmpty)))
     }
     
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
         self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
-        self.seasonType = SeasonScope(upcTitle: edition.upcTitle)
+        self.seasonScope = SeasonScope(upcTitle: edition.upcTitle)
     }
     
     deinit {
@@ -87,12 +93,14 @@ public class ConfirmScanViewModel {
         self.isSaving = true
         
         Task {
-            let copy = buildCopy()
+            var copy: Copy?
             
             var failure: Error?
             
             do {
-                try await self.libraryService.addToLibrary(copy, forceDuplicate: isRetry)
+                let newCopy = try buildCopy()
+                copy = newCopy
+                try await self.libraryService.addToLibrary(newCopy, forceDuplicate: isRetry)
             } catch {
                 failure = error
             }
@@ -120,13 +128,12 @@ public class ConfirmScanViewModel {
         self.isSaving = true
         
         Task {
-            let copy = buildCopy()
-            
             var failure: Error?
             
             var updatedCopy: Copy? = nil
             
             do {
+                let copy = try buildCopy()
                 updatedCopy = try await self.libraryService.addFormatsToExistingCopy(copy)
             } catch {
                 failure = error
@@ -149,7 +156,7 @@ public class ConfirmScanViewModel {
         self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
         self.numberOfSeasons = nil
         self.seasonSelection = []
-        self.seasonType = SeasonScope(upcTitle: self.edition.upcTitle)
+        self.seasonScope = SeasonScope(upcTitle: self.edition.upcTitle)
         self.loadNumberOfSeasons()
     }
     
@@ -189,8 +196,19 @@ public class ConfirmScanViewModel {
         }
     }
     
-    private func buildCopy() -> Copy {
-        let copy: Copy = .init(upc: self.edition.barcodes.upc, ean: self.edition.barcodes.ean, kind: self.edition.title?.kind.rawValue, tmdbId: self.edition.title?.tmdbId, ownedFormats: self.ownedFormats.map { $0.rawValue }, edition: self.edition)
+    private func buildCopy() throws -> Copy {
+        let copy = Copy(
+            upc: self.edition.barcodes.upc,
+            ean: self.edition.barcodes.ean,
+            kind: self.edition.title?.kind.rawValue,
+            tmdbId: self.edition.title?.tmdbId,
+            ownedFormats: self.ownedFormats.map { $0.rawValue },
+            edition: self.edition
+        )
+        
+        if self.isTV {
+            try copy.setSeasonScope(self.seasonScope)
+        }
         
         return copy
     }

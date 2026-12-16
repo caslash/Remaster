@@ -8,7 +8,7 @@
 import Foundation
 import OrderedCollections
 
-public nonisolated enum SeasonScope: CaseIterable, Hashable, Sendable {
+public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
     case complete, specific(seasons: OrderedSet<Int>)
     
     public static var allCases: [SeasonScope] {
@@ -40,6 +40,11 @@ public nonisolated enum SeasonScope: CaseIterable, Hashable, Sendable {
     
     var tag: SeasonScope {
         if case .specific = self { .specific(seasons: []) } else { self }
+    }
+    
+    var isSpecific: Bool {
+        if case .specific = self { return true }
+        return false
     }
     
     /// Whether both are the same choice, ignoring the order the seasons were picked in.

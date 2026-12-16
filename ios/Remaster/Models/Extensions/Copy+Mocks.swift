@@ -29,6 +29,8 @@ nonisolated extension Copy {
             ownedFormats: ownedFormats.map(\.rawValue),
             edition: edition
         )
+
+        try? setSeasonScope(SeasonScope(upcTitle: edition.upcTitle))
     }
 }
 #endif

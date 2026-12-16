@@ -84,7 +84,7 @@ struct ConfirmScanView: View {
                         NavigationLink(destination: ChooseSeasonsView(
                             edition: viewModel.edition,
                             numberOfSeasons: viewModel.numberOfSeasons,
-                            seasonType: $viewModel.seasonType,
+                            seasonType: $viewModel.seasonScope,
                             seasonSelection: $viewModel.seasonSelection
                         )) {
                             HStack {
@@ -92,7 +92,7 @@ struct ConfirmScanView: View {
                                 
                                 Spacer()
                                 
-                                Text(viewModel.seasonType?.selectionText ?? "Choose")
+                                Text(viewModel.seasonScope?.selectionText ?? "Choose")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -132,7 +132,7 @@ struct ConfirmScanView: View {
             .safeAreaBar(edge: .bottom) {
                 VStack {
                     primaryButton
-                        .disabled(viewModel.discFormat == nil || viewModel.isSaving)
+                        .disabled(viewModel.isPrimaryButtonDisabled)
                         .padding()
                         .fontWeight(.heavy)
                         .buttonSizing(.flexible)

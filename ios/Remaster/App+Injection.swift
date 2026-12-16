@@ -58,7 +58,7 @@ extension Container {
     }
     
     private func createModelContainer(isStoredInMemoryOnly: Bool) -> ModelContainer {
-        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
+        let schema = Schema(versionedSchema: RemasterSchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly, cloudKitDatabase: .none)
         
         do {
