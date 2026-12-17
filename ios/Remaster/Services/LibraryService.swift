@@ -208,14 +208,14 @@ public class LibraryService: LibraryManaging {
                 throw LibraryError.extraFormat(formats: extraFormats)
             }
             
-            if let titleDuplicates = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId) {
+            if let titleDuplicates = try findTitleDuplicates(of: copy) {
                 let formats = DiscFormat.sortList(titleDuplicates.flatMap({ $0.effectiveFormats?.map({ $0.rawValue }) ?? [] }).unique())
                 throw LibraryError.ownedInOtherFormats(formats: formats)
             }
             
             return
         } else {
-            duplicates = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId)
+            duplicates = try findTitleDuplicates(of: copy)
         }
         
         guard let matches = duplicates else { return }
@@ -229,7 +229,19 @@ public class LibraryService: LibraryManaging {
         
         throw LibraryError.duplicate
     }
-    
+
+    private func findTitleDuplicates(of copy: Copy) throws -> [Copy]? {
+        guard let matches = try findCopiesByTitle(kind: copy.kind, tmdbId: copy.tmdbId) else { return nil }
+        guard copy.kind == Kind.tv.rawValue else { return matches }
+
+        let scope = copy.getSeasonScope()
+        let overlapping = matches.filter {
+            guard let scope, case .specific(let ownedSeasons) = $0.getSeasonScope() else { return true }
+            return scope.doesSelectionOverlap(with: ownedSeasons)
+        }
+        return overlapping.isEmpty ? nil : overlapping
+    }
+
     private func findDuplicateAndExtraFormats(newCopy: Copy) throws -> (match: Copy, extraFormats: [DiscFormat.RawValue])? {
         let barcodeMatches: [Copy]? = if let upcMatch = try findCopiesWithBarcode(newCopy.upc) {
             upcMatch

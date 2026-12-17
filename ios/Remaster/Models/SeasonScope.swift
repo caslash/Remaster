@@ -54,13 +54,17 @@ public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
         }
     }
     
-    /// Whether both are the same choice, ignoring the order the seasons were picked in.
     func isSameChoice(as other: SeasonScope) -> Bool {
         switch (self, other) {
         case (.complete, .complete): true
         case let (.specific(lhs), .specific(rhs)): Set(lhs) == Set(rhs)
         default: false
         }
+    }
+    
+    func doesSelectionOverlap(with other: OrderedSet<Int>) -> Bool {
+        guard case .specific(let seasons) = self else { return true }
+        return !seasons.intersection(other).isEmpty
     }
 }
 
