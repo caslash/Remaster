@@ -68,17 +68,38 @@ struct TitleDetailView: View {
                 }
             }
             
+            if viewModel.isTV, viewModel.titleSeasonScope != nil {
+                Section {
+                    LabeledContent("Seasons", value: viewModel.ownedSeasonsLabel)
+                        .accessibilityIdentifier("page.titleDetail.seasonsOwned")
+                    LabeledContent("Copies", value: "\(viewModel.copies.count)")
+                        .accessibilityIdentifier("page.titleDetail.copiesOwned")
+                } header: {
+                    Text("Seasons you own")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                }
+            }
+            
             ForEach(viewModel.copies) { copy in
                 Section {
                     CopySectionView(copy: copy)
                 } header: {
                     HStack {
                         if viewModel.copies.count > 1, let displayTitle = copy.displayTitle {
-                            Text(displayTitle)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .textCase(.uppercase)
-                                .font(.footnote)
+                            if viewModel.isTV, let seasonScope = copy.getSeasonScope() {
+                                Text(seasonScope.selectionText)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .textCase(.uppercase)
+                                    .font(.footnote)
+                            } else {
+                                Text(displayTitle)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .textCase(.uppercase)
+                                    .font(.footnote)
+                            }
                         } else {
                             Text("Your Copy")
                                 .textCase(.uppercase)
@@ -117,7 +138,7 @@ struct TitleDetailView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Picker("Sort By", selection: $viewModel.sortMode) {
-                            ForEach(TitleDetailSortMode.allCases) { mode in
+                            ForEach(viewModel.sortModeOptions) { mode in
                                 Text(mode.displayName)
                             }
                         }
@@ -189,6 +210,12 @@ struct TitleDetailView: View {
             entries.append(year.formatted(.number.grouping(.never)))
         }
         
+        if viewModel.isTV {
+            if let ownedSeasons = viewModel.ownedSeasons {
+                entries.append(String(AttributedString(localized: "^[\(ownedSeasons.count) season](inflect: true)").characters))
+            }
+        }
+        
         if viewModel.copies.count > 1 {
             entries.append(String(AttributedString(localized: "^[\(viewModel.copies.count) copy](inflect: true)").characters))
         } else {
@@ -219,11 +246,11 @@ struct TitleDetailView: View {
     }
 }
 
-#Preview {
+#Preview(arguments: [Title.rickAndMorty, Title.shrek]) { title in
     NavigationStack {
         Color.clear
             .navigationDestination(isPresented: .constant(true)) {
-                TitleDetailView(title: Title.shrek, onDelete: { }, onTitleChange: { _ in })
+                TitleDetailView(title: title, onDelete: { }, onTitleChange: { _ in })
             }
     }
 }

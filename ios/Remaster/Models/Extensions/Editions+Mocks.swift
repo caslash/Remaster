@@ -178,6 +178,34 @@ nonisolated extension Edition {
         unmatchedTitle: false
     )
 
+    static let rickAndMortySeason7 = Edition(
+        id: "0883929815852",
+        barcodes: Barcodes(upc: "883929815852", ean: "0883929815852"),
+        asin: "B0CL56GJRN",
+        imdbId: "tt2861424",
+        upcTitle: "Rick and Morty: Season 7",
+        enrichedTitle: "Rick and Morty",
+        kind: .tv,
+        year: 2023,
+        format: .dvd,
+        hdr: [],
+        packaging: Packaging(),
+        editionFlags: EditionFlags(),
+        country: "United States",
+        coverImageURL: URL(string: "https://imagestorage.org/883929815852.jpg"),
+        audio: "TBA",
+        subtitles: ["None"],
+        title: TMDBTitle(
+            tmdbId: "60625",
+            kind: .tv,
+            name: "Rick and Morty",
+            year: 2013,
+            imdbId: "tt2861424",
+            posterURL: URL(string: "https://image.tmdb.org/t/p/w500/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg")
+        ),
+        unmatchedTitle: false
+    )
+
     static let theOffice = Edition(
         id: "0191329289419",
         barcodes: Barcodes(upc: "191329289419", ean: "0191329289419"),

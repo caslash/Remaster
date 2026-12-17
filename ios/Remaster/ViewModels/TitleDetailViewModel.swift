@@ -17,7 +17,10 @@ public class TitleDetailViewModel {
     @ObservationIgnored @Injected(\.posterService) private var posterService: any PosterStore
     
     private let defaults = UserDefaults.standard
-    private let sortModeKey = "titleDetailSortMode"
+    private let movieSortModeKey = "titleDetailSortMode"
+    private let showSortModeKey = "showTitleDetailSortMode"
+    
+    private var sortModeKey: String
     
     public var title: Title
     public var posterImage: UIImage?
@@ -29,8 +32,15 @@ public class TitleDetailViewModel {
         didSet {
             self.refreshCopies()
             
-            defaults.set(sortMode.rawValue, forKey: sortModeKey)
+            self.defaults.set(self.sortMode.rawValue, forKey: self.sortModeKey)
         }
+    }
+    
+    public var sortModeOptions: [TitleDetailSortMode] {
+        if self.isTV {
+            return TitleDetailSortMode.allCases
+        }
+        return [.newestFirst, .bestFirst]
     }
     
     public var kind: Kind? {
@@ -69,12 +79,47 @@ public class TitleDetailViewModel {
         return nil
     }
     
+    public var isTV: Bool
+    
+    public var titleSeasonScope: SeasonScope? {
+        return self.title.getSeasonScope()
+    }
+    
+    public var ownedSeasons: Set<Int>? {
+        if case .specific(let seasons) = self.titleSeasonScope {
+            return seasons
+        }
+        
+        return nil
+    }
+    
+    public var ownedSeasonsLabel: String {
+        if let ownedSeasons {
+            return "\(ownedSeasons.rangeLabel) (\(String(AttributedString(localized: "^[\(ownedSeasons.count) season](inflect: true)").characters)))"
+        } else {
+            return "Complete series"
+        }
+    }
+    
     init(title: Title) {
         self.title = title
         self.copies = title.copies
         
-        let sortMode = UserDefaults.standard.string(forKey: self.sortModeKey) ?? TitleDetailSortMode.bestFirst.rawValue
-        self.sortMode = TitleDetailSortMode(rawValue: sortMode) ?? .bestFirst
+        let isTV = title.kind == Kind.tv.rawValue
+        self.isTV = isTV
+        
+        let sortModeKey = isTV ? self.showSortModeKey : self.movieSortModeKey
+        self.sortModeKey = sortModeKey
+        
+        let defaultSortMode = isTV ? TitleDetailSortMode.bySeason.rawValue : TitleDetailSortMode.bestFirst.rawValue
+        
+        let sortModeString = UserDefaults.standard.string(forKey: sortModeKey) ?? defaultSortMode
+        
+        if let sortMode = TitleDetailSortMode(rawValue: sortModeString) {
+            self.sortMode = sortMode
+        } else {
+            self.sortMode = isTV ? .bySeason : .bestFirst
+        }
         
         self.refreshCopies()
     }
@@ -118,6 +163,7 @@ public class TitleDetailViewModel {
             switch self.sortMode {
             case .newestFirst: return lhs.dateAdded > rhs.dateAdded
             case .bestFirst: return self.compareFormats(lhs, rhs)
+            case .bySeason: return self.compareSeasons(lhs, rhs)
             }
         }
     }
@@ -137,6 +183,31 @@ public class TitleDetailViewModel {
 
         return lhs.dateAdded > rhs.dateAdded
     }
+    
+    private func compareSeasons(_ lhs: Copy, _ rhs: Copy) -> Bool {
+        let lSeasonScope = lhs.getSeasonScope()
+        let rSeasonScope = rhs.getSeasonScope()
+        
+        guard lSeasonScope != rSeasonScope else { return self.compareFormats(lhs, rhs) }
+        
+        guard let lSeasonScope, let rSeasonScope else {
+            return lSeasonScope == nil ? false : true
+        }
+        
+        if lSeasonScope == SeasonScope.complete { return true }
+        if rSeasonScope == SeasonScope.complete { return false }
+        
+        if case .specific(let lSeasons) = lSeasonScope, case .specific(let rSeasons) = rSeasonScope {
+            guard let lFirstSeason = lSeasons.min(),
+                  let rFirstSeason = rSeasons.min(),
+                  lFirstSeason != rFirstSeason
+                    else { return self.compareFormats(lhs, rhs) }
+            
+            return lFirstSeason < rFirstSeason
+        }
+        
+        return false
+    }
 
     private func ranksAbove<T: Comparable>(_ lhs: T?, _ rhs: T?) -> Bool {
         switch (lhs, rhs) {
@@ -148,13 +219,14 @@ public class TitleDetailViewModel {
 }
 
 public enum TitleDetailSortMode: String, CaseIterable, Codable, Identifiable {
-    case newestFirst, bestFirst
+    case newestFirst, bestFirst, bySeason
     
     public var id: Self { self }
     public var displayName: String {
         switch self {
         case .newestFirst: return "Newest First"
         case .bestFirst: return "Best First"
+        case .bySeason: return "By Season"
         }
     }
 }

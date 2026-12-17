@@ -1,0 +1,30 @@
+{
+  "id": "0883929815852",
+  "barcodes": {
+    "upc": "883929815852",
+    "ean": "0883929815852"
+  },
+  "asin": "B0CL56GJRN",
+  "imdbId": "tt2861424",
+  "upcTitle": "Rick and Morty: Season 7",
+  "enrichedTitle": "Rick and Morty",
+  "kind": "tv",
+  "year": 2023,
+  "format": "DVD",
+  "hdr": [],
+  "packaging": {},
+  "editionFlags": {},
+  "country": "United States",
+  "coverImageURL": "https://imagestorage.org/883929815852.jpg",
+  "audio": "TBA",
+  "subtitles": ["None"],
+  "title": {
+    "tmdbId": "60625",
+    "kind": "tv",
+    "name": "Rick and Morty",
+    "year": 2013,
+    "imdbId": "tt2861424",
+    "posterURL": "https://image.tmdb.org/t/p/w500/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg"
+  },
+  "unmatchedTitle": false
+}

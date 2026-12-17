@@ -13,7 +13,7 @@ nonisolated extension Title {
     static let grinch = Title(mock: [Copy.grinch])
     static let wandaVision = Title(mock: [Copy.wandaVision])
     static let shrek = Title(mock: [Copy.shrek, Copy.shrekBoxSet])
-    static let rickAndMorty = Title(mock: [Copy.rickAndMorty])
+    static let rickAndMorty = Title(mock: [Copy.rickAndMortySeason7, Copy.rickAndMorty])
     static let theOffice = Title(mock: [Copy.theOffice])
 
     /// Builds a title from its first copy, the same way `LibraryService` does when a copy is added.

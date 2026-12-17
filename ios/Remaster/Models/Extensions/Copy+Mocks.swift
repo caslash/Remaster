@@ -16,6 +16,7 @@ nonisolated extension Copy {
     static let shrekBoxSet = Copy(mock: .shrekBoxSet, matchedTo: Edition.shrek.title)
     static let shrek = Copy(mock: .shrek)
     static let rickAndMorty = Copy(mock: .rickAndMorty)
+    static let rickAndMortySeason7 = Copy(mock: .rickAndMortySeason7)
     static let theOffice = Copy(mock: .theOffice)
 
     /// Builds a copy that owns every disc in the edition, the same way a scanned copy is saved.
