@@ -67,6 +67,7 @@ struct ConfirmTitleSearchView: View {
                         numberOfSeasons: viewModel.numberOfSeasons,
                         upcTitle: nil,
                         titleName: viewModel.title.name,
+                        isLoadingSeasons: viewModel.isLoadingSeasons,
                         seasonType: $viewModel.seasonScope,
                         seasonSelection: $viewModel.seasonSelection
                     )) {

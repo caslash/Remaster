@@ -85,6 +85,7 @@ struct ConfirmScanView: View {
                             numberOfSeasons: viewModel.numberOfSeasons,
                             upcTitle: viewModel.edition.upcTitle,
                             titleName: viewModel.edition.title?.name,
+                            isLoadingSeasons: viewModel.isLoadingSeasons,
                             seasonType: $viewModel.seasonScope,
                             seasonSelection: $viewModel.seasonSelection
                         )) {

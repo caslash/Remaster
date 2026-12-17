@@ -9,28 +9,55 @@ import SwiftUI
 import OrderedCollections
 
 struct SeasonSelector: View {
-    @Binding var seasons: OrderedSet<Int>
-    var numOfSeasons: Int
+    var seasons: Binding<OrderedSet<Int>>
+    var numOfSeasons: Int?
+    
+    @State var adjustableNumOfSeasons: Int
+
+    var maxDisplayedSeasons: Int {
+        numOfSeasons ?? adjustableNumOfSeasons
+    }
     
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 6)], spacing: 6) {
-            ForEach(1...numOfSeasons, id: \.self) { index in
-                SeasonCard(number: index, isSelected: isSelected(index))
-                    .accessibilityLabel("Season \(index)")
-                    .accessibilityIdentifier("card.season.\(index)")
-                    .accessibilityAddTraits(seasons.contains(index) ? [.isButton, .isSelected] : .isButton)
+        VStack(alignment: .leading) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 6)], spacing: 6) {
+                ForEach(1...maxDisplayedSeasons, id: \.self) { index in
+                    SeasonCard(number: index, isSelected: isSelected(index))
+                        .accessibilityLabel("Season \(index)")
+                        .accessibilityIdentifier("card.season.\(index)")
+                        .accessibilityAddTraits(seasons.wrappedValue.contains(index) ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            
+            if numOfSeasons == nil {
+                Divider()
+                
+                Button {
+                    adjustableNumOfSeasons += 6
+                } label: {
+                    Label("Show Seasons \(maxDisplayedSeasons + 1)–\(maxDisplayedSeasons + 6)", systemImage: "plus.circle")
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
+                .accessibilityIdentifier("selector.season.showMore")
             }
         }
     }
     
+    init(seasons: Binding<OrderedSet<Int>>, numOfSeasons: Int? = nil) {
+        self.seasons = seasons
+        self.numOfSeasons = numOfSeasons
+        self._adjustableNumOfSeasons = State(initialValue: max(seasons.wrappedValue.max() ?? 0, 12))
+    }
+    
     private func isSelected(_ number: Int) -> Binding<Bool> {
         Binding {
-            seasons.contains(number)
+            seasons.wrappedValue.contains(number)
         } set: { selected in
             if selected {
-                seasons.append(number)
+                seasons.wrappedValue.append(number)
             } else {
-                seasons.remove(number)
+                seasons.wrappedValue.remove(number)
             }
         }
     }
@@ -67,4 +94,10 @@ struct SeasonSelector: View {
     @Previewable @State var seasons: OrderedSet<Int> = [1]
     
     SeasonSelector(seasons: $seasons, numOfSeasons: 10)
+}
+
+#Preview("Nil numOfSeasons") {
+    @Previewable @State var seasons: OrderedSet<Int> = [15]
+    
+    SeasonSelector(seasons: $seasons)
 }

@@ -13,6 +13,7 @@ struct ChooseSeasonsView: View {
     let numberOfSeasons: Int?
     let upcTitle: String?
     let titleName: String?
+    let isLoadingSeasons: Bool
     
     @Binding var seasonType: SeasonScope?
     @Binding var seasonSelection: OrderedSet<Int>
@@ -68,25 +69,34 @@ struct ChooseSeasonsView: View {
                 }
             }
             
-            if case .specific = seasonType, let numberOfSeasons {
-                Section {
-                    SeasonSelector(seasons: $seasonSelection, numOfSeasons: numberOfSeasons)
-                } header: {
-                    HStack {
-                        Text("Seasons in this case")
-                            .textCase(.uppercase)
-                            .font(.callout)
-                        
-                        Spacer()
-                        
-                        if !seasonSelection.isEmpty, let seasonType {
-                            Text(seasonType.selectionText)
-                            .font(.callout)
-                        }
+            if case .specific = seasonType {
+                if isLoadingSeasons {
+                    Section {
+                        ProgressView("Loading Seasons...")
+                            .frame(maxWidth: .infinity)
                     }
-                } footer: {
-                    if let titleName {
-                        Text("\(titleName) has ^[\(numberOfSeasons) season](inflect: true).")
+                } else {
+                    Section {
+                        SeasonSelector(seasons: $seasonSelection, numOfSeasons: numberOfSeasons)
+                    } header: {
+                        HStack {
+                            Text("Seasons in this case")
+                                .textCase(.uppercase)
+                                .font(.callout)
+                            
+                            Spacer()
+                            
+                            if !seasonSelection.isEmpty, let seasonType {
+                                Text(seasonType.selectionText)
+                                    .font(.callout)
+                            }
+                        }
+                    } footer: {
+                        if let titleName, let numberOfSeasons {
+                            Text("\(titleName) has ^[\(numberOfSeasons) season](inflect: true).")
+                        } else if numberOfSeasons == nil {
+                            Text("Couldn't get the number of seasons. Show more if your set goes further.")
+                        }
                     }
                 }
             }
@@ -105,6 +115,39 @@ struct ChooseSeasonsView: View {
             numberOfSeasons: 8,
             upcTitle: edition.upcTitle,
             titleName: edition.title?.name,
+            isLoadingSeasons: false,
+            seasonType: $seasonType,
+            seasonSelection: $seasonSelection
+        )
+    }
+}
+
+#Preview("Loading State") {
+    @Previewable @State var seasonSelection: OrderedSet<Int> = []
+    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    
+    NavigationStack {
+        ChooseSeasonsView(
+            numberOfSeasons: 8,
+            upcTitle: Edition.rickAndMorty.upcTitle,
+            titleName: Edition.rickAndMorty.title?.name,
+            isLoadingSeasons: true,
+            seasonType: $seasonType,
+            seasonSelection: $seasonSelection
+        )
+    }
+}
+
+#Preview("Empty State") {
+    @Previewable @State var seasonSelection: OrderedSet<Int> = []
+    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    
+    NavigationStack {
+        ChooseSeasonsView(
+            numberOfSeasons: nil,
+            upcTitle: Edition.rickAndMorty.upcTitle,
+            titleName: Edition.rickAndMorty.title?.name,
+            isLoadingSeasons: false,
             seasonType: $seasonType,
             seasonSelection: $seasonSelection
         )

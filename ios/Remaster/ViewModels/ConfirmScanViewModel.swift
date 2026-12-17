@@ -71,6 +71,7 @@ public class ConfirmScanViewModel {
             self.seasonScope = .specific(seasons: newValue)
         }
     }
+    public var isLoadingSeasons: Bool = false
     
     public var isPrimaryButtonDisabled: Bool {
         self.discFormat == nil ||
@@ -163,9 +164,11 @@ public class ConfirmScanViewModel {
     public func loadNumberOfSeasons() {
         self.seasonsTask?.cancel()
         self.seasonsTask = nil
+        self.isLoadingSeasons = false
         
         guard self.isTV, let tmdbId = self.edition.title?.tmdbId else { return }
         
+        self.isLoadingSeasons = true
         self.seasonsTask = Task { [weak self] in
             await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
         }
@@ -174,7 +177,10 @@ public class ConfirmScanViewModel {
     private func fetchNumberOfSeasons(tmdbId: String) async {
         let details = await self.titleService.fetchTVDetails(tmdbId)
         
-        guard !Task.isCancelled, let details else { return }
+        guard !Task.isCancelled else { return }
+        self.isLoadingSeasons = false
+        
+        guard let details else { return }
         
         if tmdbId == details.tmdbId, tmdbId == self.edition.title?.tmdbId {
             self.numberOfSeasons = details.seasonCount

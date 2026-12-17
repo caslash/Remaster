@@ -42,6 +42,7 @@ public class ConfirmTitleSearchViewModel {
             self.seasonScope = .specific(seasons: newValue)
         }
     }
+    public var isLoadingSeasons: Bool = false
     
     public var isAddDisabled: Bool {
         self.ownedFormats.isEmpty ||
@@ -65,10 +66,12 @@ public class ConfirmTitleSearchViewModel {
     public func loadNumberOfSeasons() {
         self.seasonsTask?.cancel()
         self.seasonsTask = nil
+        self.isLoadingSeasons = false
         
         guard self.title.kind == .tv else { return }
         
         let tmdbId = self.title.tmdbId
+        self.isLoadingSeasons = true
         self.seasonsTask = Task { [weak self] in
             await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
         }
@@ -112,7 +115,10 @@ public class ConfirmTitleSearchViewModel {
     private func fetchNumberOfSeasons(tmdbId: String) async {
         let details = await self.titleService.fetchTVDetails(tmdbId)
         
-        guard !Task.isCancelled, let details else { return }
+        guard !Task.isCancelled else { return }
+        self.isLoadingSeasons = false
+        
+        guard let details else { return }
         
         if tmdbId == details.tmdbId, tmdbId == self.title.tmdbId {
             self.numberOfSeasons = details.seasonCount
