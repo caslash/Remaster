@@ -1,14 +1,13 @@
 //
-//  OrderedSet+SeasonLabel.swift
+//  Set+SeasonLabel.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 12/15/26.
 //
 
 import Foundation
-import OrderedCollections
 
-nonisolated extension OrderedSet<Int> {
+nonisolated extension Set<Int> {
     var rangeLabel: String {
         var runs: [ClosedRange<Int>] = []
         for value in sorted() {

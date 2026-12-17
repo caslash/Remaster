@@ -8,7 +8,6 @@
 import FactoryKit
 import Foundation
 import Observation
-import OrderedCollections
 import Vision
 
 @Observable
@@ -29,10 +28,10 @@ public class ConfirmTitleSearchViewModel {
     
     public var numberOfSeasons: Int?
     public var seasonScope: SeasonScope?
-    public var seasonSelection: OrderedSet<Int> {
+    public var seasonSelection: Set<Int> {
         get {
             switch seasonScope {
-            case .complete: return self.numberOfSeasons.map { OrderedSet(1...max($0, 1)) } ?? []
+            case .complete: return self.numberOfSeasons.map { Set(1...max($0, 1)) } ?? []
             case .specific(let seasons): return seasons
             case nil: return []
             }

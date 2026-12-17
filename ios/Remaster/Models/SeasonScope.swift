@@ -6,10 +6,9 @@
 //
 
 import Foundation
-import OrderedCollections
 
 public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
-    case complete, specific(seasons: OrderedSet<Int>)
+    case complete, specific(seasons: Set<Int>)
     
     public static var allCases: [SeasonScope] {
         [.complete, .specific(seasons: [])]
@@ -62,7 +61,7 @@ public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
         }
     }
     
-    func doesSelectionOverlap(with other: OrderedSet<Int>) -> Bool {
+    func doesSelectionOverlap(with other: Set<Int>) -> Bool {
         guard case .specific(let seasons) = self else { return true }
         return !seasons.intersection(other).isEmpty
     }
@@ -79,7 +78,7 @@ nonisolated extension SeasonScope {
             return
         }
         
-        var numbers: OrderedSet<Int> = []
+        var numbers: Set<Int> = []
         var previous: Int?
         var isRange = false
         
@@ -97,7 +96,7 @@ nonisolated extension SeasonScope {
                 
                 numbers.formUnion(start...value)
             } else {
-                numbers.append(value)
+                numbers.insert(value)
             }
             previous = value
             isRange = false

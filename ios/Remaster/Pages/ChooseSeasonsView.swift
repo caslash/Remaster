@@ -6,7 +6,6 @@
 //
 
 import FactoryKit
-import OrderedCollections
 import SwiftUI
 
 struct ChooseSeasonsView: View {
@@ -17,7 +16,7 @@ struct ChooseSeasonsView: View {
     let parsedSeasonScope: SeasonScope?
     
     @Binding var seasonScope: SeasonScope?
-    @Binding var seasonSelection: OrderedSet<Int>
+    @Binding var seasonSelection: Set<Int>
     
     var body: some View {
         Form {
@@ -102,7 +101,7 @@ struct ChooseSeasonsView: View {
 }
 
 #Preview(arguments: [Edition.rickAndMorty, Edition.hoppers]) { edition in
-    @Previewable @State var seasonSelection: OrderedSet<Int> = []
+    @Previewable @State var seasonSelection: Set<Int> = []
     @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: edition.upcTitle)
     @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     
@@ -120,7 +119,7 @@ struct ChooseSeasonsView: View {
 }
 
 #Preview("Loading State") {
-    @Previewable @State var seasonSelection: OrderedSet<Int> = []
+    @Previewable @State var seasonSelection: Set<Int> = []
     @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     
@@ -138,7 +137,7 @@ struct ChooseSeasonsView: View {
 }
 
 #Preview("Empty State") {
-    @Previewable @State var seasonSelection: OrderedSet<Int> = []
+    @Previewable @State var seasonSelection: Set<Int> = []
     @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     

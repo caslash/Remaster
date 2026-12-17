@@ -6,10 +6,9 @@
 //
 
 import SwiftUI
-import OrderedCollections
 
 struct SeasonSelector: View {
-    var seasons: Binding<OrderedSet<Int>>
+    var seasons: Binding<Set<Int>>
     var numOfSeasons: Int?
     
     @State var adjustableNumOfSeasons: Int
@@ -44,7 +43,7 @@ struct SeasonSelector: View {
         }
     }
     
-    init(seasons: Binding<OrderedSet<Int>>, numOfSeasons: Int? = nil) {
+    init(seasons: Binding<Set<Int>>, numOfSeasons: Int? = nil) {
         self.seasons = seasons
         self.numOfSeasons = numOfSeasons
         self._adjustableNumOfSeasons = State(initialValue: max(seasons.wrappedValue.max() ?? 0, 12))
@@ -55,7 +54,7 @@ struct SeasonSelector: View {
             seasons.wrappedValue.contains(number)
         } set: { selected in
             if selected {
-                seasons.wrappedValue.append(number)
+                seasons.wrappedValue.insert(number)
             } else {
                 seasons.wrappedValue.remove(number)
             }
@@ -91,13 +90,13 @@ struct SeasonSelector: View {
 }
 
 #Preview {
-    @Previewable @State var seasons: OrderedSet<Int> = [1]
+    @Previewable @State var seasons: Set<Int> = [1]
     
     SeasonSelector(seasons: $seasons, numOfSeasons: 10)
 }
 
 #Preview("Nil numOfSeasons") {
-    @Previewable @State var seasons: OrderedSet<Int> = [15]
+    @Previewable @State var seasons: Set<Int> = [15]
     
     SeasonSelector(seasons: $seasons)
 }
