@@ -56,7 +56,9 @@ public class ConfirmScanViewModel {
             return self.edition.kind == .tv
         }
     }
+    
     public var seasonScope: SeasonScope?
+    public var parsedSeasonScope: SeasonScope?
     public var numberOfSeasons: Int?
     public var seasonSelection: OrderedSet<Int> {
         get {
@@ -73,17 +75,22 @@ public class ConfirmScanViewModel {
     }
     public var isLoadingSeasons: Bool = false
     
+    public var isSeasonNotSelected: Bool { self.isTV && (self.seasonScope.map { $0.isSpecific && self.seasonSelection.isEmpty } ?? true) }
+    
     public var isPrimaryButtonDisabled: Bool {
         self.discFormat == nil ||
         self.isSaving ||
-        self.isTV && (self.seasonScope.map { $0.isSpecific && self.seasonSelection.isEmpty } ?? true)
+        self.isSeasonNotSelected
     }
     
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
         self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
-        self.seasonScope = SeasonScope(upcTitle: edition.upcTitle)
+        
+        let upcSeasonScope = SeasonScope(upcTitle: edition.upcTitle)
+        self.seasonScope = upcSeasonScope
+        self.parsedSeasonScope = upcSeasonScope
     }
     
     deinit {

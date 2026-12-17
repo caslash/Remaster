@@ -17,30 +17,43 @@ struct ConfirmScanView: View {
     var edition: Edition {
         viewModel.edition
     }
+    
+    @ViewBuilder
+    private var seasonFooterText: some View {
+        if let selectedScope = viewModel.seasonScope,
+           let parsedScope = viewModel.parsedSeasonScope,
+           selectedScope.isSameChoice(as: parsedScope) {
+            Text("Seasons come from the retail title. Check they're right before you add it.")
+        } else if viewModel.isSeasonNotSelected && viewModel.parsedSeasonScope == nil {
+            Text("The retail title doesn't name the seasons. Choose them to add this disc.")
+        }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                EditionSummaryCard(title: edition.unmatchedTitle ? edition.title?.name ?? edition.upcTitle : edition.upcTitle,
-                                   posterURL: edition.title?.posterURL ?? edition.coverImageURL,
-                                   format: edition.format,
-                                   barcodes: edition.barcodes,
-                                   kind: edition.title?.kind ?? edition.kind,
-                                   year: edition.title?.year ?? edition.year,
-                                   distributor: edition.distributor,
-                                   titleNotConfirmed: viewModel.titleNotConfirmed,
-                                   someDetailsMissing: viewModel.someDetailsMissing)
-                    .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
-                        
-                        if case .extraFormat(let formats) = error {
-                            Button("Add \(formats.joined(separator: " + ")) to Your Copy") { viewModel.addFormatsToExistingCopy() }
-                        }
-                        
-                        Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
-                        Button("Cancel", role: .cancel) {}
-                    } message: { error in
-                        Text(error.recoverySuggestion ?? "")
+                EditionSummaryCard(
+                    title: edition.unmatchedTitle ? edition.title?.name ?? edition.upcTitle : edition.upcTitle,
+                    posterURL: edition.title?.posterURL ?? edition.coverImageURL,
+                    format: edition.format,
+                    barcodes: edition.barcodes,
+                    kind: edition.title?.kind ?? edition.kind,
+                    year: edition.title?.year ?? edition.year,
+                    distributor: edition.distributor,
+                    titleNotConfirmed: viewModel.titleNotConfirmed,
+                    someDetailsMissing: viewModel.someDetailsMissing
+                )
+                .confirmationDialog(viewModel.libraryError?.errorDescription ?? "", isPresented: $viewModel.isDuplicate, titleVisibility: .visible, presenting: viewModel.libraryError) { error in
+                    
+                    if case .extraFormat(let formats) = error {
+                        Button("Add \(formats.joined(separator: " + ")) to Your Copy") { viewModel.addFormatsToExistingCopy() }
                     }
+                    
+                    Button(error == .duplicate ? "Add Another Copy" : "Add as Another Copy") { viewModel.saveToLibrary(isRetry: true) }
+                    Button("Cancel", role: .cancel) {}
+                } message: { error in
+                    Text(error.recoverySuggestion ?? "")
+                }
                 
                 if let duplicates = viewModel.titleDuplicates, !duplicates.isEmpty {
                     Section {
@@ -86,7 +99,8 @@ struct ConfirmScanView: View {
                             upcTitle: viewModel.edition.upcTitle,
                             titleName: viewModel.edition.title?.name,
                             isLoadingSeasons: viewModel.isLoadingSeasons,
-                            seasonType: $viewModel.seasonScope,
+                            parsedSeasonScope: viewModel.parsedSeasonScope,
+                            seasonScope: $viewModel.seasonScope,
                             seasonSelection: $viewModel.seasonSelection
                         )) {
                             HStack {
@@ -99,6 +113,8 @@ struct ConfirmScanView: View {
                             }
                         }
                         .accessibilityIdentifier("page.confirm.season.link")
+                    } footer: {
+                        seasonFooterText
                     }
                 }
                 
@@ -133,29 +149,40 @@ struct ConfirmScanView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                VStack {
-                    primaryButton
-                        .disabled(viewModel.isPrimaryButtonDisabled)
-                        .padding()
-                        .fontWeight(.heavy)
-                        .buttonSizing(.flexible)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .accessibilityIdentifier("page.confirm.add")
+                VStack(spacing: 16) {
+                    if viewModel.isSeasonNotSelected {
+                        Text("Choose the seasons on this disc to add it.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("page.confirm.chooseSeasons")
+                    }
                     
-                    if edition.title != nil {
-                        Button("Not this title? Search instead") {
-                            isTitleSearchPresented = true
+                    VStack {
+                        primaryButton
+                            .disabled(viewModel.isPrimaryButtonDisabled)
+                            .padding([.bottom, .horizontal])
+                            .fontWeight(.heavy)
+                            .buttonSizing(.flexible)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .accessibilityIdentifier("page.confirm.add")
+                        
+                        if edition.title != nil {
+                            Button("Not this title? Search instead") {
+                                isTitleSearchPresented = true
+                            }
+                            .accessibilityIdentifier("page.confirm.notThis")
+                        } else {
+                            Button("Find This Title") {
+                                isTitleSearchPresented = true
+                            }
+                            .accessibilityIdentifier("page.confirm.findTitle")
                         }
-                        .accessibilityIdentifier("page.confirm.notThis")
-                    } else {
-                        Button("Find This Title") {
-                            isTitleSearchPresented = true
-                        }
-                        .accessibilityIdentifier("page.confirm.findTitle")
                     }
                 }
                 .safeAreaPadding(.horizontal)
+                .padding(.top)
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

@@ -68,7 +68,8 @@ struct ConfirmTitleSearchView: View {
                         upcTitle: nil,
                         titleName: viewModel.title.name,
                         isLoadingSeasons: viewModel.isLoadingSeasons,
-                        seasonType: $viewModel.seasonScope,
+                        parsedSeasonScope: nil,
+                        seasonScope: $viewModel.seasonScope,
                         seasonSelection: $viewModel.seasonSelection
                     )) {
                         HStack {

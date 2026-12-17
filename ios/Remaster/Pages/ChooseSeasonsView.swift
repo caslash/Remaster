@@ -14,15 +14,10 @@ struct ChooseSeasonsView: View {
     let upcTitle: String?
     let titleName: String?
     let isLoadingSeasons: Bool
+    let parsedSeasonScope: SeasonScope?
     
-    @Binding var seasonType: SeasonScope?
+    @Binding var seasonScope: SeasonScope?
     @Binding var seasonSelection: OrderedSet<Int>
-    
-    private var parsedSeasonType: SeasonScope? {
-        guard let upcTitle else { return nil }
-        
-        return SeasonScope(upcTitle: upcTitle)
-    }
     
     var body: some View {
         Form {
@@ -43,10 +38,10 @@ struct ChooseSeasonsView: View {
             
             Section {
                 Picker("Show Season Type", selection: Binding(
-                    get: { seasonType?.tag },
+                    get: { seasonScope?.tag },
                     set: { newValue in
-                        guard newValue?.tag != seasonType?.tag else { return }
-                        seasonType = newValue
+                        guard newValue?.tag != seasonScope?.tag else { return }
+                        seasonScope = newValue
                     }
                 )) {
                     ForEach(SeasonScope.allCases, id: \.self) { scope in
@@ -64,12 +59,12 @@ struct ChooseSeasonsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } footer: {
-                if let seasonType, let parsedSeasonType, seasonType.isSameChoice(as: parsedSeasonType) {
+                if let seasonScope, let parsedSeasonScope, seasonScope.isSameChoice(as: parsedSeasonScope) {
                     Text("\(Text("\(Image(systemName: "text.document")) From the retail title.").bold()) Check it's right before you add it.")
                 }
             }
             
-            if case .specific = seasonType {
+            if case .specific = seasonScope {
                 if isLoadingSeasons {
                     Section {
                         ProgressView("Loading Seasons...")
@@ -86,8 +81,8 @@ struct ChooseSeasonsView: View {
                             
                             Spacer()
                             
-                            if !seasonSelection.isEmpty, let seasonType {
-                                Text(seasonType.selectionText)
+                            if !seasonSelection.isEmpty, let seasonScope {
+                                Text(seasonScope.selectionText)
                                     .font(.callout)
                             }
                         }
@@ -108,7 +103,8 @@ struct ChooseSeasonsView: View {
 
 #Preview(arguments: [Edition.rickAndMorty, Edition.hoppers]) { edition in
     @Previewable @State var seasonSelection: OrderedSet<Int> = []
-    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: edition.upcTitle)
+    @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: edition.upcTitle)
+    @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     
     NavigationStack {
         ChooseSeasonsView(
@@ -116,7 +112,8 @@ struct ChooseSeasonsView: View {
             upcTitle: edition.upcTitle,
             titleName: edition.title?.name,
             isLoadingSeasons: false,
-            seasonType: $seasonType,
+            parsedSeasonScope: parsedSeasonScope,
+            seasonScope: $seasonScope,
             seasonSelection: $seasonSelection
         )
     }
@@ -124,7 +121,8 @@ struct ChooseSeasonsView: View {
 
 #Preview("Loading State") {
     @Previewable @State var seasonSelection: OrderedSet<Int> = []
-    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     
     NavigationStack {
         ChooseSeasonsView(
@@ -132,7 +130,8 @@ struct ChooseSeasonsView: View {
             upcTitle: Edition.rickAndMorty.upcTitle,
             titleName: Edition.rickAndMorty.title?.name,
             isLoadingSeasons: true,
-            seasonType: $seasonType,
+            parsedSeasonScope: parsedSeasonScope,
+            seasonScope: $seasonScope,
             seasonSelection: $seasonSelection
         )
     }
@@ -140,7 +139,8 @@ struct ChooseSeasonsView: View {
 
 #Preview("Empty State") {
     @Previewable @State var seasonSelection: OrderedSet<Int> = []
-    @Previewable @State var seasonType: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    @Previewable @State var seasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
+    @Previewable @State var parsedSeasonScope: SeasonScope? = SeasonScope(upcTitle: Edition.rickAndMorty.upcTitle)
     
     NavigationStack {
         ChooseSeasonsView(
@@ -148,7 +148,8 @@ struct ChooseSeasonsView: View {
             upcTitle: Edition.rickAndMorty.upcTitle,
             titleName: Edition.rickAndMorty.title?.name,
             isLoadingSeasons: false,
-            seasonType: $seasonType,
+            parsedSeasonScope: parsedSeasonScope,
+            seasonScope: $seasonScope,
             seasonSelection: $seasonSelection
         )
     }
