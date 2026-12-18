@@ -18,6 +18,7 @@ nonisolated extension Copy {
     static let rickAndMorty = Copy(mock: .rickAndMorty)
     static let rickAndMortySeason7 = Copy(mock: .rickAndMortySeason7)
     static let theOffice = Copy(mock: .theOffice)
+    static let arcane = Copy(mock: .arcane)
 
     /// Builds a copy that owns every disc in the edition, the same way a scanned copy is saved.
     /// - Parameter matchedTitle: The title the user picked for an edition that came back unmatched.

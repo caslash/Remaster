@@ -15,6 +15,8 @@ nonisolated extension Title {
     static let shrek = Title(mock: [Copy.shrek, Copy.shrekBoxSet])
     static let rickAndMorty = Title(mock: [Copy.rickAndMortySeason7, Copy.rickAndMorty])
     static let theOffice = Title(mock: [Copy.theOffice])
+    /// A show whose only copy has no season scope.
+    static let arcane = Title(mock: [Copy.arcane])
 
     /// Builds a title from its first copy, the same way `LibraryService` does when a copy is added.
     private convenience init(mock copies: [Copy]) {

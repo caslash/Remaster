@@ -234,6 +234,29 @@ nonisolated extension Edition {
         ),
         unmatchedTitle: false
     )
+
+    /// A TV edition whose UPC title doesn't name any seasons, so its copy has no season scope.
+    static let arcane = Edition(
+        id: "0000000000001",
+        barcodes: Barcodes(upc: "000000000001", ean: "0000000000001"),
+        imdbId: "tt11126994",
+        upcTitle: "Arcane",
+        enrichedTitle: "Arcane",
+        kind: .tv,
+        year: 2021,
+        format: .bluray,
+        hdr: [],
+        packaging: Packaging(),
+        editionFlags: EditionFlags(),
+        title: TMDBTitle(
+            tmdbId: "94605",
+            kind: .tv,
+            name: "Arcane",
+            year: 2021,
+            imdbId: "tt11126994"
+        ),
+        unmatchedTitle: false
+    )
 }
 
 nonisolated extension DiscContent {
