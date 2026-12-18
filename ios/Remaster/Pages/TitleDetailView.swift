@@ -79,7 +79,10 @@ struct TitleDetailView: View {
                         .textCase(.uppercase)
                         .font(.footnote)
                 } footer: {
-                    if let sharedSeasonsNote = viewModel.sharedSeasonsNote {
+                    if case .complete = viewModel.titleSeasonScope {
+                        Text("\(viewModel.title.displayTitle) counts as owned in full\(viewModel.copies.count > 1 ? ", whatever other copies you have" : "").")
+                            .accessibilityIdentifier("page.titleDetail.seasonsOwned.complete")
+                    } else if let sharedSeasonsNote = viewModel.sharedSeasonsNote {
                         Text(sharedSeasonsNote)
                             .accessibilityIdentifier("page.titleDetail.seasonsOwned.footer")
                     }
