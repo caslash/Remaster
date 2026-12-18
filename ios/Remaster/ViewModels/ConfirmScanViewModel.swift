@@ -12,6 +12,9 @@ import Observation
 @Observable
 public class ConfirmScanViewModel {
     @ObservationIgnored @Injected(\.libraryService) private var libraryService: any LibraryManaging
+    @ObservationIgnored @Injected(\.titleService) private var titleService: any TitleServicing
+    @ObservationIgnored private var seasonsTask: Task<Void, Never>?
+    
     public var edition: Edition
     
     public var discFormat: DiscFormat? {
@@ -45,22 +48,66 @@ public class ConfirmScanViewModel {
         return DiscFormat.sortList(formats.unique())
     }
     
+    public var isTV: Bool {
+        if let title = self.edition.title {
+            return title.kind == .tv
+        } else {
+            return self.edition.kind == .tv
+        }
+    }
+    
+    public var seasonScope: SeasonScope?
+    public var parsedSeasonScope: SeasonScope?
+    public var numberOfSeasons: Int?
+    public var seasonSelection: Set<Int> {
+        get {
+            switch seasonScope {
+            case .complete: return self.numberOfSeasons.map { Set(1...max($0, 1)) } ?? []
+            case .specific(let seasons): return seasons
+            case nil: return []
+            }
+        }
+        set {
+            guard case .specific = self.seasonScope else { return }
+            self.seasonScope = .specific(seasons: newValue)
+        }
+    }
+    public var isLoadingSeasons: Bool = false
+    
+    public var isSeasonNotSelected: Bool { self.isTV && (self.seasonScope.map { $0.isSpecific && self.seasonSelection.isEmpty } ?? true) }
+    
+    public var isPrimaryButtonDisabled: Bool {
+        self.discFormat == nil ||
+        self.isSaving ||
+        self.isSeasonNotSelected
+    }
+    
     public init(edition: Edition) {
         self.edition = edition
         self.discFormat = edition.format
         self.fetchCopiesWithMatchingTitle(kind: edition.title?.kind.rawValue ?? edition.kind?.rawValue, tmdbId: edition.title?.tmdbId)
+        
+        let upcSeasonScope = SeasonScope(upcTitle: edition.upcTitle)
+        self.seasonScope = upcSeasonScope
+        self.parsedSeasonScope = upcSeasonScope
+    }
+    
+    deinit {
+        seasonsTask?.cancel()
     }
     
     public func saveToLibrary(isRetry: Bool = false) {
         self.isSaving = true
         
         Task {
-            let copy = buildCopy()
+            var copy: Copy?
             
             var failure: Error?
             
             do {
-                try await self.libraryService.addToLibrary(copy, forceDuplicate: isRetry)
+                let newCopy = try buildCopy()
+                copy = newCopy
+                try await self.libraryService.addToLibrary(newCopy, forceDuplicate: isRetry)
             } catch {
                 failure = error
             }
@@ -88,13 +135,12 @@ public class ConfirmScanViewModel {
         self.isSaving = true
         
         Task {
-            let copy = buildCopy()
-            
             var failure: Error?
             
             var updatedCopy: Copy? = nil
             
             do {
+                let copy = try buildCopy()
                 updatedCopy = try await self.libraryService.addFormatsToExistingCopy(copy)
             } catch {
                 failure = error
@@ -115,6 +161,40 @@ public class ConfirmScanViewModel {
     public func updateEditionTitle(_ title: TMDBTitle) {
         self.edition.title = title
         self.fetchCopiesWithMatchingTitle(kind: title.kind.rawValue, tmdbId: title.tmdbId)
+        self.numberOfSeasons = nil
+        self.seasonSelection = []
+        self.seasonScope = SeasonScope(upcTitle: self.edition.upcTitle)
+        self.loadNumberOfSeasons()
+    }
+    
+    public func loadNumberOfSeasons() {
+        self.seasonsTask?.cancel()
+        self.seasonsTask = nil
+        self.isLoadingSeasons = false
+        
+        guard self.isTV, let tmdbId = self.edition.title?.tmdbId else { return }
+        
+        self.isLoadingSeasons = true
+        self.seasonsTask = Task { [weak self] in
+            await self?.fetchNumberOfSeasons(tmdbId: tmdbId)
+        }
+    }
+    
+    private func fetchNumberOfSeasons(tmdbId: String) async {
+        let details = await self.titleService.fetchTVDetails(tmdbId)
+        
+        guard !Task.isCancelled else { return }
+        self.isLoadingSeasons = false
+        
+        guard let details else { return }
+        
+        if tmdbId == details.tmdbId, tmdbId == self.edition.title?.tmdbId {
+            self.numberOfSeasons = details.seasonCount
+            
+            if case .specific(let seasons) = self.seasonScope, let seasonCount = details.seasonCount {
+                self.seasonSelection = seasons.filter { (1...seasonCount).contains($0) }
+            }
+        }
     }
     
     private func fetchCopiesWithMatchingTitle(kind: String?, tmdbId: String?) {
@@ -132,8 +212,19 @@ public class ConfirmScanViewModel {
         }
     }
     
-    private func buildCopy() -> Copy {
-        let copy: Copy = .init(upc: self.edition.barcodes.upc, ean: self.edition.barcodes.ean, kind: self.edition.title?.kind.rawValue, tmdbId: self.edition.title?.tmdbId, ownedFormats: self.ownedFormats.map { $0.rawValue }, edition: self.edition)
+    private func buildCopy() throws -> Copy {
+        let copy = Copy(
+            upc: self.edition.barcodes.upc,
+            ean: self.edition.barcodes.ean,
+            kind: self.edition.title?.kind.rawValue,
+            tmdbId: self.edition.title?.tmdbId,
+            ownedFormats: self.ownedFormats.map { $0.rawValue },
+            edition: self.edition
+        )
+        
+        if self.isTV {
+            try copy.setSeasonScope(self.seasonScope)
+        }
         
         return copy
     }

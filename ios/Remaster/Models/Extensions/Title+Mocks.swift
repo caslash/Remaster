@@ -9,21 +9,27 @@
 import Foundation
 
 nonisolated extension Title {
-    static let shrek = Title(
-        displayTitle: "Shrek",
-        year: 2001,
-        kind: Kind.movie.rawValue,
-        tmdbId: "808",
-        copies: [Edition.shrek, Edition.shrekBoxSet].map { edition in
-            return Copy(
-                upc: edition.barcodes.upc,
-                ean: edition.barcodes.ean,
-                kind: Kind.movie.rawValue,
-                tmdbId: edition.title?.tmdbId,
-                ownedFormats: edition.discContents?.map { $0.format.rawValue },
-                edition: edition
-            )
-        }
-    )
+    static let hoppers = Title(mock: [Copy.hoppers])
+    static let grinch = Title(mock: [Copy.grinch])
+    static let wandaVision = Title(mock: [Copy.wandaVision])
+    static let shrek = Title(mock: [Copy.shrek, Copy.shrekBoxSet])
+    static let rickAndMorty = Title(mock: [Copy.rickAndMortySeason7, Copy.rickAndMorty])
+    static let theOffice = Title(mock: [Copy.theOffice])
+    /// A show whose only copy has no season scope.
+    static let arcane = Title(mock: [Copy.arcane])
+
+    /// Builds a title from its first copy, the same way `LibraryService` does when a copy is added.
+    private convenience init(mock copies: [Copy]) {
+        let first = copies.first
+
+        self.init(
+            displayTitle: first?.getEdition()?.title?.name ?? first?.displayTitle ?? "Unknown",
+            year: first?.year,
+            posterURL: first?.posterURL,
+            kind: first?.kind,
+            tmdbId: first?.tmdbId,
+            copies: copies
+        )
+    }
 }
 #endif

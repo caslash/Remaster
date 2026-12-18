@@ -11,11 +11,11 @@ import Synchronization
 
 public enum AppMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [RemasterSchemaV1.self, RemasterSchemaV2.self, RemasterSchemaV3.self]
+        [RemasterSchemaV1.self, RemasterSchemaV2.self, RemasterSchemaV3.self, RemasterSchemaV4.self]
     }
     
     public static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
     }
     
     private static let legacyPosters = Mutex<[CopyKey: LegacyPoster]>([:])
@@ -59,4 +59,24 @@ public enum AppMigrationPlan: SchemaMigrationPlan {
     )
     
     static let migrateV2toV3 = MigrationStage.lightweight(fromVersion: RemasterSchemaV2.self, toVersion: RemasterSchemaV3.self)
+    
+    static let migrateV3toV4 = MigrationStage.custom(
+        fromVersion: RemasterSchemaV3.self,
+        toVersion: RemasterSchemaV4.self,
+        willMigrate: { _ in },
+        didMigrate: { context in
+            let copies = try context.fetch(
+                FetchDescriptor<RemasterSchemaV4.Copy>(
+                    predicate: #Predicate { $0.seasonNote == "Complete Series" },
+                    sortBy: []
+                )
+            )
+            
+            for copy in copies {
+                try copy.setSeasonScope(SeasonScope.complete)
+            }
+            
+            try context.save()
+        }
+    )
 }

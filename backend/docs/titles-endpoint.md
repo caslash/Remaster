@@ -48,7 +48,7 @@ How `seasonCount` is worked out:
 
 - It's TMDB's `number_of_seasons`, which **doesn't count specials**. TMDB lists specials as season 0 in the show's `seasons` list, but leaves them out of `number_of_seasons`. The recorded WandaVision response ([`src/tmdb/mock/wandavision.json`](../src/tmdb/mock/wandavision.json)) has `number_of_seasons: 1` with seasons 0 and 1 listed.
 - It's whatever TMDB counts, so it may include a season TMDB has announced but that hasn't aired yet.
-- It's **absent** (never 0) when TMDB's response has no `number_of_seasons`, has one that isn't a number, or has 0. The response is still 200. Clients should treat an absent count as "unknown" and fall back to letting the user enter seasons freely.
+- It's **absent** (never 0) when TMDB's response has no `number_of_seasons`, has one that isn't a number, or has 0. The response is still 200. Clients should treat an absent count as "unknown" and fall back to a default grid. The iOS app offers seasons 1 to 12 with Show more.
 
 Example (`GET /titles/tv/85271`):
 
@@ -88,10 +88,10 @@ The 503's `Retry-After` follows the same rules as title search: a whole number o
 #### What the client should do
 
 - **400:** a bug in the client; don't retry. Only send IDs from a `tv` title.
-- **404:** TMDB doesn't know the show (e.g. it was removed or merged). Fall back to free season entry.
-- **503:** wait `Retry-After` seconds, then retry once at most. If that fails too, fall back to free season entry.
-- **502, 504:** a temporary failure. Fall back to free season entry; the picker shouldn't block on this request.
-- **200 with no `seasonCount`:** fall back to free season entry.
+- **404:** TMDB doesn't know the show (e.g. it was removed or merged). Fall back to the default grid (iOS: seasons 1 to 12 with Show more).
+- **503:** wait `Retry-After` seconds, then retry once at most. If that fails too, fall back to the default grid.
+- **502, 504:** a temporary failure. Fall back to the default grid; the picker shouldn't block on this request.
+- **200 with no `seasonCount`:** fall back to the default grid.
 
 ## Privacy
 

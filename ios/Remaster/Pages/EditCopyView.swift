@@ -275,7 +275,7 @@ struct EditCopyView: View {
     @Previewable @State var isPresented = true
     
     NavigationStack {
-        TitleDetailView(title: Title(displayTitle: "Shrek", copies: [Copy.shrek, Copy.shrekBoxSet]), onDelete: {}, onTitleChange: { _ in })
+        TitleDetailView(title: Title.shrek, onDelete: {}, onTitleChange: { _ in })
     }
     .sheet(isPresented: $isPresented) {
         EditCopyView(Copy.shrek) { }

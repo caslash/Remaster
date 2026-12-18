@@ -17,7 +17,10 @@ public class TitleDetailViewModel {
     @ObservationIgnored @Injected(\.posterService) private var posterService: any PosterStore
     
     private let defaults = UserDefaults.standard
-    private let sortModeKey = "titleDetailSortMode"
+    private let movieSortModeKey = "titleDetailSortMode"
+    private let showSortModeKey = "showTitleDetailSortMode"
+    
+    private var sortModeKey: String
     
     public var title: Title
     public var posterImage: UIImage?
@@ -29,8 +32,15 @@ public class TitleDetailViewModel {
         didSet {
             self.refreshCopies()
             
-            defaults.set(sortMode.rawValue, forKey: sortModeKey)
+            self.defaults.set(self.sortMode.rawValue, forKey: self.sortModeKey)
         }
+    }
+    
+    public var sortModeOptions: [TitleDetailSortMode] {
+        if self.isTV {
+            return TitleDetailSortMode.allCases
+        }
+        return [.newestFirst, .bestFirst]
     }
     
     public var kind: Kind? {
@@ -69,12 +79,76 @@ public class TitleDetailViewModel {
         return nil
     }
     
+    public var isTV: Bool
+    
+    public var titleSeasonScope: SeasonScope? {
+        return self.title.getSeasonScope()
+    }
+    
+    public var ownedSeasons: Set<Int>? {
+        if case .specific(let seasons) = self.titleSeasonScope {
+            return seasons
+        }
+        
+        return nil
+    }
+    
+    public var ownedSeasonsLabel: String {
+        if let ownedSeasons {
+            return "\(ownedSeasons.rangeLabel) (\(String(AttributedString(localized: "^[\(ownedSeasons.count) season](inflect: true)").characters)))"
+        } else {
+            return "Complete series"
+        }
+    }
+    
+    public var sharedSeasons: [Int: Int] {
+        let seasons = self.copies.compactMap { $0.getSeasonScope()?.seasons }
+        
+        return Dictionary(seasons.joined().map { ($0, 1) }, uniquingKeysWith: +).filter { $0.value > 1 }
+    }
+
+    public var sharedSeasonsNote: String? {
+        let sharedSeasons = self.sharedSeasons
+
+        guard self.ownedSeasons != nil, !sharedSeasons.isEmpty else { return nil }
+
+        let seasonNumbers = Set(sharedSeasons.keys)
+        let copyCounts = Set(sharedSeasons.values)
+
+        if seasonNumbers.count == 1, let copyCount = copyCounts.first {
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return String(localized: "Season \(seasonNumbers.rangeLabel) is on \(copies). It counts once.")
+        }
+
+        if copyCounts.count == 1, let copyCount = copyCounts.first {
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return String(localized: "Seasons \(seasonNumbers.rangeLabel) are on \(copies). They count once.")
+        }
+
+        return String(localized: "Seasons \(seasonNumbers.rangeLabel) are on more than one copy. They count once.")
+    }
+    
     init(title: Title) {
         self.title = title
         self.copies = title.copies
         
-        let sortMode = UserDefaults.standard.string(forKey: self.sortModeKey) ?? TitleDetailSortMode.bestFirst.rawValue
-        self.sortMode = TitleDetailSortMode(rawValue: sortMode) ?? .bestFirst
+        let isTV = title.kind == Kind.tv.rawValue
+        self.isTV = isTV
+        
+        let sortModeKey = isTV ? self.showSortModeKey : self.movieSortModeKey
+        self.sortModeKey = sortModeKey
+        
+        let defaultSortMode = isTV ? TitleDetailSortMode.bySeason.rawValue : TitleDetailSortMode.bestFirst.rawValue
+        
+        let sortModeString = UserDefaults.standard.string(forKey: sortModeKey) ?? defaultSortMode
+        
+        if let sortMode = TitleDetailSortMode(rawValue: sortModeString) {
+            self.sortMode = sortMode
+        } else {
+            self.sortMode = isTV ? .bySeason : .bestFirst
+        }
         
         self.refreshCopies()
     }
@@ -113,11 +187,63 @@ public class TitleDetailViewModel {
         }
     }
     
+    public func getCopySeasonOverlapNote(_ copy: Copy) -> String? {
+        guard copy.kind == Kind.tv.rawValue,
+              let seasonScope = copy.getSeasonScope(),
+              let seasons = seasonScope.seasons,
+              !seasons.isEmpty else { return nil }
+        
+        var matchingCopies: [Copy] = []
+        var strictSupersets: [Copy] = []
+        
+        for otherCopy in self.copies.filter({ $0.persistentModelID != copy.persistentModelID }) {
+            if let otherCopySeasonScope = otherCopy.getSeasonScope(),
+               let otherCopySeasons = otherCopySeasonScope.seasons {
+                if seasons.isStrictSubset(of: otherCopySeasons) {
+                    strictSupersets.append(otherCopy)
+                } else if seasons == otherCopySeasons {
+                    matchingCopies.append(otherCopy)
+                }
+            }
+        }
+        
+        let isSingular = seasons.count == 1
+        let selectionText = seasonScope.selectionText
+
+        let otherCopyCount = strictSupersets.count + matchingCopies.count
+
+        if otherCopyCount > 1 {
+            let copyCount = otherCopyCount + 1
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return isSingular ?
+                String(localized: "\(selectionText) is on \(copies). It counts once.") :
+                String(localized: "\(selectionText) are on \(copies). They count once.")
+        }
+
+        if let supersetScope = strictSupersets.first?.getSeasonScope() {
+            let supersetText = supersetScope.selectionText
+
+            return isSingular ?
+                String(localized: "\(selectionText) is also in \(supersetText). It counts once.") :
+                String(localized: "\(selectionText) are also in \(supersetText). They count once.")
+        }
+
+        if !matchingCopies.isEmpty {
+            return isSingular ?
+                String(localized: "\(selectionText) is also on another copy. It counts once.") :
+                String(localized: "\(selectionText) are also on another copy. They count once.")
+        }
+
+        return nil
+    }
+    
     private func refreshCopies() {
         self.copies = self.title.copies.sorted { lhs, rhs in
             switch self.sortMode {
             case .newestFirst: return lhs.dateAdded > rhs.dateAdded
             case .bestFirst: return self.compareFormats(lhs, rhs)
+            case .bySeason: return self.compareSeasons(lhs, rhs)
             }
         }
     }
@@ -137,6 +263,31 @@ public class TitleDetailViewModel {
 
         return lhs.dateAdded > rhs.dateAdded
     }
+    
+    private func compareSeasons(_ lhs: Copy, _ rhs: Copy) -> Bool {
+        let lSeasonScope = lhs.getSeasonScope()
+        let rSeasonScope = rhs.getSeasonScope()
+        
+        guard lSeasonScope != rSeasonScope else { return self.compareFormats(lhs, rhs) }
+        
+        guard let lSeasonScope, let rSeasonScope else {
+            return lSeasonScope == nil ? false : true
+        }
+        
+        if lSeasonScope == SeasonScope.complete { return true }
+        if rSeasonScope == SeasonScope.complete { return false }
+        
+        if case .specific(let lSeasons) = lSeasonScope, case .specific(let rSeasons) = rSeasonScope {
+            guard let lFirstSeason = lSeasons.min(),
+                  let rFirstSeason = rSeasons.min(),
+                  lFirstSeason != rFirstSeason
+                    else { return self.compareFormats(lhs, rhs) }
+            
+            return lFirstSeason < rFirstSeason
+        }
+        
+        return false
+    }
 
     private func ranksAbove<T: Comparable>(_ lhs: T?, _ rhs: T?) -> Bool {
         switch (lhs, rhs) {
@@ -148,13 +299,14 @@ public class TitleDetailViewModel {
 }
 
 public enum TitleDetailSortMode: String, CaseIterable, Codable, Identifiable {
-    case newestFirst, bestFirst
+    case newestFirst, bestFirst, bySeason
     
     public var id: Self { self }
     public var displayName: String {
         switch self {
         case .newestFirst: return "Newest First"
         case .bestFirst: return "Best First"
+        case .bySeason: return "By Season"
         }
     }
 }

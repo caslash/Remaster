@@ -1,5 +1,5 @@
 //
-//  RemasterSchemaV2.swift
+//  RemasterSchemaV3.swift
 //  Remaster
 //
 //  Created by Cameron Slash on 12/6/26.
@@ -132,6 +132,3 @@ public enum RemasterSchemaV3: VersionedSchema {
         }
     }
 }
-
-public typealias Copy = RemasterSchemaV3.Copy
-public typealias Title = RemasterSchemaV3.Title

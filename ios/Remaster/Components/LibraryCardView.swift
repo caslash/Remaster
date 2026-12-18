@@ -27,6 +27,22 @@ struct LibraryCardView: View {
         }).filter { $0 != nil }.map { $0! }.unique()
     }
     
+    @ViewBuilder
+    var cardSubtext: some View {
+        if let title, title.kind == Kind.tv.rawValue, let seasonScope = title.getSeasonScope() {
+            if case .complete = seasonScope {
+                Text(seasonScope.selectionText)
+                    .accessibilityIdentifier("page.library.card.seasons")
+            } else if case .specific(let seasons) = seasonScope {
+                Text("^[\(seasons.count) season](inflect: true)")
+                    .accessibilityIdentifier("page.library.card.seasons")
+            }
+        } else if let year = title?.year {
+            Text(year.formatted(.number.grouping(.never)))
+                .accessibilityIdentifier("page.library.card.year")
+        }
+    }
+    
     @Environment(\.posterService) private var posterService: any PosterStore
     @State private var posterImage: UIImage?
     
@@ -53,11 +69,9 @@ struct LibraryCardView: View {
                     .truncationMode(.tail)
                     .bold()
                 
-                if let year = title.year {
-                    Text(year.formatted(.number.grouping(.never)))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                cardSubtext
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             .frame(width: Self.POSTER_WIDTH)
             .task(id: title.posterUpdatedAt) {
@@ -151,7 +165,7 @@ extension DiscFormat {
 }
 
 #if DEBUG && canImport(Vision)
-#Preview {
-    LibraryCardView(title: Title.shrek)
+#Preview(arguments: [Title.shrek, Title.rickAndMorty]) { title in
+    LibraryCardView(title: title)
 }
 #endif

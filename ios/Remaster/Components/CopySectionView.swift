@@ -10,10 +10,11 @@ import SwiftUI
 struct CopySectionView: View {
     let copy: Copy
     let edition: Edition?
+    let seasons: SeasonScope?
     
     var body: some View {
-        if copy.kind == "tv", let seasons = copy.seasonNote {
-            LabeledContent("Seasons", value: seasons)
+        if copy.kind == "tv" {
+            LabeledContent("Seasons", value: seasons?.selectionText ?? copy.seasonNote ?? "Unknown")
                 .accessibilityIdentifier("page.titleDetail.copySection.seasons")
         }
         
@@ -92,15 +93,11 @@ struct CopySectionView: View {
     init(copy: Copy) {
         self.copy = copy
         self.edition = copy.getEdition()
+        self.seasons = copy.getSeasonScope()
     }
 }
 
-#Preview {
-    let edition: Edition = Edition.hoppers
-    
-    var copy: Copy {
-        return .init(upc: edition.barcodes.upc, ean: edition.barcodes.ean, kind: edition.title?.kind.rawValue, tmdbId: edition.title?.tmdbId, ownedFormats: edition.discContents?.map { $0.format.rawValue }, edition: edition)
-    }
+#Preview(arguments: [Copy.hoppers, Copy.rickAndMorty, Copy.wandaVision]) { copy in
     
     Form {
         Section {

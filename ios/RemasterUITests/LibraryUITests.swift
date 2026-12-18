@@ -95,8 +95,9 @@ final class LibraryUITests: XCTestCase {
         for row in ["formats", "hdrFormats", "packaging"] {
             XCTAssertFalse(detailRow("\(row).enteredByYou").exists, "\(row) is marked Entered by you on a copy nobody edited")
         }
+        // On iPhone Duo's outer screen the UPC row starts below the fold.
+        scrollToDetailDelete()
         XCTAssertEqual(detailRow("upc").label, "UPC, 786936900378")
-        XCTAssertTrue(detailDelete.exists, "No Delete from Library on a single copy's page")
     }
 
     // MARK: RMSTR-75: one card per title, a section per copy
@@ -123,11 +124,15 @@ final class LibraryUITests: XCTestCase {
         openDetail(titled: "WandaVision")
 
         XCTAssertTrue(copiesSubtitle(2).waitForExistence(timeout: wait), "The subtitle doesn't count the copies")
+        XCTAssertTrue(sortButton.exists, "No sort menu with two copies")
+
+        scrollToBothCopies()
         XCTAssertEqual(editButtons.count, 2, "Expected an Edit button per copy")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "page.titleDetail.copySection.formats").count, 2,
                        "Expected a section per copy")
+
+        scrollToPageEnd()
         XCTAssertFalse(detailDelete.exists, "Delete from Library shows with several copies; each copy is deleted from its own sheet")
-        XCTAssertTrue(sortButton.exists, "No sort menu with two copies")
     }
 
     // MARK: RMSTR-75 AC 11: Edit opens the copy's Edit Copy sheet
@@ -208,6 +213,7 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
         openDetail(titled: "WandaVision")
 
+        scrollToDetailDelete()
         detailDelete.tap()
 
         XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
@@ -217,13 +223,15 @@ final class LibraryUITests: XCTestCase {
         save("786936900378")
         openLibrary()
         openDetail(titled: "WandaVision")
+        scrollToDetailDelete()
         detailDelete.tap()
         XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
 
         cancelDelete()
 
         XCTAssertTrue(confirmDelete.waitForNonExistence(timeout: wait), "The confirmation stayed up after Cancel")
-        XCTAssertTrue(detailTitle.exists, "Cancelling left the detail screen")
+        // The page is scrolled to Delete, so the title may be off screen.
+        XCTAssertTrue(detailDelete.exists, "Cancelling left the detail screen")
         goBack()
         XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: wait), "The card went away after cancelling Delete")
     }
@@ -233,11 +241,12 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
         openDetail(titled: "WandaVision")
 
+        scrollToDetailDelete()
         detailDelete.tap()
         XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
         confirmDelete.tap()
 
-        XCTAssertTrue(detailTitle.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
+        XCTAssertTrue(detailDelete.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
         XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The deleted title's card is still in the grid")
     }
 
@@ -247,6 +256,7 @@ final class LibraryUITests: XCTestCase {
         openLibrary()
         openDetail(titled: "Hoppers")
 
+        scrollToDetailDelete()
         detailDelete.tap()
         XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
         confirmDelete.tap()
@@ -315,6 +325,36 @@ final class LibraryUITests: XCTestCase {
 
     private var detailDelete: XCUIElement {
         app.buttons["page.titleDetail.delete"]
+    }
+
+    /// Scrolls the title page until Delete from Library is on screen. A show's
+    /// "Seasons you own" section (RMSTR-79) pushes it below the fold, and the
+    /// form doesn't create it until then.
+    private func scrollToDetailDelete(file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<8 where !(detailDelete.exists && detailDelete.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(detailDelete.waitForExistence(timeout: wait), "No Delete from Library on a single copy's page", file: file, line: line)
+    }
+
+    /// Scrolls in short drags until both copies' headers and Formats rows exist
+    /// at once. A full swipe could carry the first copy off screen.
+    private func scrollToBothCopies() {
+        let formats = app.descendants(matching: .any).matching(identifier: "page.titleDetail.copySection.formats")
+        for _ in 0..<8 where editButtons.count < 2 || formats.count < 2 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+    }
+
+    /// Scrolls the title page to its closing footer, the last thing on it.
+    private func scrollToPageEnd(file: StaticString = #filePath, line: UInt = #line) {
+        let footer = app.staticTexts["Your library is stored only on this iPhone"]
+        for _ in 0..<8 where !(footer.exists && footer.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(footer.waitForExistence(timeout: wait), "Didn't reach the end of the title page", file: file, line: line)
     }
 
     /// The single copy's section header. It's drawn uppercased, so it's matched

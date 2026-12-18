@@ -12,9 +12,14 @@
 //  in-memory container, and a stand-in poster store, first.
 //  Each test gets its own Container.shared (FactoryTesting's .container trait).
 //
-//  The sort is kept in UserDefaults.standard under "titleDetailSortMode", so the
-//  suite is serialized, and each test starts with no saved value and puts back
-//  whatever was there before.
+//  RMSTR-79: a show's page also sorts By Season (its default), says which
+//  seasons are owned and which are on more than one copy, and notes when the
+//  show is owned in full. Shows keep their sort apart from movies'.
+//
+//  The sort is kept in UserDefaults.standard under "titleDetailSortMode"
+//  (movies, and titles of unknown kind) and "showTitleDetailSortMode" (shows),
+//  so the suite is serialized, and each test starts with neither saved and puts
+//  back whatever was there before.
 //
 
 import FactoryKit
@@ -28,9 +33,11 @@ import Testing
 @Suite("TitleDetailViewModel", .serialized, .container)
 final class TitleDetailViewModelTests {
     private static let sortModeKey = "titleDetailSortMode"
+    private static let showSortModeKey = "showTitleDetailSortMode"
 
     private let container: ModelContainer
     private let savedSortMode: String?
+    private let savedShowSortMode: String?
 
     init() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -47,6 +54,8 @@ final class TitleDetailViewModelTests {
 
         savedSortMode = UserDefaults.standard.string(forKey: Self.sortModeKey)
         UserDefaults.standard.removeObject(forKey: Self.sortModeKey)
+        savedShowSortMode = UserDefaults.standard.string(forKey: Self.showSortModeKey)
+        UserDefaults.standard.removeObject(forKey: Self.showSortModeKey)
     }
 
     deinit {
@@ -54,6 +63,11 @@ final class TitleDetailViewModelTests {
             UserDefaults.standard.set(savedSortMode, forKey: Self.sortModeKey)
         } else {
             UserDefaults.standard.removeObject(forKey: Self.sortModeKey)
+        }
+        if let savedShowSortMode {
+            UserDefaults.standard.set(savedShowSortMode, forKey: Self.showSortModeKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.showSortModeKey)
         }
     }
 
@@ -280,6 +294,246 @@ final class TitleDetailViewModelTests {
         #expect(try context.fetch(FetchDescriptor<Copy>()).count == 2, "A copy was lost")
     }
 
+    // MARK: - By Season (RMSTR-79 AC 7)
+
+    @Test("With nothing saved, a show's copies are listed by season")
+    func showDefaultsToBySeason() throws {
+        let title = try seedShow([])
+
+        #expect(TitleDetailViewModel(title: title).sortMode == .bySeason)
+    }
+
+    @Test("A saved value the app doesn't recognise falls back to By Season for a show")
+    func unrecognisedShowSort() throws {
+        UserDefaults.standard.set("alphabetical", forKey: Self.showSortModeKey)
+        let title = try seedShow([])
+
+        #expect(TitleDetailViewModel(title: title).sortMode == .bySeason)
+    }
+
+    @Test("A show's sort is kept apart from a movie's")
+    func showSortIsSeparate() throws {
+        let show = try seedShow([])
+        let movie = try seedTitle([], displayTitle: "Shrek", tmdbId: "808")
+
+        TitleDetailViewModel(title: show).sortMode = .newestFirst
+
+        #expect(UserDefaults.standard.string(forKey: Self.showSortModeKey) == TitleDetailSortMode.newestFirst.rawValue)
+        #expect(UserDefaults.standard.string(forKey: Self.sortModeKey) == nil, "Sorting a show changed the movies' sort")
+        #expect(TitleDetailViewModel(title: movie).sortMode == .bestFirst)
+        #expect(TitleDetailViewModel(title: show).sortMode == .newestFirst)
+    }
+
+    @Test("Only a show offers By Season")
+    func sortOptionsByKind() throws {
+        let show = try seedShow([])
+        let movie = try seedTitle([], tmdbId: "808")
+
+        #expect(TitleDetailViewModel(title: show).sortModeOptions == [.newestFirst, .bestFirst, .bySeason])
+        #expect(TitleDetailViewModel(title: movie).sortModeOptions == [.newestFirst, .bestFirst])
+    }
+
+    @Test("A title of unknown kind sorts like a movie")
+    func unknownKindSortsLikeAMovie() throws {
+        let title = try seedTitle([], tmdbId: nil, kind: nil)
+        let viewModel = TitleDetailViewModel(title: title)
+
+        #expect(viewModel.sortMode == .bestFirst)
+        #expect(!viewModel.sortModeOptions.contains(.bySeason))
+        viewModel.sortMode = .newestFirst
+        #expect(UserDefaults.standard.string(forKey: Self.sortModeKey) == TitleDetailSortMode.newestFirst.rawValue)
+    }
+
+    @Test("By Season lists the complete series first, then by lowest season, then copies with no seasons")
+    func bySeasonOrder() throws {
+        let title = try seedShow([
+            try tvCopy("s4-5", .specific(seasons: [4, 5])),
+            try tvCopy("none", nil),
+            try tvCopy("s1-3", .specific(seasons: [3, 1, 2])),
+            try tvCopy("complete", .complete),
+            try tvCopy("s2", .specific(seasons: [2])),
+        ])
+
+        #expect(TitleDetailViewModel(title: title).copies.map(\.upc) == ["complete", "s1-3", "s2", "s4-5", "none"])
+    }
+
+    @Test("Copies that start on the same season, or have none set, are listed best first")
+    func bySeasonTiesGoBestFirst() throws {
+        let title = try seedShow([
+            try tvCopy("s1-dvd", .specific(seasons: [1, 2]), formats: [.dvd]),
+            try tvCopy("s1-uhd", .specific(seasons: [1]), formats: [.uhd]),
+            try tvCopy("none-dvd", nil, formats: [.dvd]),
+            try tvCopy("none-bluray", nil, formats: [.bluray]),
+            try tvCopy("complete-old", .complete, formats: [.dvd], daysAgo: 5),
+            try tvCopy("complete-new", .complete, formats: [.dvd], daysAgo: 1),
+        ])
+
+        #expect(TitleDetailViewModel(title: title).copies.map(\.upc) == [
+            "complete-new", "complete-old", "s1-uhd", "s1-dvd", "none-bluray", "none-dvd",
+        ])
+    }
+
+    // MARK: - Seasons you own (RMSTR-79 AC 6, AC 7, AC 9)
+
+    @Test("A show's seasons are combined across its copies, each counted once")
+    func combinesSeasons() throws {
+        let title = try seedShow([
+            try tvCopy("a", .specific(seasons: [1, 2, 3])),
+            try tvCopy("b", .specific(seasons: [3, 4])),
+            try tvCopy("c", nil),
+        ])
+        let viewModel = TitleDetailViewModel(title: title)
+
+        #expect(title.getSeasonScope() == .specific(seasons: [1, 2, 3, 4]))
+        #expect(viewModel.ownedSeasons == [1, 2, 3, 4])
+        #expect(viewModel.ownedSeasonsLabel == "1-4 (4 seasons)")
+    }
+
+    @Test("One season owned reads in the singular")
+    func oneSeasonLabel() throws {
+        let viewModel = TitleDetailViewModel(title: try seedShow([try tvCopy("a", .specific(seasons: [3]))]))
+
+        #expect(viewModel.ownedSeasonsLabel == "3 (1 season)")
+    }
+
+    @Test("Any complete series copy makes the show owned in full")
+    func completeWins() throws {
+        let title = try seedShow([
+            try tvCopy("a", .specific(seasons: [1])),
+            try tvCopy("b", .complete),
+        ])
+        let viewModel = TitleDetailViewModel(title: title)
+
+        #expect(title.getSeasonScope() == .complete)
+        #expect(viewModel.ownedSeasons == nil)
+        #expect(viewModel.ownedSeasonsLabel == "Complete series")
+    }
+
+    @Test("A show with no seasons set, or a movie, has no seasons owned")
+    func noSeasonsOwned() throws {
+        let show = try seedShow([try tvCopy("a", nil)])
+        let movie = try seedTitle([try copy("m", formats: [.dvd], daysAgo: 1)], tmdbId: "808")
+
+        #expect(show.getSeasonScope() == nil)
+        #expect(TitleDetailViewModel(title: show).titleSeasonScope == nil)
+        #expect(movie.getSeasonScope() == nil)
+        #expect(!TitleDetailViewModel(title: movie).isTV)
+    }
+
+    // MARK: - Seasons on more than one copy (RMSTR-79 AC 8)
+
+    @Test("One season on two copies is named once, with the copy count")
+    func oneSharedSeason() throws {
+        let viewModel = TitleDetailViewModel(title: try seedShow([
+            try tvCopy("set", .specific(seasons: [1, 2, 3])),
+            try tvCopy("s3", .specific(seasons: [3])),
+        ]))
+
+        #expect(viewModel.sharedSeasons == [3: 2])
+        #expect(viewModel.sharedSeasonsNote == "Season 3 is on 2 copies. It counts once.")
+    }
+
+    @Test("Several seasons on the same number of copies give that count")
+    func severalSharedSeasonsSameCount() throws {
+        let viewModel = TitleDetailViewModel(title: try seedShow([
+            try tvCopy("a", .specific(seasons: [1, 2, 3])),
+            try tvCopy("b", .specific(seasons: [2, 3, 4])),
+        ]))
+
+        #expect(viewModel.sharedSeasonsNote == "Seasons 2-3 are on 2 copies. They count once.")
+    }
+
+    @Test("Seasons on different numbers of copies say more than one copy")
+    func severalSharedSeasonsMixedCounts() throws {
+        let viewModel = TitleDetailViewModel(title: try seedShow([
+            try tvCopy("a", .specific(seasons: [1, 2, 3])),
+            try tvCopy("b", .specific(seasons: [2, 3])),
+            try tvCopy("c", .specific(seasons: [3])),
+        ]))
+
+        #expect(viewModel.sharedSeasons == [2: 2, 3: 3])
+        #expect(viewModel.sharedSeasonsNote == "Seasons 2-3 are on more than one copy. They count once.")
+    }
+
+    @Test("No shared seasons, or a complete series, gives no shared-season note")
+    func noSharedSeasonsNote() throws {
+        let separate = TitleDetailViewModel(title: try seedShow([
+            try tvCopy("a", .specific(seasons: [7])),
+            try tvCopy("b", .specific(seasons: [8])),
+        ]))
+        let complete = TitleDetailViewModel(title: try seedTitle([
+            try tvCopy("c", .complete),
+            try tvCopy("d", .specific(seasons: [1])),
+            try tvCopy("e", .specific(seasons: [1])),
+        ], tmdbId: "2316", kind: .tv))
+
+        #expect(separate.sharedSeasonsNote == nil)
+        #expect(complete.sharedSeasonsNote == nil, "The complete series note replaces it")
+    }
+
+    @Test("A copy inside a set says which set has its season; the set says nothing")
+    func copyInsideASet() throws {
+        let set = try tvCopy("set", .specific(seasons: [1, 2, 3]))
+        let single = try tvCopy("s3", .specific(seasons: [3]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([set, single]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(single) == "Season 3 is also in Seasons 1-3. It counts once.")
+        #expect(viewModel.getCopySeasonOverlapNote(set) == nil)
+    }
+
+    @Test("Several seasons inside a set use the plural")
+    func seasonsInsideASet() throws {
+        let set = try tvCopy("set", .specific(seasons: [1, 2, 3]))
+        let pair = try tvCopy("pair", .specific(seasons: [2, 3]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([set, pair]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(pair) == "Seasons 2-3 are also in Seasons 1-3. They count once.")
+    }
+
+    @Test("Two copies of the same seasons each say another copy has them")
+    func identicalCopies() throws {
+        let first = try tvCopy("a", .specific(seasons: [7]))
+        let second = try tvCopy("b", .specific(seasons: [7]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([first, second]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(first) == "Season 7 is also on another copy. It counts once.")
+        #expect(viewModel.getCopySeasonOverlapNote(second) == "Season 7 is also on another copy. It counts once.")
+    }
+
+    @Test("A season on three copies counts them all, this one included")
+    func seasonOnThreeCopies() throws {
+        let first = try tvCopy("a", .specific(seasons: [3]))
+        let second = try tvCopy("b", .specific(seasons: [3]))
+        let set = try tvCopy("set", .specific(seasons: [1, 2, 3]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([first, second, set]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(first) == "Season 3 is on 3 copies. It counts once.")
+        #expect(viewModel.getCopySeasonOverlapNote(set) == nil)
+    }
+
+    @Test("Copies that only partly overlap get no copy note")
+    func partialOverlapHasNoCopyNote() throws {
+        let first = try tvCopy("a", .specific(seasons: [1, 2, 3]))
+        let second = try tvCopy("b", .specific(seasons: [3, 4, 5]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([first, second]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(first) == nil)
+        #expect(viewModel.getCopySeasonOverlapNote(second) == nil)
+        #expect(viewModel.sharedSeasonsNote == "Season 3 is on 2 copies. It counts once.")
+    }
+
+    @Test("A complete series copy, or a copy with no seasons, gets no copy note")
+    func noCopyNoteWithoutSpecificSeasons() throws {
+        let complete = try tvCopy("complete", .complete)
+        let unset = try tvCopy("unset", nil)
+        let single = try tvCopy("s1", .specific(seasons: [1]))
+        let viewModel = TitleDetailViewModel(title: try seedShow([complete, unset, single]))
+
+        #expect(viewModel.getCopySeasonOverlapNote(complete) == nil)
+        #expect(viewModel.getCopySeasonOverlapNote(unset) == nil)
+        #expect(viewModel.getCopySeasonOverlapNote(single) == nil, "A complete series has its own note")
+    }
+
     // MARK: - Helpers
 
     /// The title the Grinch disc is matched to (RMSTR-74).
@@ -287,8 +541,8 @@ final class TitleDetailViewModelTests {
                                           posterURL: URL(string: "https://image.tmdb.org/t/p/w500/1WZbbPApEivA421gCOluuzMMKCk.jpg"))
 
     /// Saves a title with the given copies and returns it.
-    private func seedTitle(_ copies: [Copy], displayTitle: String = "Test Title", tmdbId: String? = "1") throws -> Title {
-        let title = Title(displayTitle: displayTitle, kind: Kind.movie.rawValue, tmdbId: tmdbId)
+    private func seedTitle(_ copies: [Copy], displayTitle: String = "Test Title", tmdbId: String? = "1", kind: Kind? = .movie) throws -> Title {
+        let title = Title(displayTitle: displayTitle, kind: kind?.rawValue, tmdbId: tmdbId)
         container.mainContext.insert(title)
         for copy in copies {
             container.mainContext.insert(copy)
@@ -325,5 +579,18 @@ final class TitleDetailViewModelTests {
             edition: edition,
             dateAdded: Date.now.addingTimeInterval(-Double(daysAgo) * 86_400)
         )
+    }
+
+    /// Saves a show with the given copies and returns it.
+    private func seedShow(_ copies: [Copy]) throws -> Title {
+        try seedTitle(copies, displayTitle: "Rick and Morty", tmdbId: "60625", kind: .tv)
+    }
+
+    /// A TV copy covering the given seasons (nil: not set), named by its UPC.
+    private func tvCopy(_ upc: String, _ seasons: SeasonScope?, formats: [DiscFormat]? = [.dvd], daysAgo: Int = 1) throws -> Copy {
+        let item = try copy(upc, formats: formats, daysAgo: daysAgo)
+        item.kind = Kind.tv.rawValue
+        try item.setSeasonScope(seasons)
+        return item
     }
 }

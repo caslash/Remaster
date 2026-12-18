@@ -142,7 +142,7 @@ final class EditPersistenceTests {
     private var relaunchedContainer: ModelContainer?
 
     private func openStore() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
+        let schema = Schema(versionedSchema: RemasterSchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
     }

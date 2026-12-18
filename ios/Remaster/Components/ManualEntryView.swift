@@ -6,6 +6,7 @@ struct ManualEntryView: View {
     @State private var upc: String = ""
     @FocusState private var isSearchFocused: Bool
     @State private var selectedTitle: TMDBTitle? = nil
+    @State private var isNotFoundAlertPresented = false
     
     var isFetching: Bool = false
     var error: (any Error)?
@@ -107,7 +108,10 @@ struct ManualEntryView: View {
         .toolbar {
             ToolbarCloseButton(accessibilityIdentifier: "page.scanning.manualEntry.dismiss", closeAction: closeScanner.callAsFunction)
         }
-        .alert(error: notFoundOnly($networkError)) {
+        .onChange(of: isNotFound) { _, isNotFound in
+            isNotFoundAlertPresented = isNotFound
+        }
+        .alert(error: notFoundAlert) {
             Button("Search by Title") {
                 isTitleSearchPresented = true
             }
@@ -119,12 +123,16 @@ struct ManualEntryView: View {
         }
     }
     
-    private func notFoundOnly(_ error: Binding<NetworkError?>) -> Binding<NetworkError?> {
+    private var isNotFound: Bool {
+        if case .notFound = networkError { true } else { false }
+    }
+
+    private var notFoundAlert: Binding<NetworkError?> {
         Binding(
-            get: {
-                if case .notFound = error.wrappedValue { error.wrappedValue } else { nil }
-            },
-            set: { _ in }
+            get: { isNotFoundAlertPresented && isNotFound ? networkError : nil },
+            set: { newValue in
+                if newValue == nil { isNotFoundAlertPresented = false }
+            }
         )
     }
 }

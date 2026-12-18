@@ -47,5 +47,35 @@ nonisolated final public class SimulatedTitleService: TitleServicing {
         
         return titles
     }
+    
+    func fetchTVDetails(_ tmdbId: String) async -> TVDetails? {
+        do {
+            try await Task.sleep(for: .milliseconds(200))
+        } catch {
+            return nil
+        }
+        
+        var details: [TVDetails] = []
+        
+        do {
+            guard let jsonURLs = Bundle.main.urls(forResourcesWithExtension: "json", subdirectory: "Titles.bundle/Details") else {
+                return nil
+            }
+            
+            let decoder = JSONDecoder()
+            
+            for url in jsonURLs {
+                let data = try Data(contentsOf: url)
+                let titleDetails = try decoder.decode(TVDetails.self, from: data)
+                details.append(titleDetails)
+            }
+        } catch {
+            return nil
+        }
+        
+        guard let detail = details.first(where: { $0.tmdbId == tmdbId }) else { return nil }
+        
+        return detail
+    }
 }
 #endif

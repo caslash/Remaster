@@ -206,16 +206,25 @@ struct CopyTests {
         #expect(item.ownedFormats == nil)
     }
 
-    @Test("A copy added by title search keeps its season note")
-    func titleSearchCopyKeepsSeasonNote() {
-        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil, seasonNote: "Season 1")
+    @Test("A TV copy added by title search keeps the seasons picked")
+    func titleSearchCopyKeepsSeasons() {
+        let wandaVision = TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision")
 
-        #expect(item.seasonNote == "Season 1")
+        #expect(Copy(title: wandaVision, ownedFormats: nil, seasonScope: .specific(seasons: [1, 3])).getSeasonScope() == .specific(seasons: [1, 3]))
+        #expect(Copy(title: wandaVision, ownedFormats: nil, seasonScope: .complete).getSeasonScope() == .complete)
     }
 
-    @Test("A copy added without a season note has none")
-    func titleSearchCopyWithoutSeasonNote() {
-        #expect(Copy(title: hoppers, ownedFormats: nil).seasonNote == nil)
+    @Test("A copy added without seasons has none, and no old season note")
+    func titleSearchCopyWithoutSeasons() {
+        let item = Copy(title: TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision"), ownedFormats: nil)
+
+        #expect(item.getSeasonScope() == nil)
+        #expect(item.seasonNote == nil)
+    }
+
+    @Test("A movie never keeps seasons")
+    func titleSearchMovieHasNoSeasons() {
+        #expect(Copy(title: hoppers, ownedFormats: nil, seasonScope: .complete).getSeasonScope() == nil)
     }
 
     @Test("A scanned copy has no season note")
