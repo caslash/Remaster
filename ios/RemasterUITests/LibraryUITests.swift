@@ -95,8 +95,9 @@ final class LibraryUITests: XCTestCase {
         for row in ["formats", "hdrFormats", "packaging"] {
             XCTAssertFalse(detailRow("\(row).enteredByYou").exists, "\(row) is marked Entered by you on a copy nobody edited")
         }
-        XCTAssertEqual(detailRow("upc").label, "UPC, 786936900378")
+        // On iPhone Duo's outer screen the UPC row starts below the fold.
         scrollToDetailDelete()
+        XCTAssertEqual(detailRow("upc").label, "UPC, 786936900378")
     }
 
     // MARK: RMSTR-75: one card per title, a section per copy
@@ -229,7 +230,8 @@ final class LibraryUITests: XCTestCase {
         cancelDelete()
 
         XCTAssertTrue(confirmDelete.waitForNonExistence(timeout: wait), "The confirmation stayed up after Cancel")
-        XCTAssertTrue(detailTitle.exists, "Cancelling left the detail screen")
+        // The page is scrolled to Delete, so the title may be off screen.
+        XCTAssertTrue(detailDelete.exists, "Cancelling left the detail screen")
         goBack()
         XCTAssertTrue(card(titled: "WandaVision").waitForExistence(timeout: wait), "The card went away after cancelling Delete")
     }
@@ -244,7 +246,7 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(confirmDelete.waitForExistence(timeout: wait), "Delete didn't ask for confirmation")
         confirmDelete.tap()
 
-        XCTAssertTrue(detailTitle.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
+        XCTAssertTrue(detailDelete.waitForNonExistence(timeout: wait), "The detail screen stayed up after Delete")
         XCTAssertTrue(card(titled: "WandaVision").waitForNonExistence(timeout: wait), "The deleted title's card is still in the grid")
     }
 

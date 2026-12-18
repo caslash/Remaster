@@ -636,6 +636,86 @@ final class LibraryServiceTests {
         #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
     }
 
+    // MARK: - TV seasons (RMSTR-79 AC 5)
+    //
+    // A TV copy of other seasons is another copy, not a duplicate: only owned
+    // copies that share a season count. A complete series shares every season,
+    // and so does an owned copy whose seasons aren't known.
+
+    @Test("A scan of other seasons of a show you own saves as another copy")
+    func otherSeasonsSaveAsAnotherCopy() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .specific(seasons: [7])))
+
+        try await service.addToLibrary(tvDisc(upc: "883929838790", seasons: .specific(seasons: [8])))
+
+        let copies = try ModelContext(container).fetch(FetchDescriptor<Copy>())
+        #expect(copies.count == 2)
+        #expect(Set(copies.compactMap { $0.getSeasonScope() }) == [.specific(seasons: [7]), .specific(seasons: [8])])
+    }
+
+    @Test("A scan that shares a season with a copy you own names the formats you own")
+    func overlappingSeasonsAreAnotherRelease() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .specific(seasons: [1, 2, 3]), formats: [.bluray]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["Blu-ray"])) {
+            try await self.service.addToLibrary(self.tvDisc(upc: "883929838790", seasons: .specific(seasons: [3])))
+        }
+    }
+
+    @Test("A scan of any seasons of a show you own in full names the formats you own")
+    func ownedCompleteSeriesOverlapsAnySeason() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .complete, formats: [.dvd]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["DVD"])) {
+            try await self.service.addToLibrary(self.tvDisc(upc: "883929838790", seasons: .specific(seasons: [2])))
+        }
+    }
+
+    @Test("A complete series scan overlaps any seasons you own")
+    func completeSeriesScanOverlapsOwnedSeasons() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .specific(seasons: [1]), formats: [.dvd]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["DVD"])) {
+            try await self.service.addToLibrary(self.tvDisc(upc: "883929838790", seasons: .complete))
+        }
+    }
+
+    @Test("An owned copy with no seasons set is treated as overlapping")
+    func ownedCopyWithoutSeasonsOverlaps() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: nil, formats: [.dvd]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["DVD"])) {
+            try await self.service.addToLibrary(self.tvDisc(upc: "883929838790", seasons: .specific(seasons: [8])))
+        }
+    }
+
+    @Test("A title search add of other seasons in a format you own saves")
+    func titleSearchOtherSeasonsSaves() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .specific(seasons: [7]), formats: [.dvd]))
+
+        try await service.addToLibrary(Copy(title: rickAndMorty, ownedFormats: [DiscFormat.dvd.rawValue], seasonScope: .specific(seasons: [8])))
+
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Copy>()).count == 2)
+    }
+
+    @Test("A title search add of a season you own in the same format is Already in your library")
+    func titleSearchSameSeasonIsDuplicate() async throws {
+        try seed(tvDisc(upc: "883929815852", seasons: .specific(seasons: [6, 7]), formats: [.dvd]))
+
+        await #expect(throws: LibraryError.duplicate) {
+            try await self.service.addToLibrary(Copy(title: self.rickAndMorty, ownedFormats: [DiscFormat.dvd.rawValue], seasonScope: .specific(seasons: [7])))
+        }
+    }
+
+    @Test("Seasons don't change the rules for movies")
+    func moviesIgnoreSeasons() async throws {
+        try seed(disc(upc: "786936900001", title: zootopia, formats: [.bluray]))
+
+        await #expect(throws: LibraryError.ownedInOtherFormats(formats: ["Blu-ray"])) {
+            try await self.service.addToLibrary(self.disc(upc: "786936900002", title: self.zootopia, formats: [.uhd]))
+        }
+    }
+
     // MARK: - Adding formats to the existing copy
 
     @Test("Adding a format updates the saved copy instead of adding a second one")
@@ -1248,6 +1328,15 @@ final class LibraryServiceTests {
         let disc = try item(upc: upc, ean: nil, title: title)
         disc.ownedFormats = formats.map(\.rawValue)
         disc.dateAdded = Date.now.addingTimeInterval(TimeInterval(-addedDaysAgo * 86_400))
+        return disc
+    }
+
+    private let rickAndMorty = TMDBTitle(tmdbId: "60625", kind: .tv, name: "Rick and Morty")
+
+    /// A scanned Rick and Morty disc covering the given seasons (nil: not set).
+    private func tvDisc(upc: String, seasons: SeasonScope?, formats: [DiscFormat] = [.dvd]) throws -> Copy {
+        let disc = try disc(upc: upc, title: rickAndMorty, formats: formats)
+        try disc.setSeasonScope(seasons)
         return disc
     }
 

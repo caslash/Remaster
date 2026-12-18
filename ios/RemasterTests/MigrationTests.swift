@@ -15,6 +15,10 @@
 //  RMSTR-63 also adds the V2 → V3 stage on its own, for libraries already on
 //  V2: every copy and title comes through, and no copy has an edit yet.
 //
+//  RMSTR-79 adds the V3 → V4 stage: a TV copy whose old season note is exactly
+//  "Complete Series" becomes a complete series copy; any other note is kept as
+//  it was and the copy's seasons stay unset.
+//
 
 import Foundation
 import SwiftData
@@ -188,7 +192,89 @@ final class MigrationTests {
         #expect(combo.getEdition()?.upcTitle == "Retail 786936900001")
     }
 
+    // MARK: - V3 → V4 (RMSTR-79)
+
+    @Test("A V3 copy noted Complete Series becomes a complete series copy")
+    func completeSeriesNoteConverts() throws {
+        try writeV3Store { context in
+            let copy = try v3Copy(upc: "786936900378", title: Self.wandaVision, seasonNote: "Complete Series")
+            context.insert(RemasterSchemaV3.Title(displayTitle: Self.wandaVision.name, kind: Self.wandaVision.kind.rawValue,
+                                                  tmdbId: Self.wandaVision.tmdbId, copies: [copy]))
+        }
+
+        let context = try openMigrated()
+
+        let copy = try #require(try context.fetch(FetchDescriptor<Copy>()).first)
+        #expect(copy.getSeasonScope() == .complete)
+        #expect(copy.title?.getSeasonScope() == .complete)
+    }
+
+    @Test("Any other season note is kept, and the copy's seasons stay unset", arguments: [
+        "Seasons 1-3",
+        "complete series",
+        "Complete Series + extras",
+    ])
+    func otherNotesStayUnset(_ note: String) throws {
+        try writeV3Store { context in
+            let copy = try v3Copy(upc: "883929815852", title: Self.rickAndMorty, seasonNote: note)
+            context.insert(RemasterSchemaV3.Title(displayTitle: Self.rickAndMorty.name, kind: Self.rickAndMorty.kind.rawValue,
+                                                  tmdbId: Self.rickAndMorty.tmdbId, copies: [copy]))
+        }
+
+        let context = try openMigrated()
+
+        let copy = try #require(try context.fetch(FetchDescriptor<Copy>()).first)
+        #expect(copy.getSeasonScope() == nil)
+        #expect(copy.seasonNote == note)
+    }
+
+    @Test("Copies with no season note come through V3 → V4 unchanged")
+    func copiesWithoutNotes() throws {
+        try writeV3Store { context in
+            let movie = try v3Copy(upc: "786936900001", title: Self.grinch, seasonNote: nil)
+            let show = try v3Copy(upc: "883929838790", title: Self.rickAndMorty, seasonNote: nil)
+            context.insert(RemasterSchemaV3.Title(displayTitle: Self.grinch.name, kind: Self.grinch.kind.rawValue,
+                                                  tmdbId: Self.grinch.tmdbId, copies: [movie]))
+            context.insert(RemasterSchemaV3.Title(displayTitle: Self.rickAndMorty.name, kind: Self.rickAndMorty.kind.rawValue,
+                                                  tmdbId: Self.rickAndMorty.tmdbId, copies: [show]))
+        }
+
+        let context = try openMigrated()
+
+        let copies = try context.fetch(FetchDescriptor<Copy>())
+        #expect(copies.count == 2)
+        #expect(copies.allSatisfy { $0.seasonScopeData == nil && $0.seasonNote == nil })
+        #expect(try context.fetch(FetchDescriptor<Title>()).count == 2)
+    }
+
     // MARK: - Helpers
+
+    /// Writes a store with schema V3 only, then releases the container.
+    private func writeV3Store(_ fill: (ModelContext) throws -> Void) throws {
+        let schema = Schema(versionedSchema: RemasterSchemaV3.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = ModelContext(container)
+        try fill(context)
+        try context.save()
+    }
+
+    /// A V3 copy saved from a lookup, with the free-text season note V3 had.
+    private func v3Copy(upc: String, title: TMDBTitle, seasonNote: String?) throws -> RemasterSchemaV3.Copy {
+        let copy = RemasterSchemaV3.Copy(
+            upc: upc,
+            ean: nil,
+            kind: title.kind.rawValue,
+            tmdbId: title.tmdbId,
+            ownedFormats: [DiscFormat.bluray.rawValue],
+            edition: try edition(upc: upc, title: title)
+        )
+        copy.seasonNote = seasonNote
+        return copy
+    }
+
+    private static let wandaVision = TMDBTitle(tmdbId: "85271", kind: .tv, name: "WandaVision")
+    private static let rickAndMorty = TMDBTitle(tmdbId: "60625", kind: .tv, name: "Rick and Morty")
 
     /// Writes a store with schema V2 only, then releases the container.
     private func writeV2Store(_ fill: (ModelContext) throws -> Void) throws {
