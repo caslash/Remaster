@@ -101,6 +101,35 @@ public class TitleDetailViewModel {
         }
     }
     
+    public var sharedSeasons: [Int: Int] {
+        let seasons = self.copies.compactMap { $0.getSeasonScope()?.seasons }
+        
+        return Dictionary(seasons.joined().map { ($0, 1) }, uniquingKeysWith: +).filter { $0.value > 1 }
+    }
+
+    public var sharedSeasonsNote: String? {
+        let sharedSeasons = self.sharedSeasons
+
+        guard self.ownedSeasons != nil, !sharedSeasons.isEmpty else { return nil }
+
+        let seasonNumbers = Set(sharedSeasons.keys)
+        let copyCounts = Set(sharedSeasons.values)
+
+        if seasonNumbers.count == 1, let copyCount = copyCounts.first {
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return String(localized: "Season \(seasonNumbers.rangeLabel) is on \(copies). It counts once.")
+        }
+
+        if copyCounts.count == 1, let copyCount = copyCounts.first {
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return String(localized: "Seasons \(seasonNumbers.rangeLabel) are on \(copies). They count once.")
+        }
+
+        return String(localized: "Seasons \(seasonNumbers.rangeLabel) are on more than one copy. They count once.")
+    }
+    
     init(title: Title) {
         self.title = title
         self.copies = title.copies
@@ -156,6 +185,57 @@ public class TitleDetailViewModel {
         } catch {
             self.error = error
         }
+    }
+    
+    public func getCopySeasonOverlapNote(_ copy: Copy) -> String? {
+        guard copy.kind == Kind.tv.rawValue,
+              let seasonScope = copy.getSeasonScope(),
+              let seasons = seasonScope.seasons,
+              !seasons.isEmpty else { return nil }
+        
+        var matchingCopies: [Copy] = []
+        var strictSupersets: [Copy] = []
+        
+        for otherCopy in self.copies.filter({ $0.persistentModelID != copy.persistentModelID }) {
+            if let otherCopySeasonScope = otherCopy.getSeasonScope(),
+               let otherCopySeasons = otherCopySeasonScope.seasons {
+                if seasons.isStrictSubset(of: otherCopySeasons) {
+                    strictSupersets.append(otherCopy)
+                } else if seasons == otherCopySeasons {
+                    matchingCopies.append(otherCopy)
+                }
+            }
+        }
+        
+        let isSingular = seasons.count == 1
+        let selectionText = seasonScope.selectionText
+
+        let otherCopyCount = strictSupersets.count + matchingCopies.count
+
+        if otherCopyCount > 1 {
+            let copyCount = otherCopyCount + 1
+            let copies = String(AttributedString(localized: "^[\(copyCount) copy](inflect: true)").characters)
+
+            return isSingular ?
+                String(localized: "\(selectionText) is on \(copies). It counts once.") :
+                String(localized: "\(selectionText) are on \(copies). They count once.")
+        }
+
+        if let supersetScope = strictSupersets.first?.getSeasonScope() {
+            let supersetText = supersetScope.selectionText
+
+            return isSingular ?
+                String(localized: "\(selectionText) is also in \(supersetText). It counts once.") :
+                String(localized: "\(selectionText) are also in \(supersetText). They count once.")
+        }
+
+        if !matchingCopies.isEmpty {
+            return isSingular ?
+                String(localized: "\(selectionText) is also on another copy. It counts once.") :
+                String(localized: "\(selectionText) are also on another copy. They count once.")
+        }
+
+        return nil
     }
     
     private func refreshCopies() {

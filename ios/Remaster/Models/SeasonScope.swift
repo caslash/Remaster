@@ -53,6 +53,13 @@ public nonisolated enum SeasonScope: CaseIterable, Codable, Hashable, Sendable {
         }
     }
     
+    var seasons: Set<Int>? {
+        switch self {
+        case .complete: return nil
+        case .specific(let seasons): return seasons
+        }
+    }
+    
     func isSameChoice(as other: SeasonScope) -> Bool {
         switch (self, other) {
         case (.complete, .complete): true

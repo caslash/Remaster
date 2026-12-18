@@ -78,6 +78,11 @@ struct TitleDetailView: View {
                     Text("Seasons you own")
                         .textCase(.uppercase)
                         .font(.footnote)
+                } footer: {
+                    if let sharedSeasonsNote = viewModel.sharedSeasonsNote {
+                        Text(sharedSeasonsNote)
+                            .accessibilityIdentifier("page.titleDetail.seasonsOwned.footer")
+                    }
                 }
             }
             
@@ -115,6 +120,11 @@ struct TitleDetailView: View {
                         .accessibilityIdentifier("page.titleDetail.copySection.edit")
                     }
                 } footer: {
+                    if let seasonOverlapNote = viewModel.getCopySeasonOverlapNote(copy) {
+                        Text(seasonOverlapNote)
+                            .accessibilityIdentifier("page.titleDetail.copySection.seasonOverlap")
+                    }
+                    
                     if let footerText = getSectionFooter(copy: copy) {
                         Text(footerText)
                             .accessibilityIdentifier("page.titleDetail.copySection.footer")
